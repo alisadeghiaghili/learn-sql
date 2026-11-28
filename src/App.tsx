@@ -32,7 +32,7 @@ import {
   GITHUB_URL,
 } from './components/WelcomeDialog';
 import { LevelCompleteModal } from './components/LevelCompleteModal';
-import { SqlEditor } from './components/SqlEditor';
+import { SqlEditor, type SqlEditorHandle } from './components/SqlEditor';
 import { SqlLogo } from './components/SqlLogo';
 import { VisitorStat } from './components/VisitorStat';
 import { launchConfetti, playFanfare } from './confetti';
@@ -165,6 +165,8 @@ export function App() {
 
   const [isLangOpen, setIsLangOpen] = useState(false);
   const [isNavOpen, setIsNavOpen] = useState(false);
+  const [mobileTab, setMobileTab] = useState<'code' | 'goal' | 'schema'>('code');
+  const [insertNotice, setInsertNotice] = useState<string | null>(null);
 
   const [showWelcome, setShowWelcome] = useState(() => {
     try {
@@ -178,6 +180,42 @@ export function App() {
   const undoStack = useRef<Snapshot[]>([]);
   const modeRef = useRef(mode);
   modeRef.current = mode;
+  const sqlEditorRef = useRef<SqlEditorHandle | null>(null);
+  const langMenuRef = useRef<HTMLDivElement | null>(null);
+  const navDrawerRef = useRef<HTMLDivElement | null>(null);
+  const navToggleRef = useRef<HTMLButtonElement | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!isLangOpen && !isNavOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (isLangOpen && langMenuRef.current && !langMenuRef.current.contains(target)) {
+        setIsLangOpen(false);
+      }
+      if (
+        isNavOpen &&
+        navDrawerRef.current &&
+        !navDrawerRef.current.contains(target) &&
+        navToggleRef.current &&
+        !navToggleRef.current.contains(target)
+      ) {
+        setIsNavOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsLangOpen(false);
+        setIsNavOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isLangOpen, isNavOpen]);
 
   const refreshSchema = useCallback((database: LearnSqlDb) => {
     try {
@@ -228,6 +266,7 @@ export function App() {
       await applySeed(level.schema, level.seed);
       setMode({ kind: 'level', level, intro: withIntro });
       setShowGoal(true);
+      setMobileTab('code');
       setPipeActive(new Set());
       setPipeHighlight(null);
       setEditor('-- ' + localize(level.name, locale) + '\n');
@@ -238,6 +277,7 @@ export function App() {
   const enterSandbox = useCallback(async () => {
     await applySeed(shopSchema, shopSeed);
     setMode({ kind: 'sandbox' });
+    setMobileTab((prev) => (prev === 'goal' ? 'code' : prev));
     setEditor(`${t('editorPlaceholder', locale)}SELECT * FROM customers;\n`);
   }, [applySeed, locale]);
 
@@ -428,6 +468,15 @@ export function App() {
   const [tour, setTour] = useState<Set<string>>(new Set());
   const openGuide = useCallback(
     (focusId?: string) => {
+      if (window.innerWidth <= 720) {
+        if (focusId === 'schema') {
+          setMobileTab('schema');
+        } else if (focusId === 'goal') {
+          setMobileTab('goal');
+        } else if (focusId === 'pipeline' || focusId === 'editor' || focusId === 'result') {
+          setMobileTab('code');
+        }
+      }
       const regions = guideRegions(locale);
       const selectors = (focusId
         ? regions.filter((r) => r.id === focusId)
@@ -459,6 +508,18 @@ export function App() {
   const activeLevel = mode.kind === 'level' ? mode.level : null;
   const showIntro = mode.kind === 'level' && mode.intro;
 
+  const insertFromSchema = useCallback((name: string) => {
+    if (sqlEditorRef.current) {
+      sqlEditorRef.current.insertText(name, { smartSpace: true });
+    } else {
+      setEditor((e) => e + name);
+    }
+    if (window.innerWidth <= 720) {
+      setInsertNotice(name);
+      if (noticeTimerRef.current != null) window.clearTimeout(noticeTimerRef.current);
+      noticeTimerRef.current = window.setTimeout(() => setInsertNotice(null), 1600);
+    }
+  }, []);
 
   return (
     <div className="app">
@@ -477,11 +538,14 @@ export function App() {
         </div>
         <div className="toolbar-actions">
           {/* Language dropdown matching learn-dvc */}
-          <div className="lang-menu">
+          <div className="lang-menu" ref={langMenuRef}>
             <button
               type="button"
               className="lang-btn"
-              onClick={() => setIsLangOpen((o) => !o)}
+              onClick={() => {
+                setIsNavOpen(false);
+                setIsLangOpen((o) => !o);
+              }}
               aria-haspopup="menu"
               aria-expanded={isLangOpen}
               aria-label={t('language', locale)}
@@ -516,8 +580,12 @@ export function App() {
           {/* Responsive nav toggle */}
           <button
             type="button"
+            ref={navToggleRef}
             className="nav-toggle"
-            onClick={() => setIsNavOpen((o) => !o)}
+            onClick={() => {
+              setIsLangOpen(false);
+              setIsNavOpen((o) => !o);
+            }}
             aria-label={t('menuLabel', locale)}
             aria-expanded={isNavOpen}
             aria-controls="nav-drawer"
@@ -527,6 +595,7 @@ export function App() {
 
           {/* Navigation buttons matching learn-dvc */}
           <div
+            ref={navDrawerRef}
             className={`nav-drawer ${isNavOpen ? 'is-open' : ''}`}
             id="nav-drawer"
           >
@@ -552,7 +621,12 @@ export function App() {
               type="button"
               onClick={() => {
                 setIsNavOpen(false);
-                setShowGoal((g) => !g);
+                if (window.innerWidth <= 720 && activeLevel) {
+                  setShowGoal(true);
+                  setMobileTab('goal');
+                } else {
+                  setShowGoal((g) => !g);
+                }
               }}
             >
               {t('goal', locale)}
@@ -562,6 +636,7 @@ export function App() {
               onClick={() => {
                 setIsNavOpen(false);
                 void handleMeta({ kind: 'hint' });
+                setMobileTab('code');
               }}
             >
               {t('hint', locale)}
@@ -571,6 +646,7 @@ export function App() {
               onClick={() => {
                 setIsNavOpen(false);
                 void handleMeta({ kind: 'showSolution' });
+                setMobileTab('code');
               }}
             >
               {t('solution', locale)}
@@ -615,52 +691,89 @@ export function App() {
             >
               ?
             </button>
-          </div>
 
-          <VisitorStat locale={locale} />
-          <a
-            className="tb-link gh"
-            href={GITHUB_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={t('githubTitle', locale)}
-            aria-label="GitHub repository"
-          >
-            <svg
-              className="gh-mark"
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-              width="18"
-              height="18"
-            >
-              <path
-                fill="currentColor"
-                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"
-              />
-            </svg>
-          </a>
-          <a
-            className="tb-link support"
-            href={COFFEE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={t('supportTitle', locale)}
-          >
-            {t('support', locale)}
-          </a>
-          <a
-            className="tb-link support"
-            href={COFFEEBEDE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={t('supportCoffeebedeTitle', locale)}
-          >
-            {t('supportCoffeebede', locale)}
-          </a>
+            <div className="drawer-meta-links">
+              <VisitorStat locale={locale} />
+              <a
+                className="tb-link gh"
+                href={GITHUB_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={t('githubTitle', locale)}
+                aria-label="GitHub repository"
+              >
+                <svg
+                  className="gh-mark"
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                  width="18"
+                  height="18"
+                >
+                  <path
+                    fill="currentColor"
+                    d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"
+                  />
+                </svg>
+              </a>
+              <a
+                className="tb-link support"
+                href={COFFEE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={t('supportTitle', locale)}
+              >
+                {t('support', locale)}
+              </a>
+              <a
+                className="tb-link support"
+                href={COFFEEBEDE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={t('supportCoffeebedeTitle', locale)}
+              >
+                {t('supportCoffeebede', locale)}
+              </a>
+            </div>
+          </div>
         </div>
       </header>
 
-      <div className="main">
+      <nav className="mobile-tabs" aria-label="Mobile workspace navigation">
+        <button
+          type="button"
+          className={`mobile-tab${mobileTab === 'code' ? ' active' : ''}`}
+          onClick={() => setMobileTab('code')}
+        >
+          <span>{t('tabCode', locale)}</span>
+          {error && <span className="tab-dot fail" aria-hidden="true" />}
+        </button>
+        {activeLevel && (
+          <button
+            type="button"
+            className={`mobile-tab${mobileTab === 'goal' ? ' active' : ''}`}
+            onClick={() => {
+              setShowGoal(true);
+              setMobileTab('goal');
+            }}
+          >
+            <span>{t('tabGoal', locale)}</span>
+            <span
+              className={`tab-dot ${solved ? 'solved' : win ? 'fail' : 'idle'}`}
+              aria-hidden="true"
+            />
+          </button>
+        )}
+        <button
+          type="button"
+          className={`mobile-tab${mobileTab === 'schema' ? ' active' : ''}`}
+          onClick={() => setMobileTab('schema')}
+        >
+          <span>{t('tabSchema', locale)}</span>
+          <span className="tab-badge">{tables.length}</span>
+        </button>
+      </nav>
+
+      <div className="main" data-mobile-tab={mobileTab}>
         <section className="workbench">
           <PipelineBar
             active={pipeActive}
@@ -684,11 +797,13 @@ export function App() {
               </span>
             </div>
             <SqlEditor
+              ref={sqlEditorRef}
               value={editor}
               onChange={setEditor}
               onRun={runEditor}
               tables={tables}
               placeholder={t('editorPlaceholder', locale)}
+              locale={locale}
             />
           </div>
           <ResultGrid
@@ -699,6 +814,11 @@ export function App() {
         </section>
 
         <aside className="side-rail">
+          {insertNotice && (
+            <div className="insert-toast" role="status" aria-live="polite">
+              + <code>{insertNotice}</code>
+            </div>
+          )}
           <GoalPanel
             level={activeLevel}
             win={win}
@@ -709,7 +829,8 @@ export function App() {
           />
           <SchemaPanel
             tables={tables}
-            onInsertTableName={(name) => setEditor((e) => e + name)}
+            onInsertTableName={insertFromSchema}
+            onInsertColumnName={insertFromSchema}
             locale={locale}
           />
         </aside>
@@ -737,6 +858,7 @@ export function App() {
           onClose={() => {
             const m = modeRef.current;
             if (m.kind === 'level') setMode({ ...m, intro: false });
+            setMobileTab('code');
           }}
         />
       )}

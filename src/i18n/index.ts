@@ -92,6 +92,12 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     uiGuideIntro: 'هر بخش از صفحه چه کاری انجام می‌دهد و چطور استفاده می‌شود را ببینید. با «هایلایت» می‌توانید بخش موردنظر را روی صفحه مشخص کنید.',
     uiGuideHighlight: 'هایلایت',
     uiGuideHowTo: 'نحوهٔ استفاده:',
+    tabCode: 'کد و خروجی',
+    tabGoal: 'هدف',
+    tabSchema: 'جداول',
+    quickComplete: 'تکمیل',
+    insertTableHint: 'لمس برای درج در ویرایشگر',
+    clearEditor: 'پاک کردن',
   },
   en: {
     sandbox: 'Sandbox',
@@ -172,6 +178,12 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     uiGuideIntro: 'See what each part of the screen does and how to use it. Use Highlight to point it out on the page.',
     uiGuideHighlight: 'Highlight',
     uiGuideHowTo: 'How to use:',
+    tabCode: 'Code & Result',
+    tabGoal: 'Goal',
+    tabSchema: 'Schema',
+    quickComplete: 'Complete',
+    insertTableHint: 'Tap to insert into editor',
+    clearEditor: 'Clear',
   },
   de: {
     sandbox: 'Sandkasten',
@@ -252,6 +264,12 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     uiGuideIntro: 'Sieh dir an, was jeder Bereich der Oberfläche tut und wie du ihn nutzt. Mit „Hervorheben" wird der Bereich auf der Seite markiert.',
     uiGuideHighlight: 'Hervorheben',
     uiGuideHowTo: 'So geht’s:',
+    tabCode: 'Code & Ergebnis',
+    tabGoal: 'Ziel',
+    tabSchema: 'Schema',
+    quickComplete: 'Vervollst.',
+    insertTableHint: 'Tippen zum Einfügen',
+    clearEditor: 'Leeren',
   },
 };
 
