@@ -9,13 +9,21 @@ import { type Locale, t } from '../i18n';
 interface SchemaPanelProps {
   tables: TableInfo[];
   onInsertTableName?: (name: string) => void;
+  onInsertColumnName?: (name: string) => void;
   locale?: Locale;
 }
 
 /**
  * Left rail showing live schema of the SQLite database.
  */
-export function SchemaPanel({ tables, onInsertTableName, locale = 'fa' }: SchemaPanelProps) {
+export function SchemaPanel({
+  tables,
+  onInsertTableName,
+  onInsertColumnName,
+  locale = 'fa',
+}: SchemaPanelProps) {
+  const insertTitle = t('insertTableHint', locale);
+
   return (
     <aside className="panel">
       <div className="panel-header">
@@ -31,17 +39,9 @@ export function SchemaPanel({ tables, onInsertTableName, locale = 'fa' }: Schema
             <h3>
               <button
                 type="button"
-                className="ghost"
-                style={{
-                  border: 0,
-                  padding: 0,
-                  background: 'transparent',
-                  color: 'inherit',
-                  font: 'inherit',
-                  textAlign: 'left',
-                }}
+                className="ghost schema-insert-btn"
                 onClick={() => onInsertTableName?.(table.name)}
-                title={locale === 'fa' ? 'افزودن نام جدول به ویرایشگر' : locale === 'de' ? 'Tabellennamen in den Editor einfügen' : 'Insert table name into editor'}
+                title={insertTitle}
               >
                 {table.name}
               </button>
@@ -49,11 +49,19 @@ export function SchemaPanel({ tables, onInsertTableName, locale = 'fa' }: Schema
             </h3>
             {table.columns.map((col) => (
               <div key={col.name} className="col-row">
-                <span>
+                <button
+                  type="button"
+                  className="ghost schema-col-btn"
+                  onClick={() =>
+                    onInsertColumnName
+                      ? onInsertColumnName(col.name)
+                      : onInsertTableName?.(col.name)
+                  }
+                  title={insertTitle}
+                >
                   {col.pk && <span className="pk">PK </span>}
                   {col.name}
-                  {col.notnull && !col.pk ? '' : ''}
-                </span>
+                </button>
                 <span className="type">{col.type || 'ANY'}</span>
               </div>
             ))}
