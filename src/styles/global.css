@@ -582,6 +582,57 @@ button:disabled {
   color: var(--goal);
 }
 
+.col-row .nn {
+  color: var(--danger);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.col-row .dflt {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.schema-group {
+  margin: 12px 0 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.view-card h3 em {
+  color: var(--accent);
+  font-style: normal;
+}
+
+.idx-list {
+  margin-top: 4px;
+  padding-left: 2px;
+}
+
+.idx-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 1px 0 1px 6px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.idx-row .idx-name {
+  color: var(--goal);
+}
+
+.idx-row .idx-cols {
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ——— Center workbench ——— */
 
 .workbench {
@@ -992,6 +1043,28 @@ button:disabled {
 
 .result-status .err {
   color: var(--danger);
+}
+
+.err-detail {
+  padding: 4px 12px 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--goal);
+  border-bottom: 1px solid var(--border);
+}
+
+.tx-open-banner {
+  margin: 0;
+  padding: 6px 12px;
+  background: rgba(231, 111, 81, 0.12);
+  border-top: 1px solid var(--danger);
+  color: var(--danger);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.tx-open-banner code {
+  color: var(--ink);
 }
 
 .grid-scroll {

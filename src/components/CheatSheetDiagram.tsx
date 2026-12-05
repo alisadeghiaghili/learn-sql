@@ -75,6 +75,13 @@ const TEXTS: Record<Locale, Record<string, string>> = {
     resWhere: 'خروجی (فقط ردیف‌های منطبق)',
     resOrderLimit: 'خروجی (مرتب‌شده و برش‌خورده)',
     resGroupBy: 'خروجی (ردیف‌های فشرده و آمار)',
+    match: 'منطبق؟',
+    rowFilter: 'فیلتر ردیف‌ها',
+    sortedDesc: 'جریان مرتب‌شده (DESC)',
+    action: 'عمل',
+    kept: 'ردیف ۱ (محفوظ)',
+    kept2: 'ردیف ۲ (محفوظ)',
+    limitCut: 'برش LIMIT ✕',
     drop: '✕ حذف',
     keep: '✓ محفوظ',
     ruleInner: 'فقط ردیف‌هایی حفظ می‌شوند که کلید آن‌ها در هر دو جدول وجود داشته باشد (کلیدهای ۱ و ۲). ردیف‌های ۳ و ۴ دور ریخته می‌شوند.',
@@ -109,6 +116,13 @@ const TEXTS: Record<Locale, Record<string, string>> = {
     resWhere: 'Result (Filtered Rows Only)',
     resOrderLimit: 'Result (Sorted & Top-N Sliced)',
     resGroupBy: 'Result (Aggregated Buckets)',
+    match: 'Match?',
+    rowFilter: 'Row Filter',
+    sortedDesc: 'Sorted Stream (DESC)',
+    action: 'Action',
+    kept: 'Row 1 (Kept)',
+    kept2: 'Row 2 (Kept)',
+    limitCut: 'LIMIT Cut ✕',
     drop: '✕ drop',
     keep: '✓ kept',
     ruleInner: 'Only rows with matching keys in BOTH tables are preserved (keys 1 & 2). Non-matching rows 3 and 4 are dropped.',
@@ -143,6 +157,13 @@ const TEXTS: Record<Locale, Record<string, string>> = {
     resWhere: 'Ergebnis (Gefilterte Zeilen)',
     resOrderLimit: 'Ergebnis (Sortiert & Begrenzt)',
     resGroupBy: 'Ergebnis (Aggregierte Gruppen)',
+    match: 'Treffer?',
+    rowFilter: 'Zeilenfilter',
+    sortedDesc: 'Sortierter Strom (DESC)',
+    action: 'Aktion',
+    kept: 'Zeile 1 (behalten)',
+    kept2: 'Zeile 2 (behalten)',
+    limitCut: 'LIMIT-Schnitt ✕',
     drop: '✕ verworfen',
     keep: '✓ beibehalten',
     ruleInner: 'Nur Zeilen mit übereinstimmenden Schlüsseln in BEIDEN Tabellen bleiben erhalten (1 & 2). Schlüssel 3 und 4 entfallen.',
@@ -231,7 +252,7 @@ export function CheatSheetDiagram({ type, locale = 'fa' }: CheatSheetDiagramProp
       return (
         <div className="cs-container">
           <div className="cs-title-bar">
-            <strong>WHERE city = 'London' (Row Filter)</strong>
+            <strong>WHERE city = 'London' ({txt.rowFilter})</strong>
           </div>
           <div className="cs-flow">
             <div className="cs-table-card">
@@ -239,7 +260,7 @@ export function CheatSheetDiagram({ type, locale = 'fa' }: CheatSheetDiagramProp
               <div className="cs-row-header">
                 <span>name</span>
                 <span>city</span>
-                <span>Match?</span>
+                <span>{txt.match}</span>
               </div>
               <div className="cs-table-rows">
                 <div className="cs-row matched">
@@ -293,32 +314,37 @@ export function CheatSheetDiagram({ type, locale = 'fa' }: CheatSheetDiagramProp
           </div>
           <div className="cs-flow">
             <div className="cs-table-card">
-              <div className="cs-th-header">Sorted Stream (DESC)</div>
+              <div className="cs-th-header">{txt.sortedDesc}</div>
               <div className="cs-row-header">
                 <span>product</span>
                 <span>price</span>
-                <span>Action</span>
+                <span>{txt.action}</span>
               </div>
               <div className="cs-table-rows">
                 <div className="cs-row matched">
                   <span>Monitor</span>
                   <strong>$249</strong>
-                  <span className="cs-keep-flag">Row 1 (Kept)</span>
+                  <span className="cs-keep-flag">{txt.kept}</span>
                 </div>
                 <div className="cs-row matched">
                   <span>Keyboard</span>
                   <strong>$89.5</strong>
-                  <span className="cs-keep-flag">Row 2 (Kept)</span>
+                  <span className="cs-keep-flag">{txt.kept2}</span>
                 </div>
                 <div className="cs-row dropped">
                   <span>Query Tuning</span>
                   <span>$45</span>
-                  <span className="cs-drop-flag">LIMIT Cut ✕</span>
+                  <span className="cs-drop-flag">{txt.limitCut}</span>
+                </div>
+                <div className="cs-row dropped">
+                  <span>SQL Handbook</span>
+                  <span>$39.9</span>
+                  <span className="cs-drop-flag">{txt.limitCut}</span>
                 </div>
                 <div className="cs-row dropped">
                   <span>Mouse</span>
                   <span>$24</span>
-                  <span className="cs-drop-flag">LIMIT Cut ✕</span>
+                  <span className="cs-drop-flag">{txt.limitCut}</span>
                 </div>
               </div>
             </div>
