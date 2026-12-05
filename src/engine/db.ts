@@ -3,10 +3,15 @@
  *
  * Loads sql-wasm.wasm from the Vite asset URL in the browser and from
  * node_modules on disk under Node (unit tests).
+ *
+ * The runner (`run`) executes a script statement by statement, reporting how
+ * many statements succeeded before a failure so the UI can tell the learner
+ * exactly what was applied (a failed multi-statement script still applies the
+ * earlier statements — the platform never silently rolls those back).
  */
 
 import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js';
-import type { QueryResult, TableInfo } from './types';
+import type { QueryResult, RunReport, TableInfo } from './types';
 import { SqlError } from './types';
 
 let sqlPromise: Promise<SqlJsStatic> | null = null;
@@ -33,10 +38,104 @@ async function loadSqlJs(): Promise<SqlJsStatic> {
       });
     }
   }
-  return sqlPromise;
+  sqlJsStatic = await sqlPromise;
+  return sqlJsStatic;
 }
 
-/** Live in-browser SQLite database. */
+/**
+ * Split a script into statements at top-level semicolons only: a `;` inside a
+ * string literal, a `--` line comment, or a `/* ... *\/` block comment is
+ * data, not a separator. (Backtick identifiers too, for completeness.)
+ */
+export function splitStatements(sql: string): string[] {
+  const out: string[] = [];
+  let buf = '';
+  let i = 0;
+  const n = sql.length;
+  let inLine = false;
+  let inBlock = false;
+  let quote: '' | "'" | '"' | '`' = '';
+
+  const push = () => {
+    const s = buf.trim();
+    if (s) out.push(s);
+    buf = '';
+  };
+
+  while (i < n) {
+    const c = sql[i];
+    const c2 = i + 1 < n ? sql[i + 1] : '';
+
+    if (inLine) {
+      buf += c;
+      if (c === '\n') inLine = false;
+      i++;
+      continue;
+    }
+    if (inBlock) {
+      buf += c;
+      if (c === '*' && c2 === '/') {
+        buf += '/';
+        i += 2;
+        inBlock = false;
+        continue;
+      }
+      i++;
+      continue;
+    }
+    if (quote) {
+      // Inside a quoted literal: a doubled quote is an escape, a single one
+      // ends the literal. A `;` in here is data, never a separator.
+      buf += c;
+      if (c === quote && c2 === quote) {
+        buf += quote;
+        i += 2;
+        continue;
+      }
+      if (c === quote) quote = '';
+      i++;
+      continue;
+    }
+    // Plain code.
+    if (c === '-' && c2 === '-' && (i === 0 || /\s/.test(sql[i - 1]))) {
+      // Line comment, only after whitespace / at start (not `balance - 100`).
+      inLine = true;
+      buf += c;
+      i++;
+      continue;
+    }
+    if (c === '/' && c2 === '*') {
+      inBlock = true;
+      buf += c;
+      i++;
+      continue;
+    }
+    if (c === "'" || c === '"' || c === '`') {
+      quote = c;
+      buf += c;
+      i++;
+      continue;
+    }
+    if (c === ';') {
+      push();
+      i++;
+      continue;
+    }
+    buf += c;
+    i++;
+  }
+  push();
+  return out;
+}
+
+function describeStatement(stmt: string): string {
+  const m = /^\s*(SELECT|INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|BEGIN|COMMIT|ROLLBACK|EXPLAIN|PRAGMA|WITH|REPLACE|VACUUM|ATTACH|DETACH)\b/i.exec(stmt);
+  return (m ? m[1].toUpperCase() : 'SQL').toLowerCase();
+}
+
+/**
+ * Live in-browser SQLite database.
+ */
 export class LearnSqlDb {
   private db: Database;
 
@@ -45,44 +144,53 @@ export class LearnSqlDb {
   }
 
   /**
-   * Execute one or more SQL statements.
+   * Execute one or more SQL statements, one at a time.
    *
    * @param sql - SQL text; multiple statements separated by semicolons.
-   * @returns The last result set (or empty for pure DML).
-   * @throws {SqlError} On syntax or constraint errors.
+   * @returns Report with the last result set (or empty for pure DML), how many
+   *   statements ran, and how many succeeded before a failure.
+   * @throws {SqlError} On the first failing statement, carrying `failedAt`.
    */
-  run(sql: string): QueryResult {
+  run(sql: string): RunReport {
     const trimmed = sql.trim();
     if (!trimmed) {
-      throw new SqlError('Empty statement');
+      throw new SqlError('Empty statement', { failedAt: 0 });
     }
 
+    const statements = splitStatements(trimmed);
+    if (statements.length === 0) {
+      throw new SqlError('Empty statement', { failedAt: 0 });
+    }
+
+    const first: QueryResult = { columns: [], rows: [], changes: 0, message: 'OK' };
+    let last: QueryResult = first;
+    let succeeded = 0;
     try {
-      const statements = this.db.exec(trimmed);
-      if (statements.length === 0) {
-        return {
-          columns: [],
-          rows: [],
-          changes: this.db.getRowsModified(),
-          message: 'OK',
-        };
+      for (let idx = 0; idx < statements.length; idx += 1) {
+        const stmt = statements[idx];
+        const res = this.db.exec(stmt);
+        succeeded = idx + 1;
+        const changed = this.db.getRowsModified();
+        const out: QueryResult = { columns: [], rows: [], changes: changed, message: 'OK' };
+        if (res.length > 0) {
+          const r = res[res.length - 1];
+          out.columns = r.columns;
+          out.rows = r.values;
+          out.message = `${r.values.length} row${r.values.length === 1 ? '' : 's'}`;
+        } else {
+          const kind = describeStatement(stmt);
+          if (kind === 'insert' || kind === 'update' || kind === 'delete') {
+            out.message = `${changed} row${changed === 1 ? '' : 's'} affected`;
+          } else {
+            out.message = 'OK';
+          }
+        }
+        last = out;
       }
-      const last = statements[statements.length - 1];
-      const changes = this.db.getRowsModified();
-      return {
-        columns: last.columns,
-        rows: last.values,
-        changes,
-        message:
-          last.columns.length > 0
-            ? `${last.values.length} row${last.values.length === 1 ? '' : 's'}`
-            : changes > 0
-              ? `${changes} row${changes === 1 ? '' : 's'} affected`
-              : 'OK',
-      };
+      return { result: last, executed: succeeded, succeeded };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      throw new SqlError(msg);
+      throw new SqlError(msg, { failedAt: succeeded + 1, succeeded, executed: statements.length });
     }
   }
 
@@ -104,29 +212,82 @@ export class LearnSqlDb {
   /** Dump a single table as a result set. */
   dumpTable(table: string): QueryResult {
     const safe = table.replace(/"/g, '""');
-    return this.run('SELECT * FROM "' + safe + '"');
+    return this.run('SELECT * FROM "' + safe + '"').result;
   }
 
-  /** List user tables with columns and row counts. */
+  /** List user tables and views with columns and (for tables) row counts + indexes. */
   listTables(): TableInfo[] {
-    const tablesRes = this.run(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
-    );
+    const master = this.run(
+      "SELECT type, name FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' ORDER BY CASE type WHEN 'table' THEN 0 ELSE 1 END, name",
+    ).result;
 
-    return tablesRes.rows.map((row) => {
+    const tables: TableInfo[] = [];
+    const views: TableInfo[] = [];
+    for (const [type, nameRaw] of master.rows) {
+      const name = String(nameRaw);
+      const safe = name.replace(/"/g, '""');
+      const info = this.run('PRAGMA table_info("' + safe + '")').result;
+      const columns = info.rows.map((r) => ({
+        name: String(r[1]),
+        type: String(r[2] || ''),
+        pk: Number(r[5]) > 0,
+        notnull: Number(r[3]) > 0,
+        dflt: r[4] == null ? undefined : String(r[4]),
+      }));
+      if (type === 'view') {
+        views.push({ name, kind: 'view', columns, rowCount: 0 });
+      } else {
+        const count = this.run('SELECT COUNT(*) FROM "' + safe + '"').result;
+        const indexes = this.indexesOf(safe);
+        tables.push({
+          name,
+          kind: 'table',
+          columns,
+          rowCount: Number(count.rows[0]?.[0] ?? 0),
+          indexes,
+        });
+      }
+    }
+    return tables;
+  }
+
+  /** Indexes on one table (auto-indexes from UNIQUE constraints are hidden). */
+  private indexesOf(tableSafe: string): { name: string; unique: boolean; columns: string[] }[] {
+    const list = this.run('PRAGMA index_list("' + tableSafe + '")').result;
+    const out: { name: string; unique: boolean; columns: string[] }[] = [];
+    for (const row of list.rows) {
+      const name = String(row[1]);
+      if (name.startsWith('sqlite_autoindex_')) continue;
+      const info = this.run('PRAGMA index_info("' + name.replace(/"/g, '""') + '")').result;
+      out.push({
+        name,
+        unique: Number(row[2]) > 0,
+        columns: info.rows.map((r) => String(r[2])),
+      });
+    }
+    return out;
+  }
+
+  /** Views as lightweight TableInfo entries (no row count — they store no data). */
+  listViews(): TableInfo[] {
+    const res = this.run(
+      "SELECT name FROM sqlite_master WHERE type = 'view' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+    ).result;
+    return res.rows.map((row) => {
       const name = String(row[0]);
       const safe = name.replace(/"/g, '""');
-      const info = this.run('PRAGMA table_info("' + safe + '")');
-      const count = this.run('SELECT COUNT(*) FROM "' + safe + '"');
+      const info = this.run('PRAGMA table_info("' + safe + '")').result;
       return {
         name,
+        kind: 'view',
         columns: info.rows.map((r) => ({
           name: String(r[1]),
           type: String(r[2] || ''),
           pk: Number(r[5]) > 0,
           notnull: Number(r[3]) > 0,
+          dflt: r[4] == null ? undefined : String(r[4]),
         })),
-        rowCount: Number(count.rows[0]?.[0] ?? 0),
+        rowCount: 0,
       };
     });
   }
@@ -136,8 +297,47 @@ export class LearnSqlDb {
     const safe = name.replace(/'/g, "''");
     const check = this.run(
       "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '" + safe + "'",
-    );
+    ).result;
     return check.rows.length > 0;
+  }
+
+  /** Whether a view exists. */
+  hasView(name: string): boolean {
+    const safe = name.replace(/'/g, "''");
+    const check = this.run(
+      "SELECT 1 FROM sqlite_master WHERE type = 'view' AND name = '" + safe + "'",
+    ).result;
+    return check.rows.length > 0;
+  }
+
+  /** Whether an index exists. */
+  hasIndex(name: string): boolean {
+    const safe = name.replace(/'/g, "''");
+    const check = this.run(
+      "SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = '" + safe + "'",
+    ).result;
+    return check.rows.length > 0;
+  }
+
+  /**
+   * True when a transaction is left open after the last run. sql.js does not
+   * expose the autocommit flag, so probe it: issuing BEGIN inside an open
+   * transaction fails with "cannot start a transaction within a transaction".
+   */
+  isInTransaction(): boolean {
+    try {
+      this.db.exec('BEGIN;');
+      this.db.exec('ROLLBACK;');
+      return false;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      return /cannot start a transaction within a transaction/i.test(msg);
+    }
+  }
+
+  /** Raw exported SQL bytes (for snapshots / undo). */
+  export(): Uint8Array {
+    return this.db.export();
   }
 
   /** Close the underlying database. */
@@ -163,4 +363,13 @@ export async function createDatabase(
   if (schema.trim()) engine.execScript(schema);
   if (seed.trim()) engine.execScript(seed);
   return engine;
+}
+
+/** Cached SqlJsStatic so restoreDatabase can build a DB synchronously. */
+let sqlJsStatic: SqlJsStatic | null = null;
+
+/** Restore a database from raw exported SQL bytes (used by Undo). */
+export function restoreDatabase(bytes: Uint8Array): LearnSqlDb {
+  if (!sqlJsStatic) throw new Error('sql.js not loaded');
+  return new LearnSqlDb(new sqlJsStatic.Database(bytes));
 }
