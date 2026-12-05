@@ -11,7 +11,7 @@ describe('LearnSqlDb', () => {
   it('seeds the shop schema and runs SELECT', async () => {
     const db = await createDatabase(shopSchema, shopSeed);
     const res = db.run('SELECT COUNT(*) AS n FROM customers');
-    expect(res.rows[0][0]).toBe(5);
+    expect(res.result.rows[0][0]).toBe(5);
     const tables = db.listTables().map((t) => t.name).sort();
     expect(tables).toEqual(['customers', 'orders', 'products']);
     db.close();
@@ -28,7 +28,7 @@ describe('level solutions satisfy goals', () => {
   for (const level of allLevels) {
     it(level.id, async () => {
       const db = await createDatabase(level.schema, level.seed);
-      const res = db.run(level.solution);
+      const res = db.run(level.solution).result;
       expect(res.columns.length).toBeGreaterThan(0);
 
       if (level.goal.type === 'result') {

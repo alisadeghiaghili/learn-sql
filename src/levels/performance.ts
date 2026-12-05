@@ -1,7 +1,10 @@
 /**
  * Indexes & performance — CREATE INDEX, EXPLAIN QUERY PLAN, and query tuning.
- * Goals verify index existence via sqlite_master (deterministic); the
- * EXPLAIN output is shown to the learner in the dialog/sandbox.
+ *
+ * The EXPLAIN levels' goals check the `detail` column (which contains
+ * `USING INDEX ...`) while ignoring sqlite-internal id/parent/notused values;
+ * this also closes the wrong-column shortcut, because a plan only uses
+ * `idx_city` when the index really sits on `city`.
  * Fluently localized in Persian (fa), English (en), and German (de).
  */
 import { shopSchema, shopSeed } from './shopSchema';
@@ -15,9 +18,9 @@ export const indexCreate: Level = {
     de: 'Index erstellen (CREATE INDEX)',
   },
   hint: {
-    fa: "CREATE INDEX idx_city ON customers(city); SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_city';",
-    en: "CREATE INDEX idx_city ON customers(city); SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_city';",
-    de: "CREATE INDEX idx_city ON customers(city); SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_city';",
+    fa: 'ایندکسی به نام `idx_city` روی `customers(city)` بسازید و نام آن را از `sqlite_master` بخوانید.',
+    en: 'Create an index named `idx_city` on `customers(city)` and read its name from `sqlite_master`.',
+    de: 'Erstelle einen Index `idx_city` auf `customers(city)` und lies seinen Namen aus `sqlite_master`.',
   },
   schema: shopSchema,
   seed: shopSeed,
@@ -29,6 +32,7 @@ export const indexCreate: Level = {
     columns: ['name'],
     rows: [['idx_city']],
     orderMatters: false,
+    requires: ['create', 'select'],
   },
   startDialog: [
     {
@@ -36,23 +40,23 @@ export const indexCreate: Level = {
       markdowns: {
         fa: [
           '## بهینه‌سازی سرعت جستجو با ایندکس',
-          'ایندکس (Index) یک ساختار درختی مرتب‌شده (B-Tree) روی یک ستون است؛ درست مانند فهرست راهنمای انتهای یک کتاب قطور.',
+          'ایندکس (Index) یک ساختار مرتب‌شده (درخت B) روی یک یا چند ستون است؛ درست مانند فهرست راهنمای انتهای یک کتاب قطور.',
           '- بدون ایندکس: موتور پایگاه‌داده باید تک‌تک ردیف‌های جدول را پویش کند (**Full Table Scan**).',
-          '- با ایندکس: پایگاه‌داده در زمان لگاریتمی $O(\\log N)$ مستقیماً به ردیف مورد نظر پرش می‌کند.',
+          '- با ایندکس: در بیشتر کوئری‌های جستجو، موتور مستقیم به ردیف‌های هدف می‌پرد — اگرچه بهینه‌ساز برای جدول‌های خیلی کوچک گاهی باز هم پویش کامل را انتخاب می‌کند.',
           'دستور ساخت: `CREATE INDEX idx_name ON table(col);`',
         ],
         en: [
           '## Query Acceleration with B-Tree Indexes',
-          'An **Index** is an auxiliary sorted search tree (typically B-Tree) maintained alongside table data.',
-          '- Without an index: The engine must sequentially inspect every single record (**Full Table Scan**).',
-          '- With an index: Lookups jump directly to matching pointer keys in $O(\\log N)$ time.',
+          'An **Index** is a sorted structure (typically a B-Tree) maintained over one or more columns — like the index at the back of a thick book.',
+          '- Without an index: the engine must inspect every row (**Full Table Scan**).',
+          '- With an index: for most lookup queries the engine jumps straight to the matching rows — although the optimizer may still choose a full scan for very small tables.',
           'Syntax: `CREATE INDEX idx_name ON table(col);`',
         ],
         de: [
           '## Abfragebeschleunigung mit B-Tree-Indizes',
-          'Ein **Index** ist eine sortierte Baumstruktur (B-Tree) zur schnellen Suche wie das Stichwortverzeichnis eines Buches.',
+          'Ein **Index** ist eine sortierte Struktur (typischerweise ein B-Tree) über einer oder mehreren Spalten — wie das Stichwortverzeichnis eines Buches.',
           '- Ohne Index: Die Datenbank muss alle Zeilen durchsuchen (**Full Table Scan**).',
-          '- Mit Index: Gezielter Direktzugriff in logarithmischer Zeit $O(\\log N)$.',
+          '- Mit Index: Bei den meisten Suchabfragen springt die Engine direkt zu den passenden Zeilen — der Optimizer wählt für sehr kleine Tabellen jedoch manchmal weiterhin einen Vollscan.',
           'Syntax: `CREATE INDEX idx_name ON table(col);`',
         ],
       },
@@ -62,15 +66,15 @@ export const indexCreate: Level = {
       markdowns: {
         fa: [
           '## مأموریت این مرحله',
-          'یک ایندکس به نام `idx_city` روی ستون `city` در جدول `customers` بسازید و نام آن را از جدول فراداده `sqlite_master` استخراج کنید.',
+          'یک ایندکس به نام `idx_city` روی ستون `city` در جدول `customers` بسازید و نام آن را از جدول فراداده `sqlite_master` (ستون `name`) استخراج کنید — ایندکس باید روی `city` باشد؛ مرحله بعد با EXPLAIN اثر واقعی آن را نشان می‌دهد.',
         ],
         en: [
           '## Challenge Objective',
-          'Create an index on `customers(city)` named `idx_city` and confirm its catalog presence via `sqlite_master`.',
+          'Create an index named `idx_city` on `customers.city` and read its name from the `sqlite_master` catalog (column `name`) — the index must be on `city`; the next level shows its real effect with EXPLAIN.',
         ],
         de: [
           '## Ziel der Übung',
-          'Erstellen Sie den Index `idx_city` auf `customers(city)` und bestätigen Sie ihn über `sqlite_master`.',
+          'Erstelle einen Index `idx_city` auf `customers.city` und lies seinen Namen aus dem `sqlite_master`-Katalog (Spalte `name`) — der Index muss auf `city` stehen; das nächste Level zeigt seine echte Wirkung mit EXPLAIN.',
         ],
       },
     },
@@ -85,20 +89,23 @@ export const indexExplain: Level = {
     de: 'Ausführungsplan analysieren (EXPLAIN)',
   },
   hint: {
-    fa: "CREATE INDEX idx_city ON customers(city); SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_city';",
-    en: "CREATE INDEX idx_city ON customers(city); SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_city';",
-    de: "CREATE INDEX idx_city ON customers(city); SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_city';",
+    fa: 'قبل از ایندکس `EXPLAIN QUERY PLAN` بزنید (SCAN)، سپس `idx_city` بسازید و دوباره EXPLAIN بزنید تا `USING INDEX` در `detail` بیاید.',
+    en: 'Run `EXPLAIN QUERY PLAN` before the index (SCAN), then create `idx_city` and run EXPLAIN again so `USING INDEX` appears in `detail`.',
+    de: 'Führe `EXPLAIN QUERY PLAN` vor dem Index aus (SCAN), erstelle dann `idx_city` und EXPLAIN erneut, damit `USING INDEX` in `detail` erscheint.',
   },
   schema: shopSchema,
   seed: shopSeed,
   solution:
-    "CREATE INDEX idx_city ON customers(city); SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_city';",
+    "CREATE INDEX idx_city ON customers(city); EXPLAIN QUERY PLAN SELECT name FROM customers WHERE city = 'London';",
   golfPar: 1,
+  // EXPLAIN returns 4 columns; the first three are sqlite-internal (flexible),
+  // `detail` is the proof. The `requires` gate stops a hardcoded constant.
   goal: {
     type: 'result',
-    columns: ['name'],
-    rows: [['idx_city']],
+    columns: ['null', 'null', 'null', 'detail'],
+    rows: [[null, null, null, 'SEARCH customers USING INDEX idx_city (city=?)']],
     orderMatters: false,
+    requires: ['create', 'explain'],
   },
   startDialog: [
     {
@@ -112,27 +119,27 @@ export const indexExplain: Level = {
         ],
         en: [
           '## Dissecting Execution Plans with EXPLAIN',
-          '`EXPLAIN QUERY PLAN` displays the exact strategy chosen by the cost-based query optimizer:',
-          '- `SCAN customers`: Costly linear full table scan.',
-          '- `SEARCH customers USING INDEX idx_city`: Highly optimized indexed seek.',
+          '`EXPLAIN QUERY PLAN` displays the strategy chosen by the query optimizer:',
+          '- `SCAN customers`: a costly full table scan.',
+          '- `SEARCH customers USING INDEX idx_city`: a targeted lookup through the index tree.',
         ],
         de: [
           '## Ausführungspläne mit EXPLAIN verstehen',
-          '`EXPLAIN QUERY PLAN` zeigt die Strategie des Abfrageoptimierers:',
-          '- `SCAN customers`: Aufwendiger sequenzieller Tabellenscan.',
-          '- `SEARCH customers USING INDEX idx_city`: Effizienter Indexzugriff.',
+          '`EXPLAIN QUERY PLAN` zeigt die Strategie des Abfrageoptimizers:',
+          '- `SCAN customers`: aufwendiger Tabellenvollscan.',
+          '- `SEARCH customers USING INDEX idx_city`: gezielte Indexsuche.',
         ],
       },
-      command: "EXPLAIN QUERY PLAN SELECT * FROM customers WHERE city = 'London';",
+      command: "EXPLAIN QUERY PLAN SELECT name FROM customers WHERE city = 'London';",
       beforeMarkdowns: {
         fa: ['پلن اجرای کوئری قبل از وجود ایندکس (SCAN کامل):'],
-        en: ['Execution plan before index creation (full SCAN):'],
-        de: ['Ausführungsplan vor Indexerstellung (vollständiger SCAN):'],
+        en: ['Execution plan before the index exists (full SCAN):'],
+        de: ['Ausführungsplan vor Indexerstellung (Voll-SCAN):'],
       },
       afterMarkdowns: {
-        fa: ['حالا ایندکس `idx_city` را بسازید و تفاوت را با اجرای مجدد EXPLAIN ببینید.'],
-        en: ['Now create index `idx_city` on `customers(city)` and observe the optimized plan.'],
-        de: ['Erstellen Sie nun den Index `idx_city` auf `customers(city)` und prüfen Sie die Änderung.'],
+        fa: ['اکنون ایندکس `idx_city` را بسازید و EXPLAIN را دوباره اجرا کنید تا `SEARCH ... USING INDEX` را ببینید.'],
+        en: ['Now create index `idx_city` and run EXPLAIN again to see `SEARCH ... USING INDEX`.'],
+        de: ['Erstelle nun den Index `idx_city` und führe EXPLAIN erneut aus, um `SEARCH ... USING INDEX` zu sehen.'],
       },
     },
     {
@@ -140,15 +147,15 @@ export const indexExplain: Level = {
       markdowns: {
         fa: [
           '## مأموریت این مرحله',
-          'ایندکس `idx_city` را روی `customers(city)` بسازید و وجود آن را در کاتالوگ پایگاه‌داده تأیید کنید.',
+          'ایندکس `idx_city` روی `customers(city)` بسازید و سپس `EXPLAIN QUERY PLAN` برای کوئری `SELECT name FROM customers WHERE city = \'London\'` اجرا کنید. خروجی چهار ستون دارد؛ در ستون `detail` باید `SEARCH customers USING INDEX idx_city (city=?)` باشد — یعنی موتور واقعاً از ایندکس استفاده می‌کند.',
         ],
         en: [
           '## Challenge Objective',
-          'Create index `idx_city` on `customers(city)` and confirm its registration in the catalog.',
+          'Create index `idx_city` on `customers(city)`, then run `EXPLAIN QUERY PLAN` for `SELECT name FROM customers WHERE city = \'London\'`. The plan has four columns; `detail` must read `SEARCH customers USING INDEX idx_city (city=?)` — the engine is genuinely using the index.',
         ],
         de: [
           '## Ziel der Übung',
-          'Erstellen Sie den Index `idx_city` auf `customers(city)` und bestätigen Sie dessen Existenz im Katalog.',
+          'Erstelle Index `idx_city` auf `customers(city)` und führe dann `EXPLAIN QUERY PLAN` für `SELECT name FROM customers WHERE city = \'London\'` aus. Der Plan hat vier Spalten; `detail` muss `SEARCH customers USING INDEX idx_city (city=?)` lauten — die Engine nutzt den Index wirklich.',
         ],
       },
     },
@@ -163,20 +170,21 @@ export const compositeIndex: Level = {
     de: 'Zusammengesetzter Index (Composite)',
   },
   hint: {
-    fa: "CREATE INDEX idx_cat_price ON products(category, price); SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_cat_price';",
-    en: "CREATE INDEX idx_cat_price ON products(category, price); SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_cat_price';",
-    de: "CREATE INDEX idx_cat_price ON products(category, price); SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_cat_price';",
+    fa: 'ایندکس `(category, price)` بسازید؛ سپس با EXPLAIN نشان دهید فیلتر روی `category` از ایندکس استفاده می‌کند ولی فیلتر فقط روی `price` نه.',
+    en: 'Build the `(category, price)` index; then show with EXPLAIN that a filter on `category` uses it but a filter on `price` alone does not.',
+    de: 'Erstelle den Index `(category, price)`; zeige dann mit EXPLAIN, dass ein Filter auf `category` ihn nutzt, aber ein Filter nur auf `price` nicht.',
   },
   schema: shopSchema,
   seed: shopSeed,
   solution:
-    "CREATE INDEX idx_cat_price ON products(category, price); SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_cat_price';",
+    "CREATE INDEX idx_cat_price ON products(category, price); EXPLAIN QUERY PLAN SELECT name FROM products WHERE category = 'Books';",
   golfPar: 1,
   goal: {
     type: 'result',
-    columns: ['name'],
-    rows: [['idx_cat_price']],
+    columns: ['null', 'null', 'null', 'detail'],
+    rows: [[null, null, null, 'SEARCH products USING INDEX idx_cat_price (category=?)']],
     orderMatters: false,
+    requires: ['create', 'explain'],
   },
   startDialog: [
     {
@@ -188,15 +196,15 @@ export const compositeIndex: Level = {
           '### قانون حیاتی پیشوند چپ (Left-Prefix Rule):',
           '- این ایندکس کوئری‌هایی که روی `WHERE a = ...` فیلتر می‌کنند را تسریع می‌بخشد.',
           '- کوئری‌هایی که روی `WHERE a = ... AND b = ...` فیلتر می‌کنند را تسریع می‌بخشد.',
-          '- اما برای فیلتر مستقل روی `WHERE b = ...` (بدون ستون اول) کاربردی ندارد!',
+          '- اما برای فیلتر مستقل روی `WHERE b = ...` (بدون ستون اول) کاربردی ندارد! با EXPLAIN خودت امتحان کن: پلن برای `WHERE price = 24` باز هم SCAN می‌ماند.',
         ],
         en: [
           '## Leftmost-Prefix Rule for Composite Indexes',
           'A composite multi-column index on `(a, b)` sorts primarily by `a`, and sub-sorts ties by `b`.',
           '### The Leftmost Prefix Rule:',
-          '- Accelerates filters on `WHERE a = ...`.',
-          '- Accelerates filters on `WHERE a = ... AND b = ...`.',
-          '- Does **NOT** accelerate isolated filters on `WHERE b = ...` without column `a`.',
+          '- It accelerates filters on `WHERE a = ...`.',
+          '- It accelerates filters on `WHERE a = ... AND b = ...`.',
+          '- It does **NOT** accelerate isolated filters on `WHERE b = ...` without column `a`! Prove it with EXPLAIN: the plan for `WHERE price = 24` stays a SCAN.',
         ],
         de: [
           '## Leftmost-Prefix-Regel für zusammengesetzte Indizes',
@@ -204,7 +212,7 @@ export const compositeIndex: Level = {
           '### Die Leftmost-Prefix-Regel:',
           '- Beschleunigt Filter auf `WHERE a = ...`.',
           '- Beschleunigt Filter auf `WHERE a = ... AND b = ...`.',
-          '- Beschleunigt **keine** alleinigen Filter auf `WHERE b = ...` ohne Spalte `a`.',
+          '- Beschleunigt **keine** alleinigen Filter auf `WHERE b = ...` ohne Spalte `a`! Weise es mit EXPLAIN nach: Der Plan für `WHERE price = 24` bleibt ein SCAN.',
         ],
       },
     },
@@ -213,15 +221,15 @@ export const compositeIndex: Level = {
       markdowns: {
         fa: [
           '## مأموریت این مرحله',
-          'یک ایندکس مرکب به نام `idx_cat_price` روی دو ستون `(category, price)` از جدول محصولات ایجاد کرده و آن را تأیید کنید.',
+          'ایندکس مرکب `idx_cat_price` روی `(category, price)` بسازید و سپس `EXPLAIN QUERY PLAN` برای `SELECT name FROM products WHERE category = \'Books\'` اجرا کنید؛ در ستون `detail` باید `SEARCH products USING INDEX idx_cat_price (category=?)` بیاید. (پس از آن، `WHERE price = 24` را امتحان کن و ببین که SCAN می‌ماند.)',
         ],
         en: [
           '## Challenge Objective',
-          'Create a composite index named `idx_cat_price` on `products(category, price)` and confirm it.',
+          'Create the composite index `idx_cat_price` on `(category, price)` and run `EXPLAIN QUERY PLAN` for `SELECT name FROM products WHERE category = \'Books\'`; the `detail` column must read `SEARCH products USING INDEX idx_cat_price (category=?)`. (Then try `WHERE price = 24` and watch it stay a SCAN.)',
         ],
         de: [
           '## Ziel der Übung',
-          'Erstellen Sie den zusammengesetzten Index `idx_cat_price` auf `products(category, price)` und bestätigen Sie ihn.',
+          'Erstelle den zusammengesetzten Index `idx_cat_price` auf `(category, price)` und führe `EXPLAIN QUERY PLAN` für `SELECT name FROM products WHERE category = \'Books\'` aus; die Spalte `detail` muss `SEARCH products USING INDEX idx_cat_price (category=?)` sein. (Dann versuche `WHERE price = 24` und sieh zu, wie es ein SCAN bleibt.)',
         ],
       },
     },
@@ -236,9 +244,9 @@ export const noSelectStar: Level = {
     de: 'SELECT * vermeiden (Covering Index)',
   },
   hint: {
-    fa: "SELECT name FROM products WHERE category = 'Books' ORDER BY name;",
-    en: "SELECT name FROM products WHERE category = 'Books' ORDER BY name;",
-    de: "SELECT name FROM products WHERE category = 'Books' ORDER BY name;",
+    fa: 'نام کتاب‌ها را بگیرید (نه تمام ستون‌ها) و به ترتیب نام مرتب کنید.',
+    en: 'Fetch only book names (not all columns) and sort by name.',
+    de: 'Liefere nur Buchnamen (nicht alle Spalten) und sortiere nach Name.',
   },
   schema: shopSchema,
   seed: shopSeed,
@@ -253,6 +261,7 @@ export const noSelectStar: Level = {
       ['SQL Handbook'],
     ],
     orderMatters: true,
+    requires: ['select'],
   },
   startDialog: [
     {
@@ -260,21 +269,24 @@ export const noSelectStar: Level = {
       markdowns: {
         fa: [
           '## اصول تیونینگ و ایندکس‌های پوششی (Covering Index)',
-          'درخواست تمام ستون‌ها با `SELECT *` دو آسیب جدی به عملکرد وارد می‌کند:',
-          '1. مصرف پهنای باند و حافظه اضافه برای داده‌هایی که لازم ندارید.',
-          '2. جلوگیری از استفاده از **Covering Index**؛ اگر تمام ستون‌های درخواستی کوئری درون خودِ ایندکس موجود باشند، موتور حتی نیازی به خواندن جدول اصلی از دیسک ندارد.',
+          'درخواست تمام ستون‌ها با `SELECT *` دو مشکل دارد:',
+          '1. داده‌های اضافی که به آن‌ها نیاز ندارید منتقل و پردازش می‌شوند (روی جدول‌های پهن در تولید، هزینه واقعی است).',
+          '2. می‌تواند از استفاده‌ی موتور از **ایندکس پوششی** (Covering Index) جلوگیری کند: اگر همه ستون‌های خواسته‌شده در خود ایندکس موجود باشند، موتور اصلاً نیازی به خواندن جدول اصلی ندارد.',
+          'در این مرحله تمرین همان عادت را می‌کنید: فقط ستونی را بگیرید که به آن نیاز دارید.',
         ],
         en: [
           '## Query Tuning Habits & Covering Indexes',
-          'Using `SELECT *` creates substantial architectural bottlenecks:',
-          '1. Transmits redundant columns across memory buffers and networks.',
-          '2. Prevents the optimizer from leveraging a **Covering Index** (index-only scan), where queries are fulfilled directly out of index memory without table row lookups.',
+          'Requesting every column with `SELECT *` has two downsides:',
+          '1. It moves and processes data you did not ask for (a real cost on wide production tables).',
+          '2. It can prevent the engine from using a **Covering Index**: when all requested columns exist in the index itself, the engine never needs to read the main table at all.',
+          'This level practises the habit: fetch only the column you need.',
         ],
         de: [
           '## Optimierungsgewohnheiten & Covering Indexes',
-          'Die Verwendung von `SELECT *` beeinträchtigt die Abfrageleistung:',
-          '1. Überträgt ungenutzte Spalten über das Netzwerk und belastet den Speicher.',
-          '2. Verhindert die Nutzung von **Covering Indexes** (Index-Only Scans), bei denen die Abfrage komplett aus dem Index ohne Tabellenzugriff beantwortet wird.',
+          'Das Fordern aller Spalten mit `SELECT *` hat zwei Nachteile:',
+          '1. Es überträgt und verarbeitet Daten, die nicht nötig sind (auf breiten Produktionstabellen ein echter Kostfaktor).',
+          '2. Es kann die Nutzung eines **Covering Index** verhindern: Wenn alle gewünschten Spalten im Index selbst stehen, muss die Haupttabelle gar nicht gelesen werden.',
+          'Dieses Level übt die Gewohnheit: hole nur die Spalte, die du brauchst.',
         ],
       },
     },
@@ -283,7 +295,7 @@ export const noSelectStar: Level = {
       markdowns: {
         fa: [
           '## مأموریت این مرحله',
-          'فقط نام کتاب‌ها (`category = \'Books\'`) را از جدول محصولات استخراج کرده و به ترتیب الفبای `name` مرتب کنید.',
+          'فقط نام کتاب‌ها (`category = \'Books\'`) را از جدول محصولات بگیرید و به ترتیب الفبای `name` مرتب کنید.',
         ],
         en: [
           '## Challenge Objective',
@@ -291,7 +303,7 @@ export const noSelectStar: Level = {
         ],
         de: [
           '## Ziel der Übung',
-          'Geben Sie ausschließlich die Spalte `name` für Bücher (`category = \'Books\'`) alphabetisch sortiert aus.',
+          'Gib ausschließlich die Spalte `name` für Bücher (`category = \'Books\'`) alphabetisch sortiert aus.',
         ],
       },
     },

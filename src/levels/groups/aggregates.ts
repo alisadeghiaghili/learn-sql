@@ -15,9 +15,9 @@ export const groupBy: Level = {
     de: 'Aggregation & GROUP BY',
   },
   hint: {
-    fa: 'SELECT category, COUNT(*) FROM products GROUP BY category;',
-    en: 'SELECT category, COUNT(*) FROM products GROUP BY category;',
-    de: 'SELECT category, COUNT(*) FROM products GROUP BY category;',
+    fa: 'محصولات را با `GROUP BY category` دسته‌بندی کنید و تعداد هر دسته را با `COUNT(*)` بشمارید.',
+    en: 'Bucket the products with `GROUP BY category` and count each bucket with `COUNT(*)`.',
+    de: 'Ordne die Produkte per `GROUP BY category` in Eimer und zähle jeden mit `COUNT(*)`.',
   },
   schema: shopSchema,
   seed: shopSeed,
@@ -31,6 +31,7 @@ export const groupBy: Level = {
       ['Hardware', 3],
     ],
     orderMatters: false,
+    requires: ['select'],
   },
   startDialog: [
     {
@@ -71,27 +72,27 @@ export const groupBy: Level = {
           '```sql',
           'SELECT category, COUNT(*) FROM products GROUP BY category;',
           '```',
-          '### مهم‌ترین قانون پایگاه‌های داده رابطه‌ای:',
-          '> اگر از `GROUP BY` استفاده می‌کنید، **هر ستونی** که در قسمت `SELECT` می‌آورید باید یا داخل یک تابع تجمیعی (مانند `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`) باشد، یا دقیقاً در عبارت `GROUP BY` ذکر شده باشد!',
-          'اگر ستونی بنویسید که در هیچ‌کدام نیست (مثلاً `SELECT category, name, COUNT(*)` بدون ذکر name در گروپ‌بای)، سیستم گیج می‌شود، زیرا در هر سطل چندین نام مختلف وجود دارد و دیتابیس نمی‌داند کدام‌یک را باید نشان دهد!',
+          '### قانون استاندارد گروه‌بندی:',
+          '> اگر از `GROUP BY` استفاده می‌کنید، **هر ستونی** که در `SELECT` می‌آورید باید یا داخل یک تاعب تجمیعی (`COUNT`, `SUM`, `AVG`, …) باشد یا در عبارت `GROUP BY` ذکر شده باشد.',
+          'اینجا امتحان کنید: `SELECT category, name, COUNT(*) FROM products GROUP BY category;` را اجرا کنید — روی همین موتور (SQLite) *اجرا می‌شود* و از هر گروه یک `name` دلخواه انتخاب می‌کند (مثلاڴ `SQL Handbook` برای Books). نتیجه **قابل اعتماد نیست**. PostgreSQL و SQL Server این کویری را اصلاڴ رد می‌کنند: `column "products.name" must appear in the GROUP BY clause or be used in an aggregate function`. این قانون وجود دارد چون در هر گروه ژندی نام مختلف هست و هیچ موتوری نمی‌داند کدام‌یک را می‌خواهد.',
         ],
         en: [
           '## The Golden Relational Grouping Rule ⚡',
           '```sql',
           'SELECT category, COUNT(*) FROM products GROUP BY category;',
           '```',
-          '### The Strict Standard SQL Invariant:',
-          '> Whenever a query contains a `GROUP BY` clause, **every single column** projected in `SELECT` must either appear directly inside an aggregate function (`COUNT`, `SUM`, `AVG`, etc.), or be explicitly enumerated in the `GROUP BY` clause!',
-          'Selecting a raw column like `SELECT category, name, COUNT(*)` without grouping by `name` is undefined, because a bucket contains multiple distinct names and SQL refuses to guess which name to pick.',
+          '### The Standard Grouping Rule:',
+          '> Whenever a query contains a `GROUP BY` clause, **every column** projected in `SELECT` must either appear inside an aggregate function (`COUNT`, `SUM`, `AVG`, …) or be listed in `GROUP BY`.',
+          'Try it here: run `SELECT category, name, COUNT(*) FROM products GROUP BY category;` — on this engine (SQLite) it *runs* and picks an arbitrary `name` from each group (e.g. `SQL Handbook` for Books). The result is **unreliable**. PostgreSQL and SQL Server refuse the query outright: `column "products.name" must appear in the GROUP BY clause or be used in an aggregate function`. The rule exists because a group holds several distinct names and no engine can know which one you want.',
         ],
         de: [
           '## Die goldene Regel für GROUP BY ⚡',
           '```sql',
           'SELECT category, COUNT(*) FROM products GROUP BY category;',
           '```',
-          '### Die fundamentale SQL-Regel:',
-          '> Bei Abfragen mit `GROUP BY` muss **jede Spalte** im `SELECT` entweder Teil einer Aggregatfunktion (`COUNT`, `SUM`, etc.) sein oder selbst in der `GROUP BY`-Klausel stehen!',
-          'Wird eine Spalte ohne Gruppierung abgefragt, meldet SQL einen Fehler, da nicht klar ist, welcher Einzelwert für die gesamte Gruppe stehen soll.',
+          '### Die Standard-Gruppierungsregel:',
+          '> Bei Abfragen mit `GROUP BY` muss **jede Spalte** im `SELECT` entweder Teil einer Aggregatfunktion (`COUNT`, `SUM`, …) sein oder in der `GROUP BY`-Klausel aufgeführt sein.',
+          'Probiere es hier: Führe `SELECT category, name, COUNT(*) FROM products GROUP BY category;` aus — auf dieser Engine (SQLite) läuft es und wählt einen willkürlichen `name` aus jeder Gruppe (z. B. `SQL Handbook` für Books). Das Ergebnis ist **nicht verlässlich**. PostgreSQL und SQL Server lehnen die Abfrage grundsätzlich ab: `column "products.name" must appear in the GROUP BY clause ...`. Die Regel existiert, weil in einer Gruppe viele verschiedene Namen stecken und keine Engine wissen kann, welchen du willst.',
         ],
       },
     },
@@ -123,18 +124,9 @@ export const havingSum: Level = {
     de: 'Gruppen filtern mit HAVING',
   },
   hint: {
-    fa: `SELECT customer_id, SUM(quantity)
-FROM orders
-GROUP BY customer_id
-HAVING SUM(quantity) > 2;`,
-    en: `SELECT customer_id, SUM(quantity)
-FROM orders
-GROUP BY customer_id
-HAVING SUM(quantity) > 2;`,
-    de: `SELECT customer_id, SUM(quantity)
-FROM orders
-GROUP BY customer_id
-HAVING SUM(quantity) > 2;`,
+    fa: 'سفارش‌ها را با `GROUP BY customer_id` گروه کنید، مجموع `quantity` هر گروه را با `SUM` حساب کنید و فقط گروه‌هایی که مجموعشان بیش از ۲ است را با `HAVING` نگه دارید.',
+    en: 'Group the orders with `GROUP BY customer_id`, total each group\'s `quantity` with `SUM`, and keep only the groups whose total exceeds 2 with `HAVING`.',
+    de: 'Gruppiere die Bestellungen per `GROUP BY customer_id`, summiere die `quantity` jeder Gruppe mit `SUM` und behalte nur Gruppen mit einem Total über 2 via `HAVING`.',
   },
   schema: shopSchema,
   seed: shopSeed,
@@ -153,6 +145,7 @@ HAVING SUM(quantity) > 2;`,
       [4, 3],
     ],
     orderMatters: false,
+    requires: ['select'],
   },
   startDialog: [
     {

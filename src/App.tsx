@@ -5,10 +5,10 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createDatabase, type LearnSqlDb } from './engine/db';
+import { createDatabase, restoreDatabase, type LearnSqlDb } from './engine/db';
 import { checkWin } from './engine/compare';
 import type { QueryResult, TableInfo, WinCheck } from './engine/types';
-import { SqlError } from './engine/types';
+import { SqlError, type RunReport } from './engine/types';
 import {
   getNextLevel,
   getLevel,
@@ -43,10 +43,14 @@ type Mode =
   | { kind: 'sandbox' }
   | { kind: 'level'; level: Level; intro: boolean };
 
+/**
+ * A database snapshot taken before a run: the raw exported SQL bytes plus the
+ * seed statement count, so `undo` can pop exactly one run's worth of changes
+ * (reset = pop back to the initial seed state).
+ */
 interface Snapshot {
-  schema: string;
-  seed: string;
-  sqlLog: string[];
+  bytes: Uint8Array;
+  seedStmts: number;
 }
 
 const SOLVED_KEY = 'learnsql.solved';
@@ -62,7 +66,11 @@ function loadSolved(): Set<string> {
 }
 
 function saveSolved(ids: Set<string>): void {
-  localStorage.setItem(SOLVED_KEY, JSON.stringify([...ids]));
+  try {
+    localStorage.setItem(SOLVED_KEY, JSON.stringify([...ids]));
+  } catch {
+    // storage blocked (private mode / quota) — progress stays in memory
+  }
 }
 
 function loadGolf(): Record<string, number> {
@@ -75,13 +83,18 @@ function loadGolf(): Record<string, number> {
 }
 
 function saveGolf(map: Record<string, number>): void {
-  localStorage.setItem(GOLF_KEY, JSON.stringify(map));
+  try {
+    localStorage.setItem(GOLF_KEY, JSON.stringify(map));
+  } catch {
+    // storage blocked (private mode / quota) — scores stay in memory
+  }
 }
 
 export function App() {
   const [mode, setMode] = useState<Mode>({ kind: 'sandbox' });
   const [db, setDb] = useState<LearnSqlDb | null>(null);
   const [tables, setTables] = useState<TableInfo[]>([]);
+  const [views, setViews] = useState<TableInfo[]>([]);
   const [result, setResult] = useState<QueryResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cellMatches, setCellMatches] = useState<boolean[][] | undefined>();
@@ -101,8 +114,12 @@ export function App() {
   const [solvedIds, setSolvedIds] = useState<Set<string>>(() => loadSolved());
   const [golf, setGolf] = useState<Record<string, number>>(() => loadGolf());
   const [pipeActive, setPipeActive] = useState<Set<PipeStage>>(new Set());
-  const [pipeHighlight, setPipeHighlight] = useState<number | null>(null);
   const [statementsIssued, setStatementsIssued] = useState(0);
+  const statementsRef = useRef(0);
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
+  const [txOpen, setTxOpen] = useState(false);
+  const [currentMatch, setCurrentMatch] = useState(false);
+  const [canUndo, setCanUndo] = useState(false);
 
   const changeLocale = useCallback((newLoc: Locale) => {
     setLocale(newLoc);
@@ -180,6 +197,8 @@ export function App() {
   const undoStack = useRef<Snapshot[]>([]);
   const modeRef = useRef(mode);
   modeRef.current = mode;
+  const dbRef = useRef<LearnSqlDb | null>(null);
+  dbRef.current = db;
   const sqlEditorRef = useRef<SqlEditorHandle | null>(null);
   const langMenuRef = useRef<HTMLDivElement | null>(null);
   const navDrawerRef = useRef<HTMLDivElement | null>(null);
@@ -220,23 +239,37 @@ export function App() {
   const refreshSchema = useCallback((database: LearnSqlDb) => {
     try {
       setTables(database.listTables());
+      setViews(database.listViews());
     } catch {
       setTables([]);
+      setViews([]);
     }
   }, []);
+
+  const seedStatements = (seed: string): number => {
+    const n = seed.split(';').filter((s) => s.trim().length > 0).length;
+    return n;
+  };
 
   const applySeed = useCallback(
     async (schema: string, seed: string) => {
       if (db) db.close();
-      undoStack.current = [];
       const next = await createDatabase(schema, seed);
+      // Baseline snapshot: the freshly seeded database.
+      const baseBytes = new Uint8Array(next.export());
+      undoStack.current = [{ bytes: baseBytes, seedStmts: seedStatements(seed) }];
+      setCanUndo(false);
       setDb(next);
       refreshSchema(next);
       setResult(null);
       setError(null);
+      setErrorDetail(null);
       setCellMatches(undefined);
       setWin(null);
       setSolved(false);
+      setCurrentMatch(false);
+      setTxOpen(false);
+      statementsRef.current = 0;
       setStatementsIssued(0);
     },
     [db, refreshSchema],
@@ -251,6 +284,9 @@ export function App() {
         database.close();
         return;
       }
+      // Baseline snapshot so the first Undo has somewhere to pop back to.
+      undoStack.current = [{ bytes: new Uint8Array(database.export()), seedStmts: 0 }];
+      setCanUndo(false);
       setDb(database);
       refreshSchema(database);
     })();
@@ -268,7 +304,6 @@ export function App() {
       setShowGoal(true);
       setMobileTab('code');
       setPipeActive(new Set());
-      setPipeHighlight(null);
       setEditor('-- ' + localize(level.name, locale) + '\n');
     },
     [applySeed, locale],
@@ -283,100 +318,124 @@ export function App() {
 
   const runSql = useCallback(
     async (sql: string) => {
+      const db = dbRef.current;
       if (!db) return;
-      const stages = detectStages(sql);
-      setPipeActive(stages);
-      const order: PipeStage[] = ['from', 'join', 'where', 'group', 'having', 'select', 'order', 'limit'];
-      const activeOrdered = order.filter((s) => stages.has(s));
 
-      for (let i = 0; i < activeOrdered.length; i += 1) {
-        setPipeHighlight(i);
-        await new Promise((r) => setTimeout(r, 40));
-      }
-      setPipeHighlight(null);
+      // Light the pipeline from the learner's actual SQL (comments/strings
+      // are ignored by detectStages). No artificial delay: the stages stay
+      // lit as a reference while the result renders.
+      setPipeActive(detectStages(sql));
 
-      // snapshot for undo
+      // Snapshot the database before the run so Undo can pop back to exactly
+      // this point (not to the level start).
+      const prevBytes = new Uint8Array(db.export());
       const currentMode = modeRef.current;
-      const snapshot: Snapshot = {
-        schema: currentMode.kind === 'level' ? currentMode.level.schema : shopSchema,
-        seed: currentMode.kind === 'level' ? currentMode.level.seed : shopSeed,
-        sqlLog: [],
-      };
-      void snapshot;
+      const seed = currentMode.kind === 'level' ? currentMode.level.seed : shopSeed;
+      undoStack.current.push({ bytes: prevBytes, seedStmts: seedStatements(seed) });
+      setCanUndo(true);
 
+      let report: RunReport;
       try {
-        const res = db.run(sql);
-        setResult(res);
-        setError(null);
-        setStatementsIssued((n) => n + 1);
-
-        refreshSchema(db);
-
-        // win check
-        const m = modeRef.current;
-        if (m.kind === 'level') {
-          const goal = m.level.goal;
-          let tableDump: QueryResult | null = null;
-          if (goal.type === 'table') {
-            try {
-              tableDump = db.dumpTable(goal.table);
-            } catch {
-              tableDump = null;
-            }
-          }
-          if (goal.type === 'schema') {
-            const missing = goal.tables.filter((t) => !db.hasTable(t));
-            const schemaWin: WinCheck =
-              missing.length === 0
-                ? { solved: true, reason: 'All required tables exist' }
-                : { solved: false, reason: `Missing tables: ${missing.join(', ')}` };
-            setWin(schemaWin);
-            setCellMatches(undefined);
-            if (schemaWin.solved) {
-              setSolved(true);
-            }
-            return;
-          }
-
-          const check = checkWin(goal, { lastResult: res, table: tableDump });
-          setWin(check);
-          setCellMatches(check.cellMatches);
-          if (check.solved && !solved) {
-            setSolved(true);
-            const id = m.level.id;
-            setSolvedIds((prev) => {
-              const next = new Set(prev);
-              next.add(id);
-              saveSolved(next);
-              return next;
-            });
-            setGolf((prev) => {
-              const par = m.level.golfPar ?? 1;
-              const best = prev[id];
-              const nextBest =
-                best == null ? statementsIssued + 1 : Math.min(best, statementsIssued + 1);
-              // statementsIssued is stale-ish; recompute from current increment
-              const count = statementsIssued + 1;
-              void par;
-              const updated = { ...prev, [id]: best == null ? count : Math.min(best, count) };
-              void nextBest;
-              saveGolf(updated);
-              return updated;
-            });
-            const nextLevel = getNextLevel(id);
-            setComplete({ level: m.level, next: nextLevel ?? null });
-            launchConfetti(4500);
-            playFanfare();
-          }
-        }
+        report = db.run(sql);
       } catch (err) {
-        const msg = err instanceof SqlError || err instanceof Error ? err.message : String(err);
+        const e = err as SqlError;
+        const msg = e instanceof Error ? e.message : String(err);
         setError(msg);
+        setErrorDetail(
+          e.failedAt != null && e.failedAt > 1
+            ? t('stmtFailedDetail', locale).replace('{n}', String(e.failedAt)).replace('{s}', String(e.succeeded ?? 0))
+            : null,
+        );
         setResult(null);
         setCellMatches(undefined);
+        setWin(null);
+        setCurrentMatch(false);
+        setPipeActive(new Set());
+        // Refresh the schema anyway: earlier statements in the script may
+        // have applied before the failing one.
+        refreshSchema(db);
+        setTxOpen(db.isInTransaction());
+        return;
+      }
+
+      const res = report.result;
+      setResult(res);
+      setError(null);
+      setErrorDetail(null);
+      statementsRef.current += report.succeeded;
+      setStatementsIssued(statementsRef.current);
+
+      refreshSchema(db);
+      setTxOpen(db.isInTransaction());
+
+      // win check
+      const m = modeRef.current;
+      if (m.kind === 'level') {
+        const goal = m.level.goal;
+        let tableDump: QueryResult | null = null;
+        if (goal.type === 'table') {
+          try {
+            tableDump = db.dumpTable(goal.table);
+          } catch {
+            tableDump = null;
+          }
+        }
+        let check: WinCheck;
+        if (goal.type === 'schema') {
+          const missing = goal.tables.filter((tname) => !db.hasTable(tname));
+          let colFail: string | null = null;
+          if (missing.length === 0 && goal.columns) {
+            for (const tname of goal.tables) {
+              const info = db.listTables().find((ti) => ti.name === tname);
+              const have = new Set((info?.columns ?? []).map((c) => c.name.toLowerCase()));
+              const missingCols = (goal.columns[tname] ?? []).filter((c) => !have.has(c.toLowerCase()));
+              if (missingCols.length > 0) {
+                colFail = `Table "${tname}" is missing columns: ${missingCols.join(', ')}`;
+                break;
+              }
+            }
+          }
+          check =
+            missing.length > 0
+              ? { solved: false, reason: `Missing tables: ${missing.join(', ')}` }
+              : colFail
+                ? { solved: false, reason: colFail }
+                : { solved: true, reason: t('schemaGoalOk', locale) };
+        } else {
+          check = checkWin(goal, { lastResult: res, table: tableDump, sql });
+        }
+        setWin(check);
+        setCellMatches(check.cellMatches);
+        setCurrentMatch(check.solved);
+
+        if (check.solved && !solved) {
+          setSolved(true);
+          const id = m.level.id;
+          setSolvedIds((prev) => {
+            const next = new Set(prev);
+            next.add(id);
+            saveSolved(next);
+            return next;
+          });
+          // Golf now counts executed statements in the winning script.
+          setGolf((prev) => {
+            const count = report.succeeded;
+            const best = prev[id];
+            const updated = { ...prev, [id]: best == null ? count : Math.min(best, count) };
+            saveGolf(updated);
+            return updated;
+          });
+          const nextLevel = getNextLevel(id);
+          setComplete({ level: m.level, next: nextLevel ?? null });
+          launchConfetti(4500);
+          playFanfare();
+        }
+      } else {
+        setWin(null);
+        setCurrentMatch(false);
       }
     },
-    [db, refreshSchema, solved, statementsIssued],
+    [refreshSchema, solved, locale],
   );
 
   const handleMeta = useCallback(
@@ -422,7 +481,15 @@ export function App() {
         case 'showSolution': {
           const m = modeRef.current;
           if (m.kind === 'level') {
-            setEditor(m.level.solution + '\n');
+            // Confirm before clobbering a non-empty draft (#34).
+            setEditor((prev) => {
+              const draft = prev.trim();
+              if (draft.length > 0) {
+                const ok = window.confirm(t('solutionReplaceConfirm', locale));
+                if (!ok) return prev;
+              }
+              return m.level.solution + '\n';
+            });
           }
           return;
         }
@@ -436,10 +503,34 @@ export function App() {
           return;
         }
         case 'undo': {
-          const m = modeRef.current;
-          const schema = m.kind === 'level' ? m.level.schema : shopSchema;
-          const seed = m.kind === 'level' ? m.level.seed : shopSeed;
-          await applySeed(schema, seed);
+          // Pop the last snapshot (undo one run). If only the baseline
+          // remains, rebuild from the seed (same as Reset).
+          const liveDb = dbRef.current;
+          // The stack is [baseline, preRun1, preRun2, ...]. To undo the most
+          // recent run, pop its pre-snapshot and restore *that* state (the DB
+          // as it was just before that run).
+          if (undoStack.current.length > 1 && liveDb) {
+            const snap = undoStack.current.pop();
+            if (!snap) return;
+            const restored = restoreDatabase(snap.bytes);
+            liveDb.close();
+            setDb(restored);
+            refreshSchema(restored);
+            setResult(null);
+            setError(null);
+            setErrorDetail(null);
+            setCellMatches(undefined);
+            setWin(null);
+            setCurrentMatch(false);
+            setSolved(false);
+            setTxOpen(false);
+            setCanUndo(undoStack.current.length > 1);
+          } else {
+            const m = modeRef.current;
+            const schema = m.kind === 'level' ? m.level.schema : shopSchema;
+            const seed = m.kind === 'level' ? m.level.seed : shopSeed;
+            await applySeed(schema, seed);
+          }
           return;
         }
         case 'sandbox':
@@ -457,7 +548,7 @@ export function App() {
           return;
       }
     },
-    [applySeed, enterLevel, enterSandbox, runSql],
+    [applySeed, enterLevel, enterSandbox, runSql, locale],
   );
 
   const runEditor = useCallback(() => {
@@ -533,7 +624,7 @@ export function App() {
         </div>
         <div className="level-meta">
           {activeLevel
-            ? `${t('golf', locale)}: ${golf[activeLevel.id] ?? statementsIssued} · ${t('par', locale)}: ${activeLevel.golfPar ?? 1}`
+            ? `${t('golf', locale)}: ${statementsIssued}${golf[activeLevel.id] != null ? ` · ${t('best', locale)}: ${golf[activeLevel.id]}` : ''} · ${t('par', locale)}: ${activeLevel.golfPar ?? 1}`
             : t('freePlay', locale)}
         </div>
         <div className="toolbar-actions">
@@ -610,6 +701,8 @@ export function App() {
             </button>
             <button
               type="button"
+              disabled={!activeLevel}
+              title={!activeLevel ? t('sandboxNoGoal', locale) : undefined}
               onClick={() => {
                 setIsNavOpen(false);
                 void handleMeta({ kind: 'lesson' });
@@ -621,11 +714,13 @@ export function App() {
               type="button"
               onClick={() => {
                 setIsNavOpen(false);
-                if (window.innerWidth <= 720 && activeLevel) {
-                  setShowGoal(true);
-                  setMobileTab('goal');
-                } else {
-                  setShowGoal((g) => !g);
+                if (activeLevel) {
+                  if (window.innerWidth <= 720) {
+                    setShowGoal(true);
+                    setMobileTab('goal');
+                  } else {
+                    setShowGoal((g) => !g);
+                  }
                 }
               }}
             >
@@ -633,6 +728,8 @@ export function App() {
             </button>
             <button
               type="button"
+              disabled={!activeLevel}
+              title={!activeLevel ? t('sandboxNoGoal', locale) : undefined}
               onClick={() => {
                 setIsNavOpen(false);
                 void handleMeta({ kind: 'hint' });
@@ -643,6 +740,8 @@ export function App() {
             </button>
             <button
               type="button"
+              disabled={!activeLevel}
+              title={!activeLevel ? t('sandboxNoGoal', locale) : undefined}
               onClick={() => {
                 setIsNavOpen(false);
                 void handleMeta({ kind: 'showSolution' });
@@ -653,6 +752,9 @@ export function App() {
             </button>
             <button
               type="button"
+              className="nav-btn-undo"
+              disabled={!canUndo}
+              title={!canUndo ? t('undoNothing', locale) : undefined}
               onClick={() => {
                 setIsNavOpen(false);
                 void handleMeta({ kind: 'undo' });
@@ -777,7 +879,6 @@ export function App() {
         <section className="workbench">
           <PipelineBar
             active={pipeActive}
-            highlightIndex={pipeHighlight}
             solved={solved}
             locale={locale}
           />
@@ -810,7 +911,14 @@ export function App() {
             result={result}
             cellMatches={cellMatches}
             error={error}
+            errorDetail={errorDetail}
+            locale={locale}
           />
+          {txOpen && (
+            <div className="tx-open-banner" role="status">
+              {t('txOpenBanner', locale)}
+            </div>
+          )}
         </section>
 
         <aside className="side-rail">
@@ -822,13 +930,14 @@ export function App() {
           <GoalPanel
             level={activeLevel}
             win={win}
-            visible={showGoal && !!activeLevel}
-            solved={solved}
+            visible={showGoal}
+            currentMatch={currentMatch}
             cellMatches={cellMatches}
             locale={locale}
           />
           <SchemaPanel
             tables={tables}
+            views={views}
             onInsertTableName={insertFromSchema}
             onInsertColumnName={insertFromSchema}
             locale={locale}
@@ -886,7 +995,7 @@ export function App() {
         open={complete !== null}
         level={complete?.level ?? null}
         next={complete?.next ?? null}
-        commandsUsed={complete ? (golf[complete.level.id] ?? statementsIssued) : 0}
+        commandsUsed={complete ? (golf[complete.level.id] ?? 0) : 0}
         solvedCount={solvedIds.size}
         locale={locale}
         onNext={() => {

@@ -3,42 +3,42 @@
  * Fluently localized in Persian (fa), English (en), and German (de).
  */
 import { shopSchema, shopSeed } from './shopSchema';
-import { peopleSchema, peopleSeed } from './customSchemas';
 import type { Level } from './types';
 
 export const ranking: Level = {
   id: 'win-rank',
   name: {
-    fa: 'توابع رتبه‌بندی (RANK و DENSE_RANK)',
+    fa: 'توابع رتبه‌بندی (ROW_NUMBER، RANK و DENSE_RANK)',
     en: 'Ranking Functions',
-    de: 'Rangfunktionen (RANK & DENSE_RANK)',
+    de: 'Rangfunktionen (ROW_NUMBER, RANK & DENSE_RANK)',
   },
   hint: {
-    fa: 'SELECT id, quantity, RANK() OVER (ORDER BY quantity DESC) AS rnk, DENSE_RANK() OVER (ORDER BY quantity DESC) AS drnk FROM orders ORDER BY id;',
-    en: 'SELECT id, quantity, RANK() OVER (ORDER BY quantity DESC) AS rnk, DENSE_RANK() OVER (ORDER BY quantity DESC) AS drnk FROM orders ORDER BY id;',
-    de: 'SELECT id, quantity, RANK() OVER (ORDER BY quantity DESC) AS rnk, DENSE_RANK() OVER (ORDER BY quantity DESC) AS drnk FROM orders ORDER BY id;',
+    fa: 'سه تابع را کنار هم ببینید: `ROW_NUMBER` (شماره یکتا)، `RANK` (جهش بعد از تساوی) و `DENSE_RANK` (بدون جهش)، همه بر اساس `quantity DESC`؛ خروجی را مرتب `quantity DESC, id` بدهید تا الگو دیده شود.',
+    en: 'See the three side by side: `ROW_NUMBER` (unique), `RANK` (skips after ties) and `DENSE_RANK` (no gaps), all over `quantity DESC`; sort the output by `quantity DESC, id` so the pattern is visible.',
+    de: 'Sieh dir die drei nebeneinander an: `ROW_NUMBER` (einmalig), `RANK` (überspringt nach Gleichstand) und `DENSE_RANK` (ohne Lücken), alle über `quantity DESC`; sortiere nach `quantity DESC, id`.',
   },
   schema: shopSchema,
   seed: shopSeed,
   solution:
-    'SELECT id, quantity, RANK() OVER (ORDER BY quantity DESC) AS rnk, DENSE_RANK() OVER (ORDER BY quantity DESC) AS drnk FROM orders ORDER BY id;',
+    'SELECT id, quantity, ROW_NUMBER() OVER (ORDER BY quantity DESC, id) AS rn, RANK() OVER (ORDER BY quantity DESC) AS rnk, DENSE_RANK() OVER (ORDER BY quantity DESC) AS drnk FROM orders ORDER BY quantity DESC, id;',
   golfPar: 1,
   goal: {
     type: 'result',
-    columns: ['id', 'quantity', 'rnk', 'drnk'],
+    columns: ['id', 'quantity', 'rn', 'rnk', 'drnk'],
     rows: [
-      [1, 1, 5, 3],
-      [2, 2, 2, 2],
-      [3, 1, 5, 3],
-      [4, 3, 1, 1],
-      [5, 1, 5, 3],
-      [6, 2, 2, 2],
-      [7, 1, 5, 3],
-      [8, 2, 2, 2],
-      [9, 1, 5, 3],
-      [10, 1, 5, 3],
+      [4, 3, 1, 1, 1],
+      [2, 2, 2, 2, 2],
+      [6, 2, 3, 2, 2],
+      [8, 2, 4, 2, 2],
+      [1, 1, 5, 5, 3],
+      [3, 1, 6, 5, 3],
+      [5, 1, 7, 5, 3],
+      [7, 1, 8, 5, 3],
+      [9, 1, 9, 5, 3],
+      [10, 1, 10, 5, 3],
     ],
     orderMatters: true,
+    requires: ['select'],
   },
   startDialog: [
     {
@@ -47,26 +47,32 @@ export const ranking: Level = {
         fa: [
           '## تفاوت کلیدی توابع پنجره‌ای با GROUP BY',
           'برخلاف `GROUP BY` که ردیف‌ها را در هم فشرده و جمع می‌کند، **Window Functions (توابع پنجره‌ای)** ردیف‌های ورودی را دست‌نخورده حفظ کرده و برای هر ردیف یک محاسبه تحلیلی اضافه می‌کنند.',
-          '### تفاوت انواع رتبه‌بندی:',
-          '- `ROW_NUMBER()`: یک شماره ترتیبی یکتا (1, 2, 3, 4) حتی در مقادیر برابر.',
-          '- `RANK()`: مقادیر مساوی رتبه یکسان می‌گیرند و رتبه بعدی جهش می‌کند (1, 2, 2, 4).',
-          '- `DENSE_RANK()`: مقادیر مساوی رتبه یکسان می‌گیرند ولی هیچ فاصله‌ای ایجاد نمی‌شود (1, 2, 2, 3).',
+          '### ساختار OVER (...):',
+          'هر تابع پنجره‌ای بعد از خودش با `OVER ( ... )` می‌آید؛ داخل پرانتز مشخص می‌شود «پنجره» روی چه ردیف‌هایی و به چه ترتیبی است. در این مرحله فقط `ORDER BY quantity DESC` می‌نویسیم تا رتبه‌ها بر اساس تعداد سفارش داده شود.',
+          '### تفاوت انواع رتبه‌بندی (روی داده‌ی همین مرحله):',
+          '- `ROW_NUMBER()`: یک شماره ترتیبی یکتا (1 تا 10) حتی اگر مقادیر برابر باشند.',
+          '- `RANK()`: مقادیر مساوی رتبه یکسان می‌گیرند و رتبه بعدی جهش می‌کند — مقدار ۱ شش بار تکرار می‌شود، پس بعد از آن جهش به ۵ می‌خورد: (1, 2, 2, 2, 5, 5, 5, 5, 5, 5).',
+          '- `DENSE_RANK()`: مقادیر مساوی رتبه یکسان می‌گیرند ولی هیچ فاصله‌ای ایجاد نمی‌شود: (1, 2, 2, 2, 3, 3, 3, 3, 3, 3).',
         ],
         en: [
           '## Window Functions vs GROUP BY',
           'Unlike `GROUP BY` which collapses rows into summary groups, **Window Functions** compute aggregate or positional calculations across related rows *without* collapsing them.',
-          '### Ranking Behaviors:',
-          '- `ROW_NUMBER()`: Unique consecutive integer (1, 2, 3, 4) regardless of ties.',
-          '- `RANK()`: Ties receive identical ranks, skipping the next number (1, 2, 2, 4).',
-          '- `DENSE_RANK()`: Ties receive identical ranks with no gaps (1, 2, 2, 3).',
+          '### The OVER (...) syntax:',
+          'Every window function is followed by `OVER ( ... )`; the parentheses define the *window* — which rows participate and in what order. Here we only write `ORDER BY quantity DESC` so ranks follow the ordered quantity.',
+          '### Ranking behaviors on this very data:',
+          '- `ROW_NUMBER()`: a unique sequential number (1 to 10) even when values are equal.',
+          '- `RANK()`: ties share the same rank and the next rank jumps — quantity 1 appears six times, so the sequence is (1, 2, 2, 2, 5, 5, 5, 5, 5, 5).',
+          '- `DENSE_RANK()`: ties share the same rank with no gaps: (1, 2, 2, 2, 3, 3, 3, 3, 3, 3).',
         ],
         de: [
           '## Fensterfunktionen vs. GROUP BY',
           'Im Gegensatz zu `GROUP BY`, das Zeilen verdichtet, berechnen **Fensterfunktionen** Werte über Zeilengruppen hinweg, *ohne* die Zeilenstruktur zu verändern.',
-          '### Arten von Rangfolgen:',
-          '- `ROW_NUMBER()`: Eindeutige fortlaufende Nummerierung (1, 2, 3, 4).',
-          '- `RANK()`: Gleiche Werte erhalten den gleichen Rang, danach wird übersprungen (1, 2, 2, 4).',
-          '- `DENSE_RANK()`: Gleiche Werte erhalten den gleichen Rang ohne Lücken (1, 2, 2, 3).',
+          '### Die OVER (...) Syntax:',
+          'Jede Fensterfunktion wird von `OVER ( ... )` gefolgt; die Klammern definieren das *Fenster* — welche Zeilen teilnehmen und in welcher Reihenfolge. Hier schreiben wir nur `ORDER BY quantity DESC`.',
+          '### Arten von Rangfolgen auf genau diesen Daten:',
+          '- `ROW_NUMBER()`: Eindeutige fortlaufende Nummerierung (1 bis 10) selbst bei gleichen Werten.',
+          '- `RANK()`: Gleiche Werte erhalten den gleichen Rang, danach wird übersprungen — die Menge 1 kommt sechsmal vor, also: (1, 2, 2, 2, 5, 5, 5, 5, 5, 5).',
+          '- `DENSE_RANK()`: Gleiche Werte erhalten den gleichen Rang ohne Lücken: (1, 2, 2, 2, 3, 3, 3, 3, 3, 3).',
         ],
       },
     },
@@ -75,15 +81,15 @@ export const ranking: Level = {
       markdowns: {
         fa: [
           '## مأموریت این مرحله',
-          'برای تمام سفارش‌ها در جدول `orders`، ستون‌های `id` و `quantity` را به همراه `RANK()` و `DENSE_RANK()` بر اساس تعداد به صورت نزولی محاسبه کرده و به ترتیب `id` مرتب کنید.',
+          'برای هر سفارش، ستون‌های `id` و `quantity` را به همراه سه رتبه محاسبه کنید: `ROW_NUMBER() OVER (ORDER BY quantity DESC, id)` به نام `rn`، `RANK() OVER (ORDER BY quantity DESC)` به نام `rnk` و `DENSE_RANK() OVER (ORDER BY quantity DESC)` به نام `drnk` — و خروجی را به ترتیب `quantity DESC, id` مرتب کنید تا جهش‌ها و تکرارها قابل دیدن باشند.',
         ],
         en: [
           '## Challenge Objective',
-          'For each order, return `id`, `quantity`, its `RANK()`, and `DENSE_RANK()` ordered by quantity descending, sorted by `id`.',
+          'For each order, return `id` and `quantity` plus three rankings: `ROW_NUMBER() OVER (ORDER BY quantity DESC, id)` as `rn`, `RANK() OVER (ORDER BY quantity DESC)` as `rnk`, and `DENSE_RANK() OVER (ORDER BY quantity DESC)` as `drnk` — sorted by `quantity DESC, id` so the jumps and repeats are visible.',
         ],
         de: [
           '## Ziel der Übung',
-          'Geben Sie für jede Bestellung `id`, `quantity`, `RANK()` und `DENSE_RANK()` absteigend nach Menge aus, sortiert nach `id`.',
+          'Gib für jede Bestellung `id` und `quantity` plus drei Rangfolgen aus: `ROW_NUMBER() OVER (ORDER BY quantity DESC, id)` als `rn`, `RANK() OVER (ORDER BY quantity DESC)` als `rnk` und `DENSE_RANK() OVER (ORDER BY quantity DESC)` als `drnk` — sortiert nach `quantity DESC, id`.',
         ],
       },
     },
@@ -98,9 +104,9 @@ export const runningTotal: Level = {
     de: 'Laufende Summe (SUM OVER)',
   },
   hint: {
-    fa: 'SELECT id, quantity, SUM(quantity) OVER (ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running FROM orders ORDER BY id;',
-    en: 'SELECT id, quantity, SUM(quantity) OVER (ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running FROM orders ORDER BY id;',
-    de: 'SELECT id, quantity, SUM(quantity) OVER (ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running FROM orders ORDER BY id;',
+    fa: 'مجموع تجمعی را با `SUM(quantity) OVER (ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)` در ستون `running` حساب کنید.',
+    en: 'Compute the running total with `SUM(quantity) OVER (ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)` in a column `running`.',
+    de: 'Berechne die laufende Summe mit `SUM(quantity) OVER (ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)` in einer Spalte `running`.',
   },
   schema: shopSchema,
   seed: shopSeed,
@@ -123,6 +129,7 @@ export const runningTotal: Level = {
       [10, 1, 15],
     ],
     orderMatters: true,
+    requires: ['select'],
   },
   startDialog: [
     {
@@ -185,24 +192,49 @@ export const partitionBy: Level = {
     de: 'Fenster-Partitionierung (PARTITION BY)',
   },
   hint: {
-    fa: "SELECT name, city, RANK() OVER (PARTITION BY city ORDER BY age DESC) AS city_rank FROM people WHERE city IS NOT NULL ORDER BY city, city_rank;",
-    en: "SELECT name, city, RANK() OVER (PARTITION BY city ORDER BY age DESC) AS city_rank FROM people WHERE city IS NOT NULL ORDER BY city, city_rank;",
-    de: "SELECT name, city, RANK() OVER (PARTITION BY city ORDER BY age DESC) AS city_rank FROM people WHERE city IS NOT NULL ORDER BY city, city_rank;",
+    fa: 'هر شهر باید چند نفر داشته باشد تا رتبه‌بندی داخلش دیده شود؛ `PARTITION BY city ORDER BY age DESC` و `COALESCE` برای NULL شهرها.',
+    en: 'Each city needs several people for the ranking inside it to be visible: `PARTITION BY city ORDER BY age DESC`, and `COALESCE` for NULL cities.',
+    de: 'Jede Stadt braucht mehrere Personen, damit das Ranking sichtbar ist: `PARTITION BY city ORDER BY age DESC` und `COALESCE` für NULL-Städte.',
   },
-  schema: peopleSchema,
-  seed: peopleSeed,
+  schema: `
+CREATE TABLE people (
+  id INTEGER PRIMARY KEY,
+  name TEXT,
+  city TEXT,
+  age INTEGER
+);
+`,
+  seed: `
+INSERT INTO people (id, name, city, age) VALUES
+  (1, 'Ann', 'London', 30),
+  (2, 'Ben', 'London', 35),
+  (3, 'Cal', 'London', 22),
+  (4, 'Dot', 'Paris', 41),
+  (5, 'Eve', 'Paris', 29),
+  (6, 'Fay', 'Berlin', 52),
+  (7, 'Gil', 'Berlin', 18),
+  (8, 'Hal', NULL, 40),
+  (9, 'Iva', NULL, 33);
+`,
   solution:
-    "SELECT name, city, RANK() OVER (PARTITION BY city ORDER BY age DESC) AS city_rank FROM people WHERE city IS NOT NULL ORDER BY city, city_rank;",
+    "SELECT name, COALESCE(city, '(no city)') AS city, RANK() OVER (PARTITION BY city ORDER BY age DESC) AS city_rank FROM people ORDER BY city, city_rank, name;",
   golfPar: 1,
   goal: {
     type: 'result',
     columns: ['name', 'city', 'city_rank'],
     rows: [
-      ['Eve', 'Berlin', 1],
-      ['Ann', 'London', 1],
-      ['Cid', 'Paris', 1],
+      ['Hal', '(no city)', 1],
+      ['Iva', '(no city)', 2],
+      ['Fay', 'Berlin', 1],
+      ['Gil', 'Berlin', 2],
+      ['Ben', 'London', 1],
+      ['Ann', 'London', 2],
+      ['Cal', 'London', 3],
+      ['Dot', 'Paris', 1],
+      ['Eve', 'Paris', 2],
     ],
     orderMatters: true,
+    requires: ['select'],
   },
   startDialog: [
     {
@@ -214,7 +246,8 @@ export const partitionBy: Level = {
           '```sql',
           'RANK() OVER (PARTITION BY city ORDER BY age DESC)',
           '```',
-          'در این مثال، رتبه‌بندی سن افراد به صورت مستقل درون هر شهر محاسبه می‌شود.',
+          'در این مثال، رتبه‌بندی سن افراد به صورت مستقل درون هر شهر محاسبه می‌شود؛ پس در هر شهر، پیرترین نفر رتبه ۱ می‌گیرد.',
+          '> 💡 **ردیف‌های NULL شهر:** در SQLite ردیف‌هایی که `city` آن‌ها NULL است، خودشان یک «بخش» جداگانه می‌سازند. اگر بخواهید در نتیجه دیده شوند، باید صریحاً نگه داشته‌شان یا مقدار جایگزین (مثل `COALESCE(city, \'(no city)\')`) بنویسید — `WHERE city IS NOT NULL` آن‌ها را بی‌سروصدا حذف می‌کند.',
         ],
         en: [
           '## Partitioning Windows with PARTITION BY',
@@ -222,7 +255,8 @@ export const partitionBy: Level = {
           '```sql',
           'RANK() OVER (PARTITION BY city ORDER BY age DESC)',
           '```',
-          'In this example, age ranking is calculated independently within each city.',
+          'Here, age ranking is calculated independently within each city; the oldest person in each city gets rank 1.',
+          '> 💡 **NULL city rows:** In SQLite, rows where `city` is NULL form their own partition. To keep them visible in the result, either keep them explicitly or substitute a value (e.g. `COALESCE(city, \'(no city)\')`) — `WHERE city IS NOT NULL` drops them silently.',
         ],
         de: [
           '## Partitionierung mit PARTITION BY',
@@ -230,7 +264,8 @@ export const partitionBy: Level = {
           '```sql',
           'RANK() OVER (PARTITION BY city ORDER BY age DESC)',
           '```',
-          'In diesem Beispiel wird der Altersrang unabhängig innerhalb jeder Stadt ermittelt.',
+          'Hier wird das Altersranking unabhängig innerhalb jeder Stadt ermittelt; der Älteste einer Stadt erhält Rang 1.',
+          '> 💡 **NULL-Städtezeilen:** In SQLite bilden Zeilen mit NULL in `city` ihre eigene Partition. Halte sie sichtbar, indem du sie explizit behältst oder einen Ersatzwert schreibst (z. B. `COALESCE(city, \'(ohne Stadt)\')`) — `WHERE city IS NOT NULL` entfernt sie unsichtbar.',
         ],
       },
     },
@@ -239,15 +274,15 @@ export const partitionBy: Level = {
       markdowns: {
         fa: [
           '## مأموریت این مرحله',
-          'افراد را بر اساس سن به صورت نزولی درون هر شهر رتبه‌بندی کنید (کسانی که شهر مشخص دارند). ستون‌های `name`، `city` و `city_rank` را استخراج کنید.',
+          'هر شهر در این داده چند نفر دارد، پس رتبه‌بندی داخلش قابل مشاهده است. همه افراد (شامل شهرهای NULL) را رتبه‌بندی کنید: `name`، `city` (با `COALESCE(city, \'(no city)\')`) و `city_rank` (رتبه سن نزولی درون هر شهر)، مرتب بر اساس `city, city_rank, name`.',
         ],
         en: [
           '## Challenge Objective',
-          'Rank each person by age descending within their city (for non-null cities). Return `name`, `city`, and `city_rank`.',
+          'Each city here has several people, so the ranking inside is visible. Rank everyone (including NULL cities): `name`, `city` (via `COALESCE(city, \'(no city)\')`) and `city_rank` (age descending within each city), ordered by `city, city_rank, name`.',
         ],
         de: [
           '## Ziel der Übung',
-          'Erstellen Sie ein Ranking nach Alter innerhalb jeder Stadt. Geben Sie `name`, `city` und `city_rank` aus.',
+          'Jede Stadt hat hier mehrere Personen, das Ranking ist sichtbar. Ordne alle (inkl. NULL-Städte) nach `name`, `city` (via `COALESCE(city, \'(ohne Stadt)\')`) und `city_rank` (Alter absteigend je Stadt), sortiert nach `city, city_rank, name`.',
         ],
       },
     },
@@ -262,9 +297,9 @@ export const lagLead: Level = {
     de: 'Positionsfunktionen (LAG & LEAD)',
   },
   hint: {
-    fa: 'SELECT id, price, LAG(price) OVER (ORDER BY id) AS prev_price, LEAD(price) OVER (ORDER BY id) AS next_price FROM products ORDER BY id;',
-    en: 'SELECT id, price, LAG(price) OVER (ORDER BY id) AS prev_price, LEAD(price) OVER (ORDER BY id) AS next_price FROM products ORDER BY id;',
-    de: 'SELECT id, price, LAG(price) OVER (ORDER BY id) AS prev_price, LEAD(price) OVER (ORDER BY id) AS next_price FROM products ORDER BY id;',
+    fa: 'قیمتِ ردیف قبلی با `LAG(price) OVER (ORDER BY id)` و قیمتِ ردیف بعدی با `LEAD(price) OVER (ORDER BY id)` بگیرید؛ ستون‌ها را `prev_price` و `next_price` نام بگذارید.',
+    en: 'Take the previous row\'s price with `LAG(price) OVER (ORDER BY id)` and the next row\'s price with `LEAD(price) OVER (ORDER BY id)`; name the columns `prev_price` and `next_price`.',
+    de: 'Nimm den Preis der vorherigen Zeile mit `LAG(price) OVER (ORDER BY id)` und den der nächsten mit `LEAD(price) OVER (ORDER BY id)`; nenne die Spalten `prev_price` und `next_price`.',
   },
   schema: shopSchema,
   seed: shopSeed,
@@ -282,6 +317,7 @@ export const lagLead: Level = {
       [5, 45, 249, null],
     ],
     orderMatters: true,
+    requires: ['select'],
   },
   startDialog: [
     {

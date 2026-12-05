@@ -13,9 +13,9 @@ export const insertOne: Level = {
     de: 'Einzelne Zeile einfügen (INSERT)',
   },
   hint: {
-    fa: "INSERT INTO users (id, name) VALUES (1, 'Ada'); SELECT id, name FROM users;",
-    en: "INSERT INTO users (id, name) VALUES (1, 'Ada'); SELECT id, name FROM users;",
-    de: "INSERT INTO users (id, name) VALUES (1, 'Ada'); SELECT id, name FROM users;",
+    fa: 'کاربر `Ada` را با شناسه ۱ در جدول `users` درج کنید، سپس جدول را بخوانید.',
+    en: 'Insert `Ada` with id 1 into `users`, then read the table.',
+    de: 'Füge `Ada` mit ID 1 in `users` ein, dann die Tabelle lesen.',
   },
   schema: 'CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT);',
   seed: '',
@@ -26,6 +26,7 @@ export const insertOne: Level = {
     columns: ['id', 'name'],
     rows: [[1, 'Ada']],
     orderMatters: false,
+    requires: ['insert', 'select'],
   },
   startDialog: [
     {
@@ -88,9 +89,9 @@ export const insertMany: Level = {
     de: 'Mehrere Zeilen einfügen (Bulk INSERT)',
   },
   hint: {
-    fa: "INSERT INTO users (id, name) VALUES (1, 'Ada'), (2, 'Alan'), (3, 'Grace'); SELECT id, name FROM users ORDER BY id;",
-    en: "INSERT INTO users (id, name) VALUES (1, 'Ada'), (2, 'Alan'), (3, 'Grace'); SELECT id, name FROM users ORDER BY id;",
-    de: "INSERT INTO users (id, name) VALUES (1, 'Ada'), (2, 'Alan'), (3, 'Grace'); SELECT id, name FROM users ORDER BY id;",
+    fa: 'هر سه کاربر را در یک `INSERT` (با چند توپل مقدار) درج کنید، سپس به ترتیب `id` نمایش دهید.',
+    en: 'In one `INSERT` (multi-value tuples) add all three users, then show them ordered by `id`.',
+    de: 'Füge alle drei Benutzer in einem `INSERT` (Mehrwert-Tupel) ein, dann sortiert nach `id` ausgeben.',
   },
   schema: 'CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT);',
   seed: '',
@@ -106,6 +107,7 @@ export const insertMany: Level = {
       [3, 'Grace'],
     ],
     orderMatters: true,
+    requires: ['insert', 'select'],
   },
   startDialog: [
     {
@@ -174,9 +176,9 @@ export const update: Level = {
     de: 'Datensätze aktualisieren (UPDATE)',
   },
   hint: {
-    fa: "UPDATE users SET city = 'Paris' WHERE name = 'Ada'; SELECT name, city FROM users ORDER BY id;",
-    en: "UPDATE users SET city = 'Paris' WHERE name = 'Ada'; SELECT name, city FROM users ORDER BY id;",
-    de: "UPDATE users SET city = 'Paris' WHERE name = 'Ada'; SELECT name, city FROM users ORDER BY id;",
+    fa: 'شهر `Ada` را با `UPDATE` به Paris تغییر دهید (فقط با شرط `WHERE name = \'Ada\'`)، سپس همه را بخوانید.',
+    en: 'Change `Ada`\'s city to Paris with `UPDATE` (only with `WHERE name = \'Ada\'`), then read all rows.',
+    de: 'Ändere Adas Stadt mit `UPDATE` auf Paris (nur mit `WHERE name = \'Ada\'`), dann alle Zeilen lesen.',
   },
   schema: 'CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, city TEXT);',
   seed: "INSERT INTO users VALUES (1, 'Ada', 'London'), (2, 'Alan', 'Manchester');",
@@ -191,6 +193,7 @@ export const update: Level = {
       ['Alan', 'Manchester'],
     ],
     orderMatters: true,
+    requires: ['update', 'select'],
   },
   startDialog: [
     {
@@ -250,9 +253,9 @@ export const deleteRows: Level = {
     de: 'Zeilen löschen (DELETE)',
   },
   hint: {
-    fa: "DELETE FROM users WHERE name = 'Alan'; SELECT name FROM users ORDER BY id;",
-    en: "DELETE FROM users WHERE name = 'Alan'; SELECT name FROM users ORDER BY id;",
-    de: "DELETE FROM users WHERE name = 'Alan'; SELECT name FROM users ORDER BY id;",
+    fa: '`Alan` را با `DELETE` (با شرط `WHERE name = \'Alan\'`) حذف کنید، سپس باقیمانده را بخوانید.',
+    en: 'Use `DELETE` (with `WHERE name = \'Alan\'`) to remove `Alan`, then read what remains.',
+    de: 'Lösche `Alan` mit `DELETE` (mit `WHERE name = \'Alan\'`), dann den Rest lesen.',
   },
   schema: 'CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT);',
   seed: "INSERT INTO users VALUES (1, 'Ada'), (2, 'Alan'), (3, 'Grace');",
@@ -267,6 +270,7 @@ export const deleteRows: Level = {
       ['Grace'],
     ],
     orderMatters: true,
+    requires: ['delete', 'select'],
   },
   startDialog: [
     {
@@ -326,9 +330,9 @@ export const upsert: Level = {
     de: 'UPSERT (INSERT ... ON CONFLICT)',
   },
   hint: {
-    fa: "INSERT INTO users (id, name, visits) VALUES (1, 'Ada', 2) ON CONFLICT(id) DO UPDATE SET visits = visits + excluded.visits; SELECT name, visits FROM users;",
-    en: "INSERT INTO users (id, name, visits) VALUES (1, 'Ada', 2) ON CONFLICT(id) DO UPDATE SET visits = visits + excluded.visits; SELECT name, visits FROM users;",
-    de: "INSERT INTO users (id, name, visits) VALUES (1, 'Ada', 2) ON CONFLICT(id) DO UPDATE SET visits = visits + excluded.visits; SELECT name, visits FROM users;",
+    fa: 'با `INSERT ... ON CONFLICT(id) DO UPDATE` دو بازدید جدید برای Ada اضافه کنید تا مجموع ۳ شود؛ سپس `name` و `visits` را بخوانید.',
+    en: 'Use `INSERT ... ON CONFLICT(id) DO UPDATE` to add 2 new visits for Ada so the total becomes 3; then read `name` and `visits`.',
+    de: 'Nutze `INSERT ... ON CONFLICT(id) DO UPDATE`, um Ada 2 neue Besuche hinzuzufügen, damit die Summe 3 wird; dann `name` und `visits` lesen.',
   },
   schema: 'CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, visits INTEGER);',
   seed: "INSERT INTO users VALUES (1, 'Ada', 1);",
@@ -340,6 +344,7 @@ export const upsert: Level = {
     columns: ['name', 'visits'],
     rows: [['Ada', 3]],
     orderMatters: false,
+    requires: ['insert', 'select'],
   },
   startDialog: [
     {

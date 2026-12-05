@@ -399,12 +399,13 @@ export const SqlEditor = forwardRef<SqlEditorHandle, SqlEditorProps>(function Sq
 
   return (
     <div className="sql-editor-root">
-      <div className={`sql-editor-container ${className}`}>
+      <div className={`sql-editor-container ${className}`} dir="ltr">
         {/* Background syntax highlighting overlay */}
         <div
           ref={highlightRef}
           className="sql-highlight-overlay"
           aria-hidden="true"
+          dir="ltr"
           dangerouslySetInnerHTML={{ __html: highlightedHtml + '\n' }}
         />
 

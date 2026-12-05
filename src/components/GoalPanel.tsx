@@ -12,7 +12,8 @@ interface GoalPanelProps {
   level: Level | null;
   win: WinCheck | null;
   visible: boolean;
-  solved: boolean;
+  /** Whether the latest run still matches the goal (false after a later bad query). */
+  currentMatch: boolean;
   cellMatches?: boolean[][] | undefined;
   locale?: Locale;
 }
@@ -34,19 +35,22 @@ function goalPreview(condition: WinCondition) {
   }
   return {
     columns: ['tables'],
-    rows: condition.tables.map((t) => [t]),
+    rows: condition.tables.map((name) => [name]),
     changes: 0,
   };
 }
 
 /**
  * Right rail showing the target result and match diagnostics.
+ * The panel always reflects the *current* run: "solved" only shows when the
+ * latest query actually matches, while the Levels list keeps the permanent
+ * cleared record.
  */
 export function GoalPanel({
   level,
   win,
   visible,
-  solved,
+  currentMatch,
   cellMatches,
   locale = 'fa',
 }: GoalPanelProps) {
@@ -58,7 +62,7 @@ export function GoalPanel({
           <span>{t('hiddenGoal', locale)}</span>
         </div>
         <div className="empty-state">
-          {t('goalHiddenMsg', locale)}
+          {level === null ? t('sandboxGoalMsg', locale) : t('goalHiddenMsg', locale)}
         </div>
       </aside>
     );
@@ -67,22 +71,24 @@ export function GoalPanel({
   const preview = goalPreview(level.goal);
   const goalTypeLabel =
     level.goal.type === 'result'
-      ? (locale === 'fa' ? 'خروجی کوئری' : locale === 'de' ? 'Ergebnis' : 'result')
+      ? t('goalTypeResult', locale)
       : level.goal.type === 'table'
-      ? (locale === 'fa' ? 'جدول هدف' : locale === 'de' ? 'Zieltabelle' : 'table')
-      : (locale === 'fa' ? 'طرح جداول' : locale === 'de' ? 'Schema' : 'schema');
+      ? t('goalTypeTable', locale)
+      : t('goalTypeSchema', locale);
+
+  const isMatch = currentMatch && win?.solved;
 
   return (
-    <aside className={`panel goal-panel${solved ? ' solved' : ''}`}>
+    <aside className={`panel goal-panel${isMatch ? ' solved' : ''}`}>
       <div className="panel-header">
         <span>{t('goal', locale)}</span>
         <span>{goalTypeLabel}</span>
       </div>
       <div className="goal-body">
         <div
-          className={`goal-status ${solved ? 'solved' : win ? 'fail' : ''}`}
+          className={`goal-status ${isMatch ? 'solved' : win ? 'fail' : ''}`}
         >
-          {solved
+          {isMatch
             ? t('solvedTitle', locale)
             : win
               ? win.reason

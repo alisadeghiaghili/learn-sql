@@ -63,36 +63,48 @@ on inputs only; panels stay mostly square to feel like a workbench.
 
 ## Signature moments
 
-1. **Query pipeline** lights clause stages left → right as a statement runs.
+1. **Query pipeline** lights the clause stages the query actually uses (comments
+   and string literals are ignored, a failed run clears the bar).
 2. **Goal lock**: matching result cells dim to goal color; mismatches stay ink.
-3. **Solved pulse**: amber edge pulse on the goal panel once — no confetti.
+3. **Solved celebration**: confetti + fanfare + a "Level cleared" modal that
+   offers the next level.
+4. **Open-transaction banner**: a `BEGIN` left open after an error is flagged
+   with the `ROLLBACK`/`COMMIT` escape.
 
-## Level JSON shape
+## Level shape (TypeScript)
 
-```json
+Text fields are trilingual (`{ fa, en, de }`); SQL fields are plain strings.
+`startDialog` is an array of steps, each `{ type: 'modal' | 'demo', markdowns,
+diagram?, command?, beforeMarkdowns?, afterMarkdowns? }`.
+
+```ts
 {
-  "id": "intro-select-all",
-  "name": "Select Everything",
-  "hint": "SELECT * FROM customers;",
-  "schema": "CREATE TABLE ...",
-  "seed": "INSERT INTO ...",
-  "solution": "SELECT * FROM customers;",
-  "goal": {
-    "type": "result",
-    "columns": ["id", "name"],
-    "rows": [[1, "Ada"]],
-    "orderMatters": false
+  id: 'intro-select-all',
+  name: { fa: '…', en: '…', de: '…' },
+  hint: { fa: '…', en: '…', de: '…' },
+  schema: 'CREATE TABLE …',
+  seed: 'INSERT INTO …',
+  solution: 'SELECT * FROM customers;',
+  goal: {
+    type: 'result',
+    columns: ['id', 'name'],
+    rows: [[1, 'Ada']],
+    orderMatters: false,
+    requires: ['select'],          // optional: statement kinds that must appear
   },
-  "startDialog": ["markdown", "..."],
-  "disabled": ["DROP"]
+  startDialog: [{ type: 'modal', markdowns: { fa: ['…'], en: ['…'], de: ['…'] } }],
+  golfPar: 1,
+  difficulty: 1,
 }
 ```
 
 Win conditions:
 
-- `result` — last statement result set matches columns + rows
+- `result` — last statement's result set matches columns + rows (column names
+  are flexible for expression columns; `requires` guards against constants)
 - `table` — named table's contents match after mutations
-- `schema` — required table names exist
+- `schema` — required tables exist **and** (if `goal.columns` is set) their
+  required columns exist
 
 ## Engine
 
@@ -101,14 +113,21 @@ Win conditions:
 - Dialect: SQLite
 - No backend, no network required after asset load
 
-## Sequences (MVP)
+## Sequences (14, 57 levels)
 
 1. `intro` — SELECT, columns, WHERE, ORDER BY, LIMIT
-2. `filters` — AND/OR, IN, BETWEEN, LIKE, NULL
-3. `joins` — INNER, LEFT, multi-table
+2. `filters` — AND/OR, IN, BETWEEN, LIKE, NULL (three-valued logic)
+3. `joins` — INNER, LEFT
 4. `groups` — aggregates, GROUP BY, HAVING
-5. `subqueries` — scalar, IN, CTEs
-6. `dml` — INSERT / UPDATE / DELETE
-7. `ddl` — CREATE TABLE, constraints
+5. `functions` — string / math / date, CASE, COALESCE, CAST
+6. `advanced-joins` — CROSS, SELF, RIGHT, FULL OUTER
+7. `subqueries` — scalar, IN, EXISTS, derived tables, CTEs, recursive
+8. `window` — ROW_NUMBER/RANK/DENSE_RANK, running totals, PARTITION BY, LAG/LEAD
+9. `ddl` — CREATE/ALTER/DROP, storage classes, constraints
+10. `dml` — INSERT, UPDATE, DELETE, UPSERT
+11. `set-ops` — UNION, UNION ALL, INTERSECT, EXCEPT
+12. `views` — CREATE VIEW, complex views, materialized-view pattern
+13. `performance` — CREATE INDEX, EXPLAIN QUERY PLAN, composite, covering
+14. `transactions` — BEGIN/COMMIT/ROLLBACK, atomicity, ACID
 
-MVP ships `intro` + `filters` + start of `joins`, sandbox, meta commands.
+Plus the sandbox (free play on the shop schema) and meta commands.

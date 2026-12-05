@@ -14,18 +14,9 @@ export const innerJoin: Level = {
     de: 'INNER JOIN',
   },
   hint: {
-    fa: `SELECT customers.name, products.name
-FROM orders
-JOIN customers ON orders.customer_id = customers.id
-JOIN products ON orders.product_id = products.id;`,
-    en: `SELECT customers.name, products.name
-FROM orders
-JOIN customers ON orders.customer_id = customers.id
-JOIN products ON orders.product_id = products.id;`,
-    de: `SELECT customers.name, products.name
-FROM orders
-JOIN customers ON orders.customer_id = customers.id
-JOIN products ON orders.product_id = products.id;`,
+    fa: 'از جدول `orders` شروع کنید و آن را با `customers` (روی `customer_id = customers.id`) و با `products` (روی `product_id = products.id`) جوین کنید تا نام مشتری و نام کالا هر سفارش به دست آید. (حتما‌ً ستون‌ها را با نام جدول qualify کنید!)',
+    en: 'Start from `orders` and join it to `customers` (on `customer_id = customers.id`) and to `products` (on `product_id = products.id`) so each order yields the customer name and the product name. (Qualify the columns with the table name!)',
+    de: 'Starte bei `orders` und verknüpfe es mit `customers` (auf `customer_id = customers.id`) und mit `products` (auf `product_id = products.id`), damit jede Bestellung den Kunden- und Produktnamen liefert. (Spalten mit dem Tabellennamen qualifizieren!)',
   },
   schema: shopSchema,
   seed: shopSeed,
@@ -36,7 +27,7 @@ JOIN products ON orders.product_id = products.id;`,
   golfPar: 1,
   goal: {
     type: 'result',
-    columns: ['name', 'name'],
+    columns: ['null', 'null'],
     rows: [
       ['Ada Lovelace', 'Keyboard'],
       ['Ada Lovelace', 'SQL Handbook'],
@@ -50,6 +41,7 @@ JOIN products ON orders.product_id = products.id;`,
       ['Edsger Dijkstra', 'Mouse'],
     ],
     orderMatters: false,
+    requires: ['select', 'join'],
   },
   startDialog: [
     {
@@ -139,15 +131,9 @@ export const leftJoin: Level = {
     de: 'LEFT JOIN',
   },
   hint: {
-    fa: `SELECT customers.name, orders.id
-FROM customers
-LEFT JOIN orders ON orders.customer_id = customers.id;`,
-    en: `SELECT customers.name, orders.id
-FROM customers
-LEFT JOIN orders ON orders.customer_id = customers.id;`,
-    de: `SELECT customers.name, orders.id
-FROM customers
-LEFT JOIN orders ON orders.customer_id = customers.id;`,
+    fa: 'از `customers` شروع کنید و با `LEFT JOIN` به `orders` وصل کنید تا همه‌ی مشتریان (حتی بدون سفارش) با شناسه‌ی سفارش‌هایشان به دست آید.',
+    en: 'Start from `customers` and `LEFT JOIN` them to `orders` so every customer (even without an order) comes out with their order ids.',
+    de: 'Starte bei `customers` und verknüpfe sie per `LEFT JOIN` mit `orders`, damit jeder Kunde (auch ohne Bestellung) mit seinen Bestell-IDs herauskommt.',
   },
   schema: shopSchema,
   seed: shopSeed,
@@ -171,6 +157,7 @@ LEFT JOIN orders ON orders.customer_id = customers.id;`,
       ['Barbara Liskov', 7],
     ],
     orderMatters: false,
+    requires: ['select', 'join'],
   },
   startDialog: [
     {
@@ -187,11 +174,13 @@ LEFT JOIN orders ON orders.customer_id = customers.id;`,
           '## Core Concept of LEFT JOIN',
           'While `INNER JOIN` drops customers who never placed an order, `LEFT JOIN` guarantees that **every row from the left table is preserved**.',
           '- When the right table has no matching record, right columns are populated with `NULL`.',
+          '> 💡 **Where do conditions go — `ON` or `WHERE`?** If *every* left row must stay, put conditions on the *right* table in `ON` (so they only affect the pairing, not the preservation). But there are two important exceptions: (1) the **anti-join** pattern — `WHERE o.id IS NULL` is the way to *find* left rows that have no match, and it must stay in `WHERE`; and (2) `ON` and `WHERE` answer different questions: `ON` decides *which right rows pair with a left row*, `WHERE` decides *which final rows remain*. (Conditions on the left table, by contrast, filter nothing when placed in `ON` — they should go in `WHERE`.)',
         ],
         de: [
           '## Grundkonzept des LEFT JOIN',
           'Während `INNER JOIN` Kunden ohne Bestellungen verwirft, stellt `LEFT JOIN` sicher, dass **jede Zeile der linken Tabelle erhalten bleibt**.',
           '- Wenn in der rechten Tabelle kein passender Eintrag existiert, werden die rechten Spalten mit `NULL` aufgefüllt.',
+          '> 💡 **Wo hin mit Bedingungen — `ON` oder `WHERE`?** Wenn *jede* linke Zeile bleiben soll, gehören Bedingungen auf die *rechte* Tabelle in `ON` (sie betreffen nur das Pairing, nicht die Erhaltung). Zwei wichtige Ausnahmen: (1) das **Anti-Join**-Muster — `WHERE o.id IS NULL` ist der Weg, linke Zeilen *ohne* Treffer zu finden, und muss in `WHERE` bleiben; und (2) `ON` und `WHERE` beantworten unterschiedliche Fragen: `ON` bestimmt, *welche rechten Zeilen* zu einer linken gepaart werden, `WHERE` bestimmt, *welche Endzeilen* übrig bleiben. (Bedingungen auf der linken Tabelle filtern in `ON` nichts — die gehören in `WHERE`.)',
         ],
       },
     },
@@ -201,6 +190,7 @@ LEFT JOIN orders ON orders.customer_id = customers.id;`,
         fa: [
           '## دام بزرگ فیلتر در WHERE',
           '> ⚠️ **هشدار:** اگر در اتصال چپ شرط جدول سمت راست را در `WHERE` بگذارید، ردیف‌های `NULL` فیلتر می‌شوند و اتصال شما عملاً به `INNER JOIN` تبدیل می‌شود! شرط‌های جدول راست را همیشه در عبارت `ON` بنویسید.',
+          '> کرانش شماره ساینس: اگر *همه* ردیف‌های سمت چپ باید بماندن، شرط‌های جدول *راست* را در `ON` بنویسید (تا فقط روی جفت‌شدن اثر بگذارند، نه روی نگه‌داشتن). اما دو استثنا: (1) الگوی **Anti-Join** — `WHERE o.id IS NULL` راه‌ی پیدا کردن ردیف‌های چپ *بدن* جفت است و باید در `WHERE` بماند; (2) `ON` و `WHERE` به سوال‌های مختلف پاسخ می‌دهند: `ON` تعیین می‌کند *کدام ردیف‌های راست* با یک ردیف چپ جفت شوند، `WHERE` تعیین می‌کند *کدام ردیف‌های نهایی* باقی بماند. (شرط‌های جدول چپ، در عوض، اگر در `ON` نوشته شوند هیچ فیلتری نمی‌کنند — باید در `WHERE` باشند.)',
         ],
         en: [
           '## The WHERE Clause Trap in LEFT JOIN',
