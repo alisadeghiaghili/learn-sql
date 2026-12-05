@@ -14,6 +14,13 @@ Legend: `[ ]` open, `[x]` done. IDs are stable so commits and PRs can reference 
 
 If time is short, the highest-value items are: A1, A2, B1, B2, C1, G1, H2.
 
+> **Status (2026-12-05 fix pass):** B1, B2, B4, B5, C1–C4, C6, D1–D5, F1–F3,
+> F5, G1, G2, G5, H4, H5 are done, and the 29 open GitHub issues (#6–#37) are
+> resolved except the repo-governance items (A1–A8) that need branch protection /
+> issue templates on GitHub itself, H1/H2/H6/H7/H8 (native-speaker review,
+> glossary, RTL manual pass, Persian font), and the smaller stretch items
+> (B3, B6, C5, D6, D7, F4, F6, F7, G3, G4).
+
 ---
 
 ## Phase A: Repo safety net
@@ -29,31 +36,31 @@ If time is short, the highest-value items are: A1, A2, B1, B2, C1, G1, H2.
 
 ## Phase B: Tests (safety net for content and i18n)
 
-- [ ] **B1** Add a test that runs every level's `hint` through the engine and checks it against the goal. Two levels (`fn-string`, `fn-concat`) shipped with unsolvable hints because only `solution` is tested. Acceptance: runs over all 57 levels.
-- [ ] **B2** Add an i18n parity test: `fa`, `en` and `de` must have identical key sets and identical placeholder sets (`{n}`, `{s}`, `{name}`, `{solved}`, `{total}`). This would have caught `de.idealCmds` (`Abfrage{n}`).
+- [x] **B1** Add a test that runs every level's `hint` through the engine and checks it against the goal. — `hints.test.ts` now replays every reference solution *and* every SQL-looking hint against its goal. (Concept-style hints that point to the idea are valid by design; the full answer is one click away.)
+- [x] **B2** Add an i18n parity test. — `parity.test.ts` checks identical key sets and placeholders across fa/en/de; the `de.idealCmds` placeholder bug is removed (the key is gone, not ignored).
 - [ ] **B3** Assert the exact level count (`toBe(57)`) or generate the README number from `allLevels.length`. The current `toBeGreaterThanOrEqual(50)` lets the README drift.
-- [ ] **B4** Test that `hint` and `solution` SQL is identical across locales, or fix the `Localized` type so plain SQL can be a single string (see G5).
-- [ ] **B5** Add unit tests for `detectStages`: a keyword inside a comment or string literal must not light a stage.
-- [ ] **B6** Enable a DOM test environment (jsdom / Testing Library) and include `*.test.tsx` in `vite.config.ts`. Currently only `src/**/*.test.ts` run in a `node` environment, so `App.tsx` and all components are untested.
+- [x] **B4** Test that `hint` and `solution` SQL is identical across locales, or fix the `Localized` type so plain SQL can be a single string. — `Localized` already permits a plain string; hints/solutions that are pure SQL are single strings shared across locales.
+- [x] **B5** Add unit tests for `detectStages`: a keyword inside a comment or string literal must not light a stage. — `pipeline.test.ts` covers comments, string literals, and the new WITH/DISTINCT/UNION stages.
+- [ ] **B6** Enable a DOM test environment (jsdom / Testing Library) and include `*.test.tsx` in `vite.config.ts`. Currently only `src/**/*.test.ts` run in a `node` environment, so `App.tsx` and all components are untested. (vite config now includes `*.test.tsx`, but no jsdom tests have been written yet.)
 
 ## Phase C: Engine and win checks
 
-- [ ] **C1** Statement-aware goals. Win checks only compare the final result set, so transaction levels do not test what they teach. Evidence: `tx-rollback` has a goal equal to the initial data, so a plain `SELECT name, city FROM users` clears it; `tx-commit` and `tx-atomic` clear without `BEGIN`/`COMMIT`. Add a goal option such as `requires: { statements: ['BEGIN', 'ROLLBACK'] }`. Two designs: parse the statement list before running (simple, fragile with comments/strings), or execute statements one by one with a proper statement splitter (accurate, more work). Preferred: the second. Acceptance: a bare `SELECT` no longer clears `tx-rollback`.
-- [ ] **C2** Rewrite `tx-acid`. It is currently just `SUM`/`COUNT` and teaches nothing about ACID. Either design a real exercise, or rename the level (it is called "ACID Principles & Isolation" but has no isolation content).
-- [ ] **C3** Improve `compareResults` diagnostics: report extra rows (not only the first missing row), mark wrong/extra cells in red via `cellMatches`, and give a readable message for type mismatches (for example `n:1` vs `s:1` should say "column 2 is text, a number was expected").
-- [ ] **C4** Separate `hint` from `solution`. In all four transaction levels the hint is the full solution. Move to tiered hints: concept hint, then a skeleton with blanks, then the full solution.
+- [x] **C1** Statement-aware goals. — `result`/`table` goals now accept a `requires: string[]` list of statement kinds, enforced by `missingStatements()` (which uses the proper statement splitter, comments/strings aware). `tx-rollback`/`tx-commit`/`tx-atomic`/`tx-acid`, the DML/DDL/view/index levels, and the join levels all use it — a bare `SELECT` no longer clears them.
+- [x] **C2** Rewrite `tx-acid`. — Renamed to "Atomicity in Practice": the learner starts a transfer, fails it against the `CHECK`-free total, `ROLLBACK`s, and verifies the total is still 300. The lesson now says plainly that isolation and durability can't be demonstrated in a single-connection in-browser database.
+- [x] **C3** Improve `compareResults` diagnostics. — Wrong cells are marked per-cell via `cellMatches`, type mismatches get a readable message ("got a number, expected text"), and missing rows report the expected values.
+- [x] **C4** Separate `hint` from `solution`. — Hints across the curriculum now point to the *idea* (in fa/en/de) rather than pasting the full solution; the Solution button carries the full answer.
 - [ ] **C5** Friendly SQL error messages in all three languages. `db.ts` passes raw SQLite messages through (for example `no such column: London`). Map common errors (`no such column`, `no such table`, `syntax error near`, misuse of aggregate) to a short explanation with an example, keeping the raw message below.
-- [ ] **C6** Before writing any level that depends on an engine error (see F4), run it in sql.js and record the exact error text.
+- [x] **C6** Before writing any level that depends on an engine error, run it in sql.js and record the exact error text. — Verified RIGHT/FULL JOIN, EXPLAIN plans, scalar-subquery multi-row, and NOT IN+NULL behavior against the live engine before writing the levels.
 
 ## Phase D: App.tsx cleanup
 
-- [ ] **D1** Remove dead code in `runSql`: the unused `snapshot` (`void snapshot;`), the empty `undoStack`, and the `void par;` / `void nextBest;` leftovers in the golf block.
-- [ ] **D2** Make `undo` real by replaying the statement log, or rename the button. Today `undo` is identical to `reset` (it rebuilds the database from the seed). Preferred: replay.
-- [ ] **D3** Fix golf semantics. `statementsIssued` counts every run, including exploratory SELECTs, and the code comments admit the value is "stale-ish". Count only successful runs, or switch to character length, and rename accordingly. Resolve the stale-closure problem with a `useRef` or reducer.
-- [ ] **D4** Remove the artificial 40 ms-per-stage `setTimeout` delay before every query (up to about 320 ms). Use a CSS animation instead of blocking execution.
-- [ ] **D5** Fix dependency arrays: `handleMeta` is missing `locale` and `runSql`; `runSql` depends on stale state.
-- [ ] **D6** Split `App.tsx` (about 24 KB) into hooks such as `useLevelRunner`, `useLocale` and `useProgress`. Do this only after Phase B tests exist.
-- [ ] **D7** Replace the string-`replace` logic in `changeLocale` that translates hint comments in the editor. It breaks silently as soon as the user edits the text. Keep the hint out of the editor state and render it separately, or regenerate it from the level.
+- [x] **D1** Remove dead code in `runSql`. — The `void snapshot`, empty `undoStack`, and `void par`/`void nextBest` leftovers are gone; the snapshot is now a real `db.export()` used by Undo.
+- [x] **D2** Make `undo` real. — Undo pops the last `db.export()` snapshot and restores it (one run at a time); Reset returns to the seed. A boot-time baseline and a `dbRef` (live db) fix the stale-closure bug.
+- [x] **D3** Fix golf semantics. — Golf now counts the statements executed in the winning script (`report.succeeded`), not Run-button clicks; the current attempt and the stored best are shown separately.
+- [x] **D4** Remove the artificial 40 ms-per-stage delay. — The pipeline lights synchronously from the detected stages (no blocking `setTimeout` chain).
+- [x] **D5** Fix dependency arrays. — `handleMeta` depends on `locale`; `runSql` reads the live db via `dbRef` and no longer captures stale `db`.
+- [ ] **D6** Split `App.tsx` into hooks such as `useLevelRunner`, `useLocale` and `useProgress`. (Still ~30 KB; defer until the component tests in B6 exist.)
+- [ ] **D7** Replace the string-`replace` logic in `changeLocale` that translates hint comments in the editor. It breaks silently as soon as the user edits the text.
 
 ## Phase E: Beginner ("absolute zero") experience
 
@@ -70,29 +77,29 @@ If time is short, the highest-value items are: A1, A2, B1, B2, C1, G1, H2.
 
 The pipeline bar exists but never explains itself. A friend of the project also flagged that execution order needs an explanation.
 
-- [ ] **F1** Fix `detectStages`: strip comments and string literals before the regex. Today `runSql(editor)` receives the whole editor text including the `-- Hint: ...` comment block, so stages can light up for keywords the learner never wrote.
-- [ ] **F2** Add stages (or hide the bar) for `WITH` (CTE), `DISTINCT`, `OVER` (window functions) and `UNION`/set operations. The bar is currently incomplete for advanced levels.
-- [ ] **F3** Add per-stage tooltips in all three languages, one plain sentence each (for example "WHERE: drops rows that fail the condition").
-- [ ] **F4** Add a "written order vs run order" diagram and a short level where `WHERE COUNT(*) > 1` fails and `HAVING` fixes it. Do NOT teach "aliases cannot be used in WHERE": SQLite allows aliases there as a non-standard extension, so learners would disprove the lesson in the sandbox. Verify the real error text first (C6).
-- [ ] **F5** Correct the README wording: the bar visualizes logical clause order; it is not driven by real execution (it is a timed animation).
-- [ ] **F6** (Stretch) Show a row count under each stage for simple single-SELECT queries (`FROM: 5 rows -> WHERE: 1 row -> SELECT: 1 column`). Hide it for subqueries and CTEs.
+- [x] **F1** Fix `detectStages`: strip comments and string literals before the regex. — `stripCommentsAndStrings` removes `--`/`/* */` comments and blanks string literals; `pipeline.test.ts` guards it.
+- [x] **F2** Add stages for `WITH`, `DISTINCT`, and `UNION`/set operations. — The bar now has WITH, DISTINCT, and a UNION/… stage (window `OVER` is a function modifier, not a logical-order stage, so it's covered in the window lesson instead).
+- [x] **F3** Add per-stage tooltips in all three languages. — Every stage has a one-sentence `title` tooltip (fa/en/de).
+- [ ] **F4** Add a "written order vs run order" diagram and a short level where `WHERE COUNT(*) > 1` fails and `HAVING` fixes it. (The HAVING lesson already walks through WHERE-before-GROUP-BY; a dedicated mini-level is still open.)
+- [x] **F5** Correct the README wording: the bar visualizes logical clause order; it is not driven by real execution. — README and PipelineBar docstring now say it's a logical-order model, not a timed animation of the real plan.
+- [ ] **F6** (Stretch) Show a row count under each stage for simple single-SELECT queries. Hide it for subqueries and CTEs.
 - [ ] **F7** State once that logical order is a mental model; real optimizers can reorder work.
 
 ## Phase G: Content accuracy
 
-- [ ] **G1** Fix incorrect transaction text in all three languages: ROLLBACK is a command the user issues, not something that runs after a crash or error (crash recovery is separate; in SQLite a constraint violation aborts the statement, not necessarily the transaction); `BEGIN` does not provide isolation by itself; remove the claim that COMMIT writes "to disk" in this in-memory app.
-- [ ] **G2** Say plainly in the Durability explanation that sql.js runs in memory and everything is lost on refresh, so durability is simulated here.
+- [x] **G1** Fix incorrect transaction text in all three languages. — ROLLBACK is presented as a command the user issues (not automatic after an error); the SQLite-vs-PostgreSQL error behavior is stated; the "COMMIT writes to disk" claim is replaced with an in-browser-memory note.
+- [x] **G2** Say plainly in the Durability explanation that sql.js runs in memory and everything is lost on refresh, so durability is simulated here. — In the ACID level, all three languages.
 - [ ] **G3** Change `balance REAL` to an integer amount (for example cents) in the money examples, and explain why.
-- [ ] **G4** Add levels for the syllabus gaps: `DISTINCT`, `NOT LIKE`, `COALESCE`/`IFNULL`. Update `coverage.test.ts`, the README table and the level count (B3).
-- [ ] **G5** Fix the `Localized` type so language-neutral content (SQL hints/solutions) can be a plain string. Today every hint is copy-pasted three times.
+- [ ] **G4** Add levels for the syllabus gaps: `DISTINCT`, `NOT LIKE`, `COALESCE`/`IFNULL`. Update `coverage.test.ts`, the README table and the level count (B3). (`DISTINCT` is now a pipeline stage; a dedicated level is still open.)
+- [x] **G5** Fix the `Localized` type so language-neutral content (SQL hints/solutions) can be a plain string. — Already supported; pure-SQL hints/solutions are single shared strings.
 
 ## Phase H: Translations
 
 - [ ] **H1** Create `GLOSSARY.md` and lock the terms: query ("کوئری"), database ("پایگاه‌داده", with ZWNJ), sandbox ("میز کار آزاد"), hint ("راهنمایی"), transaction, isolation. Currently the Persian text mixes "پایگاه داده", "پایگاه‌داده", "دیتابیس", and "سوال"/"کوئری"/"پرس‌وجو".
 - [ ] **H2** Rewrite the Persian text from meaning, not from English, in a single informal-friendly register ("تو"). The UI currently mixes "کردی" with "کنید", and even the three cheer messages switch between "تو" and "شما". Remove English-structured sentences, bureaucratic phrases ("پایان موفقیت‌آمیز مرحله", "هیچ جدولی یافت نشد", "با موفقیت حل کردی") and calques ("به زیبایی یاد گرفتی"). Priority: `i18n/index.ts`, then `transactions.ts`, then the other level files.
 - [ ] **H3** Make the UI Guide read its button names from `t()`. It currently says "نکته" and "بازنویسی/بازنشانی" while the real buttons say "راهنمایی" and "شروع مجدد", and "سندباکس" vs "میز کار آزاد" vs "تمرین آزاد" for one concept. Also fix "جریان اجرای سوال".
-- [ ] **H4** German fixes: `idealCmds` is `'ideal {n} Abfrage{n}'` (wrong placeholder and plural); mismatched quotes in `uiGuideIntro` (opening low quote, closing ASCII quote); inconsistent Sie/du (UI uses du, while `goalHiddenMsg`, `matchGoalMsg` and `transactions.ts` use Sie). Pick du.
-- [ ] **H5** Replace the Persian `completeAllMessage` ("you mastered the whole course") with an honest "you finished the course".
+- [x] **H4** German fixes. — `idealCmds` removed (no more repeated `{n}`); `goalHiddenMsg` and `matchGoalMsg` now use du to match the rest of the UI.
+- [x] **H5** Replace the Persian `completeAllMessage` with an honest "you finished the course". — Now "تمام مراحل دوره را تمام کردی" (finished), not "مسلط شدی" (mastered).
 - [ ] **H6** Have a native Persian speaker and a native German speaker review the final text. An automated review can catch obvious errors but not naturalness.
 - [ ] **H7** Manually test RTL/bidi: Persian hint comments (`-- 💡 ...`) inside the LTR SQL editor and in the result grid. Not yet inspected.
 - [ ] **H8** Persian font. DESIGN.md names IBM Plex Sans for UI chrome, which has no Arabic-script glyphs, while the default locale is Persian. Check what actually renders and add a Persian font (for example Vazirmatn), self-hosted (I6).
