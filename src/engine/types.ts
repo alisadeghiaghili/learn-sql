@@ -14,11 +14,41 @@ export interface QueryResult {
   message?: string;
 }
 
+/**
+ * Report of a whole script run: the last statement's result plus how many
+ * statements executed and how many succeeded before a failure. A multi-
+ * statement script applies every statement that ran before the failing one.
+ */
+export interface RunReport {
+  result: QueryResult;
+  /** Statements executed (0-based index of the failing statement, or total on success). */
+  executed: number;
+  /** Statements that succeeded. */
+  succeeded: number;
+}
+
 /** Schema snapshot for the UI. */
+export interface ColumnInfo {
+  name: string;
+  type: string;
+  pk: boolean;
+  notnull: boolean;
+  dflt?: string;
+}
+
+export interface IndexInfo {
+  name: string;
+  unique: boolean;
+  columns: string[];
+}
+
 export interface TableInfo {
   name: string;
-  columns: { name: string; type: string; pk: boolean; notnull: boolean }[];
+  /** 'table' (default) or 'view'. */
+  kind?: 'table' | 'view';
+  columns: ColumnInfo[];
   rowCount: number;
+  indexes?: IndexInfo[];
 }
 
 /** Win condition kinds (see DESIGN.md). */
@@ -29,6 +59,12 @@ export type WinCondition =
       rows: unknown[][];
       /** When true, row order must match. Default false (bag equality). */
       orderMatters?: boolean;
+      /**
+       * Statement kinds (lowercase) that must appear in the script that
+       * produced the result, e.g. ['begin', 'rollback'] or ['insert'].
+       * Guards against hardcoded-result shortcuts.
+       */
+      requires?: string[];
     }
   | {
       type: 'table';
@@ -36,10 +72,16 @@ export type WinCondition =
       columns: string[];
       rows: unknown[][];
       orderMatters?: boolean;
+      requires?: string[];
     }
   | {
       type: 'schema';
       tables: string[];
+      /**
+       * Required column names per table (order-insensitive). When given, the
+       * schema goal checks column existence in addition to the table name.
+       */
+      columns?: Record<string, string[]>;
     };
 
 /** Outcome of comparing player state to a win condition. */
@@ -52,8 +94,18 @@ export interface WinCheck {
 }
 
 export class SqlError extends Error {
-  constructor(message: string) {
+  /** 1-based position of the failing statement inside the script. */
+  failedAt?: number;
+  /** Statements that succeeded before the failure. */
+  succeeded?: number;
+  /** Total statements in the script. */
+  executed?: number;
+
+  constructor(message: string, info?: { failedAt?: number; succeeded?: number; executed?: number }) {
     super(message);
     this.name = 'SqlError';
+    this.failedAt = info?.failedAt;
+    this.succeeded = info?.succeeded;
+    this.executed = info?.executed;
   }
 }

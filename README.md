@@ -71,9 +71,12 @@ Fourteen guided sequences, **57 levels**, spanning the full SQL syllabus:
 - **Sandbox** — free SQL against a small in-browser shop schema (customers, products, orders).
 - **Leveled challenges** — the 14 sequences above, each with a hint, a goal, and a reference solution.
 - **Goal compare** — result sets diffed cell-by-cell; matching cells highlight green.
-- **Query pipeline** — clause stages light up as the query executes.
+- **Query pipeline** — clause stages (FROM, JOIN, WHERE, GROUP, HAVING, SELECT, DISTINCT, ORDER, LIMIT, plus WITH/UNION) light from your actual SQL; comments and string literals are ignored, and a failed run clears the bar.
 - **Meta commands** — `levels`, `hint`, `show goal`, `show solution`, `reset`, `sandbox`, `undo`, `help`.
-- **Query golf** — statements used vs par, tracked in `localStorage`.
+- **Real undo** — each Run snapshots the database; Undo pops the last run (Reset returns to the seed).
+- **Query golf** — counts executed *statements* (not Run-button clicks) vs par, tracked in `localStorage`.
+- **Schema rail** — live tables, views, indexes, and column constraints (PK / NOT NULL / DEFAULT).
+- **Open-transaction banner** — a `BEGIN` left open after an error is flagged, with the `ROLLBACK`/`COMMIT` escape shown.
 
 ## Quick start
 
@@ -97,17 +100,21 @@ npm test
 ```
 
 The test suite runs **every level's solution** through the engine and asserts it
-satisfies its goal, so the curriculum can't silently regress.
+satisfies its goal, so the curriculum can't silently regress. It also replays
+every SQL hint, checks i18n key/placeholder parity across fa/en/de, guards
+`detectStages` against comments/strings, and proves the `requires` statement
+gate blocks hardcoded-constant shortcuts.
 
 ## Architecture
 
 ```
 src/
-  engine/     sql.js wrapper, result compare, types
+  engine/     sql.js wrapper, statement-aware runner, result compare, types
   levels/     level definitions, sequences, shared schemas
   commands/   console meta-command parser
-  components/ schema rail, editor, pipeline, result, goal, console
-  App.tsx     modes (sandbox / level), win check, undo/reset
+  components/ schema rail (tables/views/indexes), editor, pipeline, result, goal
+  i18n/       fa / en / de strings with a key+placeholder parity test
+  App.tsx     modes (sandbox / level), win check, real undo, golf
 ```
 
 See [DESIGN.md](./DESIGN.md) for the learnGitBranching → LearnSQL mapping and the

@@ -3,11 +3,15 @@
  */
 
 import type { QueryResult } from '../engine/types';
+import { type Locale, t } from '../i18n';
 
 interface ResultGridProps {
   result: QueryResult | null;
   cellMatches?: boolean[][] | undefined;
   error?: string | null;
+  /** Extra context shown below an error (e.g. which statements succeeded). */
+  errorDetail?: string | null;
+  locale?: Locale;
 }
 
 function formatCell(value: unknown): string {
@@ -18,14 +22,15 @@ function formatCell(value: unknown): string {
 /**
  * Tabular display of a query result.
  */
-export function ResultGrid({ result, cellMatches, error }: ResultGridProps) {
+export function ResultGrid({ result, cellMatches, error, errorDetail, locale = 'fa' }: ResultGridProps) {
   if (error) {
     return (
       <div className="result-wrap">
         <div className="result-status">
           <span className="err">{error}</span>
         </div>
-        <div className="empty-state">Fix the statement and run again.</div>
+        {errorDetail && <div className="err-detail">{errorDetail}</div>}
+        <div className="empty-state">{t('fixStatement', locale)}</div>
       </div>
     );
   }
@@ -37,7 +42,7 @@ export function ResultGrid({ result, cellMatches, error }: ResultGridProps) {
           <span>ready</span>
         </div>
         <div className="empty-state">
-          Run a query to see rows here. Meta commands: type <code>help</code>.
+          {t('runQueryPrompt', locale)}
         </div>
       </div>
     );
@@ -49,15 +54,19 @@ export function ResultGrid({ result, cellMatches, error }: ResultGridProps) {
     <div className="result-wrap">
       <div className="result-status">
         <span className="ok">{result.message ?? 'OK'}</span>
-        <span>{hasCols ? `${result.columns.length} cols` : 'no result set'}</span>
+        <span>
+          {hasCols
+            ? `${result.columns.length} ${t('colsLabel', locale)}`
+            : t('noResultSet', locale)}
+        </span>
       </div>
       {!hasCols && (
         <div className="empty-state">
-          Statement completed. {result.changes} row(s) affected.
+          {t('stmtCompleted', locale)}
         </div>
       )}
       {hasCols && (
-        <div className="grid-scroll">
+        <div className="grid-scroll" dir="ltr">
           <table className="data-grid">
             <thead>
               <tr>

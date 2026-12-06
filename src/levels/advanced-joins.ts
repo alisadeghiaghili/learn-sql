@@ -1,8 +1,11 @@
 /**
  * Advanced joins — CROSS, SELF, RIGHT, and FULL OUTER JOIN.
  * Fluently localized in Persian (fa), English (en), and German (de).
+ *
+ * Note: the engine here is SQLite ≥ 3.39, which supports RIGHT and
+ * FULL OUTER JOIN natively — the levels use the real syntax, and the
+ * old "table-swap" trick is kept only as a side note.
  */
-
 import { shopSchema, shopSeed } from './shopSchema';
 import { employeesSchema, employeesSeed } from './customSchemas';
 import type { Level } from './types';
@@ -15,9 +18,9 @@ export const crossJoin: Level = {
     de: 'CROSS JOIN (Kartesisches Produkt)',
   },
   hint: {
-    fa: 'SELECT COUNT(*) AS pairs FROM customers c CROSS JOIN products p;',
-    en: 'SELECT COUNT(*) AS pairs FROM customers c CROSS JOIN products p;',
-    de: 'SELECT COUNT(*) AS pairs FROM customers c CROSS JOIN products p;',
+    fa: 'ضرب دکارتی: همه ردیف‌های مشتریان × همه ردیف‌های کالاها را بشمارید (COUNT).',
+    en: 'Count the Cartesian product: every customer × every product. Use COUNT.',
+    de: 'Zählen Sie das kartesische Produkt: jeder Kunde × jedes Produkt. Nutzen Sie COUNT.',
   },
   schema: shopSchema,
   seed: shopSeed,
@@ -29,6 +32,7 @@ export const crossJoin: Level = {
     columns: ['pairs'],
     rows: [[25]],
     orderMatters: false,
+    requires: ['select'],
   },
   startDialog: [
     {
@@ -63,15 +67,15 @@ export const crossJoin: Level = {
       markdowns: {
         fa: [
           '## مأموریت این مرحله',
-          'با استفاده از `COUNT(*)` و نام مستعار `pairs`، تعداد کل جفت‌های حاصل از ضرب دکارتی مشتریان و کالاها را محاسبه کنید.',
+          'با استفاده از `CROSS JOIN` و `COUNT(*)` تعداد جفت‌های مشتریان × کالاها را با نام `pairs` محاسبه کنید.',
         ],
         en: [
           '## Challenge Objective',
-          'Count the total rows produced by a `CROSS JOIN` of customers and products with alias `pairs`.',
+          'Count the total rows produced by a `CROSS JOIN` of customers and products. Name the column `pairs`.',
         ],
         de: [
           '## Ziel der Übung',
-          'Zählen Sie die Gesamtanzahl der Zeilen eines `CROSS JOIN` von Kunden und Produkten unter dem Alias `pairs`.',
+          'Zählen Sie die Gesamtanzahl der Zeilen eines `CROSS JOIN` von Kunden und Produkten. Nennen Sie die Spalte `pairs`.',
         ],
       },
     },
@@ -86,9 +90,9 @@ export const selfJoin: Level = {
     de: 'SELF JOIN',
   },
   hint: {
-    fa: 'SELECT e.name AS employee, m.name AS manager FROM employees e JOIN employees m ON e.manager_id = m.id ORDER BY e.id;',
-    en: 'SELECT e.name AS employee, m.name AS manager FROM employees e JOIN employees m ON e.manager_id = m.id ORDER BY e.id;',
-    de: 'SELECT e.name AS employee, m.name AS manager FROM employees e JOIN employees m ON e.manager_id = m.id ORDER BY e.id;',
+    fa: 'جدول کارمندان را به خودش وصل کنید تا مدیر هر کارمند پیدا شود (دو نام مستعار).',
+    en: 'Join employees to itself with two aliases to find each employee\'s manager.',
+    de: 'Verknüpfen Sie employees mit sich selbst unter zwei Aliasen, um den Vorgesetzten jedes Mitarbeiters zu finden.',
   },
   schema: employeesSchema,
   seed: employeesSeed,
@@ -106,6 +110,7 @@ export const selfJoin: Level = {
       ['Finance', 'CEO'],
     ],
     orderMatters: true,
+    requires: ['select', 'join'],
   },
   startDialog: [
     {
@@ -134,15 +139,15 @@ export const selfJoin: Level = {
       markdowns: {
         fa: [
           '## مأموریت این مرحله',
-          'نام هر کارمند (`employee`) و نام مدیر او (`manager`) را استخراج کرده و بر اساس شناسه کارمند مرتب کنید (`ORDER BY e.id`).',
+          'نام هر کارمند (به نام `employee`) و نام مدیر او (به نام `manager`) را استخراج کرده و بر اساس شناسه کارمند مرتب کنید.',
         ],
         en: [
           '## Challenge Objective',
-          'List each employee (`employee`) and their manager (`manager`), ordered by employee id (`ORDER BY e.id`).',
+          'List each employee (as `employee`) and their manager (as `manager`), ordered by employee id.',
         ],
         de: [
           '## Ziel der Übung',
-          'Geben Sie jeden Mitarbeiter (`employee`) und seinen Vorgesetzten (`manager`) aus, sortiert nach der Mitarbeiter-ID (`ORDER BY e.id`).',
+          'Geben Sie jeden Mitarbeiter (als `employee`) und seinen Vorgesetzten (als `manager`) aus, sortiert nach der Mitarbeiter-ID.',
         ],
       },
     },
@@ -157,14 +162,14 @@ export const rightJoin: Level = {
     de: 'RIGHT JOIN',
   },
   hint: {
-    fa: 'SELECT customers.id AS customer_id, orders.id AS order_id FROM customers LEFT JOIN orders ON orders.customer_id = customers.id ORDER BY customers.id;',
-    en: 'SELECT customers.id AS customer_id, orders.id AS order_id FROM customers LEFT JOIN orders ON orders.customer_id = customers.id ORDER BY customers.id;',
-    de: 'SELECT customers.id AS customer_id, orders.id AS order_id FROM customers LEFT JOIN orders ON orders.customer_id = customers.id ORDER BY customers.id;',
+    fa: 'از `orders RIGHT JOIN customers` استفاده کنید تا همه مشتریان حفظ شوند؛ ستون‌ها را `customer_id` و `order_id` نام بگذارید.',
+    en: 'Use `orders RIGHT JOIN customers` so every customer is kept; name the columns `customer_id` and `order_id`.',
+    de: 'Nutzen Sie `orders RIGHT JOIN customers`, damit jeder Kunde erhalten bleibt; nennen Sie die Spalten `customer_id` und `order_id`.',
   },
   schema: shopSchema,
   seed: shopSeed,
   solution:
-    'SELECT customers.id AS customer_id, orders.id AS order_id FROM customers LEFT JOIN orders ON orders.customer_id = customers.id ORDER BY customers.id;',
+    'SELECT customers.id AS customer_id, orders.id AS order_id FROM orders RIGHT JOIN customers ON orders.customer_id = customers.id ORDER BY customers.id;',
   golfPar: 1,
   goal: {
     type: 'result',
@@ -177,6 +182,7 @@ export const rightJoin: Level = {
       [5, 7],
     ],
     orderMatters: true,
+    requires: ['select', 'join'],
   },
   startDialog: [
     {
@@ -184,19 +190,19 @@ export const rightJoin: Level = {
       diagram: 'right-join',
       markdowns: {
         fa: [
-          '## مفهوم RIGHT JOIN و راهکار SQLite',
-          '`RIGHT JOIN` تمام ردیف‌های جدول سمت راست را نگه می‌دارد.',
-          '> ⚠️ **نکته دیالکت:** SQLite دستور RIGHT JOIN را ندارد. اما هر کوئری `A RIGHT JOIN B` معادل با `B LEFT JOIN A` است!',
+          '## RIGHT JOIN در SQLite 3.39 به بعد',
+          '`RIGHT JOIN` تمام ردیف‌های جدول سمت راست را نگه می‌دارد و ستون‌های سمت چپِ بدون جفت را با `NULL` پر می‌کند.',
+          '> 💡 **نکته دیالکت:** SQLite از نسخه 3.39 (سال ۲۰۲۲) RIGHT JOIN و FULL OUTER JOIN را به‌صورت بومی پشتیبانی می‌کند — همین موتور را که استفاده می‌کنیم. در MySQL یا پایگاه‌های قدیمی‌تر می‌توان جای دو جدول را عوض کرد و از LEFT JOIN استفاده کرد (دو سوژه آینه‌ای هستند).',
         ],
         en: [
-          '## RIGHT JOIN & The SQLite Workaround',
-          '`RIGHT JOIN` preserves every row of the right table.',
-          '> ⚠️ **Dialect Nuance:** SQLite lacks native RIGHT JOIN. Express it seamlessly by reversing table order: `B LEFT JOIN A`!',
+          '## RIGHT JOIN in SQLite 3.39+',
+          '`RIGHT JOIN` preserves every row of the right table and pads unmatched left columns with `NULL`.',
+          '> 💡 **Dialect Note:** SQLite has supported RIGHT JOIN and FULL OUTER JOIN natively since version 3.39 (2022) — this is the engine running here. On MySQL or older databases you can swap the tables and use LEFT JOIN (they are mirror images of each other).',
         ],
         de: [
-          '## RIGHT JOIN & die SQLite-Alternative',
-          '`RIGHT JOIN` behält jede Zeile der rechten Tabelle bei.',
-          '> ⚠️ **Dialekt-Hinweis:** SQLite unterstützt kein direktes RIGHT JOIN. Man vertauscht die Tabellen: `B LEFT JOIN A`!',
+          '## RIGHT JOIN in SQLite 3.39+',
+          '`RIGHT JOIN` behält jede Zeile der rechten Tabelle bei und füllt nicht passende linke Spalten mit `NULL` auf.',
+          '> 💡 **Dialekt-Hinweis:** SQLite unterstützt RIGHT JOIN und FULL OUTER JOIN seit Version 3.39 (2022) nativ — genau diese Engine läuft hier. In MySQL oder älteren Datenbanken kann man die Tabellen vertauschen und LEFT JOIN verwenden (beide sind Spiegelbilder).',
         ],
       },
     },
@@ -205,15 +211,15 @@ export const rightJoin: Level = {
       markdowns: {
         fa: [
           '## مأموریت این مرحله',
-          'تمام مشتریان را به همراه شناسه سفارش‌ها استخراج کرده و بر اساس شناسه مشتری مرتب کنید.',
+          'با `RIGHT JOIN` همه مشتریان را به همراه شناسه سفارش‌هایشان نمایش دهید: ستون‌ها `customer_id` و `order_id`، مرتب بر اساس `customer_id`. مشتریانی بدون سفارش، مقدار `NULL` در `order_id` خواهند داشت.',
         ],
         en: [
           '## Challenge Objective',
-          'List every customer with their order ids using LEFT JOIN, ordered by customer id.',
+          'Show every customer with their order ids using `RIGHT JOIN`: columns `customer_id` and `order_id`, ordered by `customer_id`. Customers without orders get `NULL` in `order_id`.',
         ],
         de: [
           '## Ziel der Übung',
-          'Listen Sie jeden Kunden mit seinen Bestell-IDs per LEFT JOIN auf, sortiert nach der Kunden-ID.',
+          'Zeige jeden Kunden mit seinen Bestell-IDs über `RIGHT JOIN`: Spalten `customer_id` und `order_id`, sortiert nach `customer_id`. Kunden ohne Bestellungen erhalten `NULL` in `order_id`.',
         ],
       },
     },
@@ -228,19 +234,22 @@ export const fullJoin: Level = {
     de: 'FULL OUTER JOIN',
   },
   hint: {
-    fa: 'LEFT JOIN ... UNION ... LEFT JOIN (با تعویض جای جدول‌ها)',
-    en: 'LEFT JOIN ... UNION ... LEFT JOIN (with tables swapped)',
-    de: 'LEFT JOIN ... UNION ... LEFT JOIN (mit vertauschten Tabellen)',
+    fa: 'با `employees e FULL OUTER JOIN employees m ON e.manager_id = m.id` همه کارمندان و همه مدیران را نگه دارید؛ ستون‌ها `id`, `name`, `manager`.',
+    en: 'Keep everyone with `employees e FULL OUTER JOIN employees m ON e.manager_id = m.id`; columns `id`, `name`, `manager`.',
+    de: 'Halte alle mit `employees e FULL OUTER JOIN employees m ON e.manager_id = m.id`; Spalten `id`, `name`, `manager`.',
   },
   schema: employeesSchema,
   seed: employeesSeed,
   solution:
-    'SELECT e.id AS id, e.name, m.name AS manager FROM employees e LEFT JOIN employees m ON e.manager_id = m.id UNION SELECT e.id, e.name, m.name FROM employees e LEFT JOIN employees m ON e.manager_id = m.id;',
-  golfPar: 2,
+    'SELECT e.id AS id, e.name AS name, m.name AS manager FROM employees e FULL OUTER JOIN employees m ON e.manager_id = m.id ORDER BY e.id;',
+  golfPar: 1,
   goal: {
     type: 'result',
     columns: ['id', 'name', 'manager'],
     rows: [
+      [null, null, 'Dev A'],
+      [null, null, 'Dev B'],
+      [null, null, 'Finance'],
       [1, 'CEO', null],
       [2, 'CTO', 'CEO'],
       [3, 'VP Eng', 'CTO'],
@@ -249,6 +258,7 @@ export const fullJoin: Level = {
       [6, 'Finance', 'CEO'],
     ],
     orderMatters: false,
+    requires: ['select', 'join'],
   },
   startDialog: [
     {
@@ -256,19 +266,22 @@ export const fullJoin: Level = {
       diagram: 'full-join',
       markdowns: {
         fa: [
-          '## مفهوم FULL OUTER JOIN',
+          '## FULL OUTER JOIN بومی در SQLite 3.39+',
           '`FULL OUTER JOIN` تمام ردیف‌ها از هر دو جدول را حفظ می‌کند و هر جا جفتی نباشد، مقدار با `NULL` پر می‌شود.',
-          '> 💡 در پایگاه‌هایی که FULL JOIN ندارند، آن را با اجتماع دو اتصال چپ می‌سازند: `(A LEFT JOIN B) UNION (B LEFT JOIN A)`.',
+          'با این داده نتیجه ۹ ردیف دارد: ۶ ردیف کارمند (که `e` سمت چپ است و `manager` از سمت راست می‌آید) + ۳ ردیف اضافی که در آن‌ها `id` و `name` برابر `NULL` است و فقط `manager` پر است (Dev A، Dev B و Finance). این ۳ ردیف وقتی می‌سازند که این سه نفر به‌عنوان «مدیر» در سمت راست قرار می‌گیرند و در سمت چپ (کارمندان) هیچ ردیفی با `id` برابر شناسه آن‌ها به‌عنوان `e` پیدا نمی‌شود — در واقع مدیرِ خودشان نیستند ولی JOIN آن‌ها را در سمت بدون جفت نگه می‌دارد.',
+          '> 💡 **نکته دیالکت:** SQLite از 3.39 (2022) این دستور را بومی دارد. در MySQL/موتورهای قدیمی، الگوی `(A LEFT JOIN B) UNION ALL (B LEFT JOIN A)` با حذف تکراری‌ها استفاده می‌شود؛ فقط UNION ساده ردیف‌های تکراری واقعی را هم حذف می‌کند، پس باید مراقب باشید.',
         ],
         en: [
-          '## FULL OUTER JOIN Concept',
+          '## Native FULL OUTER JOIN in SQLite 3.39+',
           '`FULL OUTER JOIN` retains ALL rows from both sides, padding non-matching sides with `NULL`.',
-          '> 💡 In databases without FULL JOIN support, construct it via: `(A LEFT JOIN B) UNION (B LEFT JOIN A)`.',
+          'With this data the result has 9 rows: the 6 employees (with their managers) plus 3 extra rows where `id` and `name` are NULL and only `manager` is filled (Dev A, Dev B, Finance). These appear because each of them shows up on the right side as a manager whose own employee row does not match on the left.',
+          '> 💡 **Dialect Note:** SQLite has this natively since 3.39 (2022). On MySQL or older engines, the emulation pattern is `(A LEFT JOIN B) UNION ALL (B LEFT JOIN A)` with duplicates removed — a plain UNION would also drop genuine duplicate rows, so care is needed.',
         ],
         de: [
-          '## Konzept des FULL OUTER JOIN',
+          '## Natives FULL OUTER JOIN in SQLite 3.39+',
           '`FULL OUTER JOIN` behält ALLE Zeilen beider Seiten bei und füllt nicht übereinstimmende Werte mit `NULL` auf.',
-          '> 💡 In Datenbanken ohne direkten FULL JOIN wird dies simuliert durch: `(A LEFT JOIN B) UNION (B LEFT JOIN A)`.',
+          'Mit diesen Daten hat das Ergebnis 9 Zeilen: die 6 Mitarbeiter (mit ihren Managern) plus 3 Zeilen, in denen `id` und `name` NULL sind und nur `manager` gefüllt ist (Dev A, Dev B, Finance).',
+          '> 💡 **Dialekt-Hinweis:** SQLite bietet das seit 3.39 (2022) nativ. In MySQL oder älteren Engines wird es mit `(A LEFT JOIN B) UNION ALL (B LEFT JOIN A)` nachträglich entdupliziert nachgebildet — ein einfaches UNION würde auch echte doppelte Zeilen entfernen, also Vorsicht.',
         ],
       },
     },
@@ -277,15 +290,15 @@ export const fullJoin: Level = {
       markdowns: {
         fa: [
           '## مأموریت این مرحله',
-          'تمام کارمندان را به همراه مدیرشان استخراج کنید تا مطمئن شوید حتی مدیرعامل با مدیر `NULL` نمایش داده می‌شود.',
+          'با `FULL OUTER JOIN` کارمندان را به مدیرانشان وصل کنید تا هر دو سمتِ بدون جفت دیده شوند (CEO بدون مدیر، و ردیف‌هایی که فقط `manager` دارند). ستون‌ها: `id`, `name`, `manager`.',
         ],
         en: [
           '## Challenge Objective',
-          'Produce a full join of employees to their manager: every employee, showing their manager or NULL.',
+          'Connect employees to their managers with a `FULL OUTER JOIN` so both unmatched sides appear (the CEO without a manager, and the rows that carry only a `manager`). Columns: `id`, `name`, `manager`.',
         ],
         de: [
           '## Ziel der Übung',
-          'Erstellen Sie eine vollständige Verknüpfung aller Mitarbeiter mit ihren Managern (Mitarbeiter ohne Manager zeigen NULL).',
+          'Verknüpfe Mitarbeiter mit ihren Managern per `FULL OUTER JOIN`, damit beide nicht passende Seiten sichtbar werden (der CEO ohne Manager und die Zeilen mit nur `manager`). Spalten: `id`, `name`, `manager`.',
         ],
       },
     },

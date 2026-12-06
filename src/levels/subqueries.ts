@@ -16,9 +16,9 @@ export const scalarSubquery: Level = {
     de: 'Skalare Unterabfrage',
   },
   hint: {
-    fa: 'SELECT name, price, (SELECT MAX(price) FROM products) AS max_price FROM products;',
-    en: 'SELECT name, price, (SELECT MAX(price) FROM products) AS max_price FROM products;',
-    de: 'SELECT name, price, (SELECT MAX(price) FROM products) AS max_price FROM products;',
+    fa: 'برای هر کالا، بیشترین قیمت کل را با یک زیرکوئری اسکالری (با `MAX`) محاسبه و کنار قیمتش نمایش دهید — ستون سوم را `max_price` نام بگذارید.',
+    en: 'For each product, compute the catalog-wide max price with a scalar subquery (using `MAX`) and show it next to the price — name the third column `max_price`.',
+    de: 'Berechne für jedes Produkt den katalogweiten Höchstpreis mit einer skalaren Unterabfrage (mit `MAX`) und zeige ihn neben dem Preis — nenne die dritte Spalte `max_price`.',
   },
   schema: shopSchema,
   seed: shopSeed,
@@ -36,6 +36,7 @@ export const scalarSubquery: Level = {
       ['Query Tuning', 45, 249],
     ],
     orderMatters: false,
+    requires: ['select'],
   },
   startDialog: [
     {
@@ -70,7 +71,7 @@ export const scalarSubquery: Level = {
       type: 'modal',
       markdowns: {
         fa: [
-          '## جایگاه‌های مجاز و خطای مرگبار زیرکوئری‌ها ⚠️',
+          '## جایگاه‌های مجاز و دام چندردیفه‌ی زیرکوئری‌ها ⚠️',
           '```sql',
           'SELECT name, price, (SELECT MAX(price) FROM products) AS max_price',
           'FROM products;',
@@ -78,10 +79,10 @@ export const scalarSubquery: Level = {
           '### نکات حیاتی و فنی:',
           '- پرانتزها الزامی هستند: زیرکوئری همیشه باید درون پرانتز `( ... )` محصور شود.',
           '- مقدار اسکالر درست مثل یک عدد ثابت عمل می‌کند و برای تمام ردیف‌های جدول بیرونی تکرار می‌شود.',
-          '> ⚠️ **خطای مرگبار (Runtime Crash):** اگر زیرکوئری درون `SELECT` بیش از یک ردیف خروجی تولید کند (مثلاً `SELECT price FROM products` بدون MAX)، پایگاه داده بلافاصله با خطای `subquery returns more than 1 row` متوقف می‌شود!',
+          '> ⚠️ **خطای مرگبار (Runtime Crash):** اگر زیرکوئری درون `SELECT` بیش از یک ردیف خروجی تولید کند (مثلاً `SELECT price FROM products` بدون MAX)، **SQLite بی‌سروصدا از اولین ردیف استفاده می‌کند** و خطایی نمی‌دهد — نتیجه «جایز» به نظر می‌رسد ولی قابل اعتماد نیست! (PostgreSQL خطای `more than one row returned by a subquery used as an expression` و MySQL خطای `Subquery returns more than 1 row` می‌دهند.) همین حالا امتحان کنید: `SELECT name, (SELECT price FROM products) AS p FROM products;` — همه‌ی `p` برابر 89.5 می‌شوند. همیشه زیرکوئری اسکالری را به یک ردیف محدود کنید (مثل `MAX` در مثال بالا).',
         ],
         en: [
-          '## Syntax Rules & The Multi-Row Crash Trap ⚠️',
+          '## Syntax Rules & The Multi-Row Trap ⚠️',
           '```sql',
           'SELECT name, price, (SELECT MAX(price) FROM products) AS max_price',
           'FROM products;',
@@ -89,10 +90,10 @@ export const scalarSubquery: Level = {
           '### Technical Anatomy:',
           '- Parentheses are mandatory: Subqueries must always be strictly isolated within `( ... )`.',
           '- The resolved scalar value behaves as a repeated constant across all outer rows.',
-          '> ⚠️ **Fatal Runtime Pitfall:** If an expression in a scalar context produces *more than one row* (e.g. `SELECT price FROM products` without an aggregate), the engine crashes with: `subquery returns more than 1 row`!',
+          '> ⚠️ **The Multi-Row Trap:** A scalar context may only contain *one value*. What happens if the inner query returns several rows differs by engine — try it in this level: run `SELECT name, (SELECT price FROM products) AS p FROM products;` and observe: **SQLite silently uses the first row** (every `p` becomes 89.5) with no error at all. PostgreSQL raises `more than one row returned by a subquery used as an expression`, and MySQL raises `Subquery returns more than 1 row`. Silent is more dangerous than a crash: the result *looks* valid. Always constrain a scalar subquery to one row (e.g. an aggregate like `MAX`, or `LIMIT 1` where meaningful).',
         ],
         de: [
-          '## Syntaxregeln & Der Mehrzeilen-Absturz ⚠️',
+          '## Syntaxregeln & Die Mehrzeilen-Falle ⚠️',
           '```sql',
           'SELECT name, price, (SELECT MAX(price) FROM products) AS max_price',
           'FROM products;',
@@ -100,7 +101,7 @@ export const scalarSubquery: Level = {
           '### Technische Feinheiten:',
           '- Klammern sind Pflicht: Unterabfragen müssen immer in `( ... )` stehen.',
           '- Der skalare Wert wird wie eine Konstante für jede äußere Zeile wiederholt.',
-          '> ⚠️ **Kritischer Fehler:** Liefert eine skalare Unterabfrage mehr als eine Zeile zurück, bricht die Datenbank mit dem Fehler `subquery returns more than 1 row` ab!',
+          '> ⚠️ **Die Mehrzeilen-Falle:** Ein skalärer Kontext darf nur *einen Wert* enthalten. Was passiert, wenn die innere Abfrage mehrere Zeilen liefert, hängt von der Engine ab — probiere es in diesem Level: `SELECT name, (SELECT price FROM products) AS p FROM products;` ausführen und beobachten: **SQLite nimmt stillschweigend die erste Zeile** (jedes `p` wird 89.5) ohne jeden Fehler. PostgreSQL wirft `more than one row returned by a subquery used as an expression`, MySQL `Subquery returns more than 1 row`. Still ist gefährlicher als ein Crash: das Ergebnis *sieht* gültig aus. Begrenze eine skalare Unterabfrage immer auf eine Zeile (z. B. ein Aggregat wie `MAX` oder `LIMIT 1`, wo sinnvoll).',
         ],
       },
     },
@@ -132,9 +133,9 @@ export const inSubquery: Level = {
     de: 'Mehrzeilige Unterabfrage mit IN',
   },
   hint: {
-    fa: "SELECT name FROM customers WHERE id IN (SELECT customer_id FROM orders WHERE product_id IN (SELECT id FROM products WHERE category = 'Books'));",
-    en: "SELECT name FROM customers WHERE id IN (SELECT customer_id FROM orders WHERE product_id IN (SELECT id FROM products WHERE category = 'Books'));",
-    de: "SELECT name FROM customers WHERE id IN (SELECT customer_id FROM orders WHERE product_id IN (SELECT id FROM products WHERE category = 'Books'));",
+    fa: 'در سه قدم: شناسه‌ی کتاب‌ها ← مشتریانی که آن‌ها را سفارش دادند ← نام آن مشتریان. هر مرحله را با یک زیرکوئری `IN` درون دیگری بنویسید.',
+    en: 'In three steps: book ids → customers who ordered them → the names of those customers. Write each step as an `IN` subquery nested inside the next.',
+    de: 'In drei Schritten: Buch-IDs → Kunden, die sie bestellten → die Namen dieser Kunden. Schreibe jeden Schritt als `IN`-Unterabfrage in die nächste eingebettet.',
   },
   schema: shopSchema,
   seed: shopSeed,
@@ -151,6 +152,7 @@ export const inSubquery: Level = {
       ['Barbara Liskov'],
     ],
     orderMatters: false,
+    requires: ['select'],
   },
   startDialog: [
     {
@@ -200,8 +202,9 @@ export const inSubquery: Level = {
           ');',
           '```',
           '### نکات کارشناسی:',
-          '- این زیرکوئری‌ها **غیروابسته (Uncorrelated)** هستند؛ یعنی داخلی‌ترین کوئری تنها یک‌بار اجرا می‌شود و خروجی آن به کوئری بیرونی پاس داده می‌شود.',
+          '- این زیرکوئری‌ها **غیروابسته (Uncorrelated)** هستند؛ یعنی به ردیف‌های بیرونی وابسته نیستند و معمولا‌ً یک‌بار ارزیابی و نتیجه‌شان در اختیار کوئری بیرونی قرار می‌گیرد (نحوه‌ی دقیق پیاده‌سازی — مجموعه‌ی موقت، JOIN و غیره — جزئیات موتور است، نه یک قانون).',
           '- زیرکوئری درون `IN` باید دقیقاً **یک ستون** برگرداند تا با ستون بیرونی مقایسه شود.',
+          '> ⚠️ **دامِ NOT IN + NULL:** اگر در نتیجه‌ی زیرکوئری حتی یک مقدار NULL باشد، `x NOT IN (...)` هیچ ردیفی برنمی‌گرداند (هر مقایسه UNKNOWN می‌شود). همین مرحله امتحان کنید: `SELECT name FROM customers WHERE id NOT IN (SELECT NULL);` نتیجه خالی می‌دهد. وقتی ممکن است لیست شامل NULL شود، از `NOT EXISTS` استفاده کنید.',
         ],
         en: [
           '## Uncorrelated Subquery Mechanics ⚙️',
@@ -215,8 +218,9 @@ export const inSubquery: Level = {
           ');',
           '```',
           '### Engineering Nuances:',
-          '- These are **uncorrelated subqueries**: the inner query runs exactly once, producing an in-memory hash set evaluated by the parent queries.',
+          '- These are **uncorrelated subqueries**: the inner query does not depend on the outer rows, so engines typically evaluate it once and reuse the result — the exact mechanism (a temp set, a join, …) is an implementation detail, not a rule.',
           '- Subqueries evaluated by `IN` must return strictly **one column** to match against the target column on the left.',
+          '> ⚠️ **The NOT IN + NULL trap:** if the subquery result contains even a single NULL, `x NOT IN (...)` matches *no rows at all* (every comparison becomes UNKNOWN). Try it: `SELECT name FROM customers WHERE id NOT IN (SELECT customer_id FROM orders WHERE product_id IS NULL);` returns nothing — and for good measure, `SELECT name FROM customers WHERE id NOT IN (SELECT NULL);` also returns nothing. When the list may contain NULLs, prefer `NOT EXISTS`.',
         ],
         de: [
           '## Unkorrelierte Ausführung ⚙️',
@@ -230,8 +234,9 @@ export const inSubquery: Level = {
           ');',
           '```',
           '### Technische Details:',
-          '- Dies sind **unkorrelierte Unterabfragen**: Die inneren Abfragen werden einmalig ausgeführt und als Menge zwischengespeichert.',
+          '- Dies sind **unkorrelierte Unterabfragen**: Die inneren Abfragen hängen nicht von den äußeren Zeilen ab und werden typischerweise einmal ausgewertet und das Ergebnis wiederverwendet — der genaue Mechanismus (Menge, Join …) ist ein Implementierungsdetail, keine Regel.',
           '- Die Unterabfrage hinter `IN` darf genau **eine Spalte** zurückgeben.',
+          '> ⚠️ **Die NOT IN + NULL-Falle:** Enthält das Ergebnis der Unterabfrage auch nur ein NULL, liefert `x NOT IN (...)` *keine einzige Zeile* (jeder Vergleich wird UNKNOWN). Probe: `SELECT name FROM customers WHERE id NOT IN (SELECT NULL);` liefert nichts. Kann die Liste NULLs enthalten, lieber `NOT EXISTS` verwenden.',
         ],
       },
     },
@@ -263,9 +268,9 @@ export const existsSubquery: Level = {
     de: 'Gezielte Existenzprüfung (EXISTS)',
   },
   hint: {
-    fa: 'SELECT name FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id);',
-    en: 'SELECT name FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id);',
-    de: 'SELECT name FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id);',
+    fa: 'برای هر مشتری بررسی کنید آیا «حداقل یک» سفارش متعلق به او وجود دارد (`EXISTS` با زیرکوئری وابسته) و نام مشتریانی که بله دارند بیاورید.',
+    en: 'For each customer, check whether there is "at least one" order belonging to them (`EXISTS` with a correlated subquery) and return the names of those who do.',
+    de: 'Prüfe für jeden Kunden, ob "mindestens eine" Bestellung auf ihn geht (`EXISTS` mit korrelierter Unterabfrage), und gib die Namen derer aus, die eine haben.',
   },
   schema: shopSchema,
   seed: shopSeed,
@@ -283,6 +288,7 @@ export const existsSubquery: Level = {
       ['Barbara Liskov'],
     ],
     orderMatters: false,
+    requires: ['select'],
   },
   startDialog: [
     {
@@ -380,9 +386,9 @@ export const derivedTable: Level = {
     de: 'Abgeleitete Tabellen in FROM',
   },
   hint: {
-    fa: 'SELECT category, n FROM (SELECT category, COUNT(*) AS n FROM products GROUP BY category) t ORDER BY n DESC;',
-    en: 'SELECT category, n FROM (SELECT category, COUNT(*) AS n FROM products GROUP BY category) t ORDER BY n DESC;',
-    de: 'SELECT category, n FROM (SELECT category, COUNT(*) AS n FROM products GROUP BY category) t ORDER BY n DESC;',
+    fa: 'ابتدا درون پرانتز، شمارش هر دسته را با نام `n` حساب کنید؛ سپس روی آن «جدول موقت» `category` و `n` را به ترتیب نزولی `n` بخوانید (به آن جدول مستعار بدهید).',
+    en: 'First, inside parentheses, count each category as `n`; then read `category` and `n` from that "temporary table" ordered by `n DESC` (give it an alias).',
+    de: 'Berechne zuerst in Klammern die Anzahl jeder Kategorie als `n`; lies dann `category` und `n` aus dieser "Zwischentabelle" sortiert nach `n DESC` (gib ihr einen Alias).',
   },
   schema: shopSchema,
   seed: shopSeed,
@@ -397,6 +403,7 @@ export const derivedTable: Level = {
       ['Books', 2],
     ],
     orderMatters: true,
+    requires: ['select'],
   },
   startDialog: [
     {
@@ -434,10 +441,10 @@ export const derivedTable: Level = {
           ') t',
           'ORDER BY n DESC;',
           '```',
-          '> ⚠️ **قانون خطای متداول:** استاندارد SQL حکم می‌کند که هر جدول مشتق‌شده **حتماً و بدون استثنا باید یک نام مستعار (مثل `t`)** داشته باشد. فراموش کردن حرف `t` بعد از پرانتز باعث خطای سینتکس خواهد شد!',
+          '> ⚠️ **قانون خطای متداول:** استاندارد SQL و بیشتر موتورها (از جمله MySQL و SQL Server) می‌خواهند که هر جدول مشتق‌شده یک نام مستعار (مثل `t`) داشته باشد؛ بدون آن خطای سینتکس می‌گیرید. **نکته‌ی دیالکت:** SQLite (موتور همین برنامه) و PostgreSQL 16+ حتی بدون نام مستعار هم اجرا می‌کنند — ولی همیشه نوشتن نام، عادتِ ایمن و خوانا است.',
         ],
         en: [
-          '## The Mandatory Table Alias Invariant 🏷️',
+          '## The Table Alias Rule 🏷️',
           '```sql',
           'SELECT category, n',
           'FROM (',
@@ -445,7 +452,7 @@ export const derivedTable: Level = {
           ') t',
           'ORDER BY n DESC;',
           '```',
-          '> ⚠️ **Mandatory Syntax Rule:** ANSI SQL strictly dictates that every derived table **must have an explicit table alias** (like `t`). Omitting `t` after the closing parenthesis triggers an immediate syntax error across all engines!',
+          '> ⚠️ **Mandatory Syntax Rule:** ANSI SQL strictly dictates that every derived table **must have an explicit table alias** (like `t`). Omitting it is a syntax error on most engines. **Dialect note:** SQLite (the engine of this app) and PostgreSQL 16+ do run a derived table without an alias — but naming it is still the safe, readable habit.',
         ],
         de: [
           '## Die Pflicht zum Tabellen-Alias 🏷️',
@@ -456,7 +463,7 @@ export const derivedTable: Level = {
           ') t',
           'ORDER BY n DESC;',
           '```',
-          '> ⚠️ **Syntax-Vorschrift:** Jede abgeleitete Tabelle **muss zwingend einen Alias (z. B. `t`) erhalten**. Ohne den Alias bricht die Abfrage mit einem Syntaxfehler ab!',
+          '> ⚠️ **Syntax-Vorschrift:** Jede abgeleitete Tabelle sollte einen Alias (z. B. `t`) erhalten — in den meisten Engines ist er Pflicht. **Dialekt-Hinweis:** SQLite (die Engine dieser App) und PostgreSQL 16+ laufen auch ohne Alias — aber einen Namen zu vergeben ist die sichere, lesbare Gewohnheit.',
         ],
       },
     },
@@ -488,9 +495,9 @@ export const cteBasic: Level = {
     de: 'Saubere Pipelines mit CTEs (WITH)',
   },
   hint: {
-    fa: 'WITH expensive AS (SELECT id, name, price FROM products WHERE price > 50) SELECT name, price FROM expensive ORDER BY price DESC;',
-    en: 'WITH expensive AS (SELECT id, name, price FROM products WHERE price > 50) SELECT name, price FROM expensive ORDER BY price DESC;',
-    de: 'WITH expensive AS (SELECT id, name, price FROM products WHERE price > 50) SELECT name, price FROM expensive ORDER BY price DESC;',
+    fa: 'با `WITH expensive AS (...)` یک جدول موقت برای کالاهای گران‌تر از ۵۰ بسازید، سپس `name` و `price` را از آن به ترتیب نزولی قیمت بخوانید.',
+    en: 'Use `WITH expensive AS (...)` to build a temporary table of products priced above 50, then read `name` and `price` from it ordered by price descending.',
+    de: 'Erstelle mit `WITH expensive AS (...)` eine Zwischentabelle für Produkte über 50, dann `name` und `price` daraus absteigend nach Preis lesen.',
   },
   schema: shopSchema,
   seed: shopSeed,
@@ -505,6 +512,7 @@ export const cteBasic: Level = {
       ['Keyboard', 89.5],
     ],
     orderMatters: true,
+    requires: ['select'],
   },
   startDialog: [
     {
@@ -608,9 +616,9 @@ export const recursiveCte: Level = {
     de: 'Hierarchien & Rekursive CTEs',
   },
   hint: {
-    fa: "WITH RECURSIVE r AS (SELECT id, name, manager_id, 0 AS depth FROM employees WHERE manager_id IS NULL UNION ALL SELECT e.id, e.name, e.manager_id, r.depth + 1 FROM employees e JOIN r ON e.manager_id = r.id) SELECT id, name, depth FROM r ORDER BY depth, id;",
-    en: "WITH RECURSIVE r AS (SELECT id, name, manager_id, 0 AS depth FROM employees WHERE manager_id IS NULL UNION ALL SELECT e.id, e.name, e.manager_id, r.depth + 1 FROM employees e JOIN r ON e.manager_id = r.id) SELECT id, name, depth FROM r ORDER BY depth, id;",
-    de: "WITH RECURSIVE r AS (SELECT id, name, manager_id, 0 AS depth FROM employees WHERE manager_id IS NULL UNION ALL SELECT e.id, e.name, e.manager_id, r.depth + 1 FROM employees e JOIN r ON e.manager_id = r.id) SELECT id, name, depth FROM r ORDER BY depth, id;",
+    fa: 'از مدیرعامل (که مدیری ندارد) شروع کنید و در هر دور، زیردستان هر کارمند فعلی را اضافه کنید؛ عمق را یکی‌یکی زیاد کنید تا به تمام درخت برسید.',
+    en: 'Start from the CEO (who has no manager) and in each round add the subordinates of every current employee; increase the depth by one each time until the whole tree is reached.',
+    de: 'Starte beim CEO (der keinen Manager hat) und füge in jeder Runde die Untergebenen jedes aktuellen Mitarbeiters hinzu; erhöhe die Tiefe um eins, bis der ganze Baum erreicht ist.',
   },
   schema: employeesSchema,
   seed: employeesSeed,
@@ -629,6 +637,7 @@ export const recursiveCte: Level = {
       [5, 'Dev B', 3],
     ],
     orderMatters: true,
+    requires: ['select'],
   },
   startDialog: [
     {

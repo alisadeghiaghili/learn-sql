@@ -48,7 +48,6 @@ export function LevelCompleteModal({
   const total = allLevels.length;
   const percent = Math.min(100, Math.round((solvedCount / total) * 100));
   const par = level.golfPar ?? 1;
-  const underPar = commandsUsed <= par;
 
   const levelName = localize(level.name, locale);
   const nextName = next ? localize(next.name, locale) : null;
@@ -59,20 +58,9 @@ export function LevelCompleteModal({
       ? t('celebrateCheer1', locale)
       : t('celebrateCheer2', locale);
 
-  const statsText =
-    commandsUsed === 0
-      ? `${par} ${t('commandsLabel', locale)}`
-      : underPar
-      ? locale === 'fa'
-        ? `${commandsUsed} ${t('commandsLabel', locale)} (ایده‌آل: ${par} · اجرای بهینه و تمیز)`
-        : locale === 'de'
-        ? `${commandsUsed} ${t('commandsLabel', locale)} (Ideal: ${par} · Saubere Lösung)`
-        : `${commandsUsed} ${t('commandsLabel', locale)} (Ideal par: ${par} · Clean run)`
-      : locale === 'fa'
-      ? `${commandsUsed} ${t('commandsLabel', locale)} (ایده‌آل: ${par} بود — ولی عالی حل کردی)`
-      : locale === 'de'
-      ? `${commandsUsed} ${t('commandsLabel', locale)} (Ideal: ${par} — toll gemeistert)`
-      : `${commandsUsed} ${t('commandsLabel', locale)} (Ideal: ${par} — great job clearing it)`;
+  const statsText = t('statsLine', locale)
+    .replace('{n}', String(commandsUsed))
+    .replace('{par}', String(par));
 
   const shareText =
     locale === 'fa'
@@ -128,9 +116,6 @@ export function LevelCompleteModal({
           <div className="celebrate-badge">{t('levelClearedBadge', locale)}</div>
 
           <h3 className="celebrate-title">{levelName}</h3>
-          <p className="celebrate-sub">
-            <code>{level.id}</code>
-          </p>
 
           <p className="celebrate-cheer">{cheer}</p>
 

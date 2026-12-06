@@ -15,9 +15,9 @@ export const andOr: Level = {
     de: 'Logische Verknüpfungen (AND / OR)',
   },
   hint: {
-    fa: "SELECT name FROM customers WHERE city = 'London' OR city = 'New York';",
-    en: "SELECT name FROM customers WHERE city = 'London' OR city = 'New York';",
-    de: "SELECT name FROM customers WHERE city = 'London' OR city = 'New York';",
+    fa: 'با `OR` مشتریانی را بیاور که یا در لندن و یا در نیویورک زندگی می‌کنند.',
+    en: 'Use `OR` to bring customers who live in London or in New York.',
+    de: 'Nutze `OR`, um Kunden zu holen, die in London oder in New York leben.',
   },
   schema: shopSchema,
   seed: shopSeed,
@@ -120,9 +120,9 @@ export const inBetween: Level = {
     de: 'Elegante Filter (IN & BETWEEN)',
   },
   hint: {
-    fa: "SELECT name FROM products WHERE category = 'Books' AND price BETWEEN 30 AND 50;",
-    en: "SELECT name FROM products WHERE category = 'Books' AND price BETWEEN 30 AND 50;",
-    de: "SELECT name FROM products WHERE category = 'Books' AND price BETWEEN 30 AND 50;",
+    fa: 'کتاب‌هایی را بیاور که `category`‌شان Books است (`AND`) و قیمتشان در بازه‌ی ۳۰ تا ۵۰ (`BETWEEN`).',
+    en: 'Bring the books whose `category` is Books (`AND`) and whose price is in the range 30 to 50 (`BETWEEN`).',
+    de: 'Hole die Bücher, deren `category` Books ist (`AND`) und deren Preis zwischen 30 und 50 liegt (`BETWEEN`).',
   },
   schema: shopSchema,
   seed: shopSeed,
@@ -219,12 +219,26 @@ export const likeNull: Level = {
     de: 'Mustersuche & Drei-wertige NULL-Logik',
   },
   hint: {
-    fa: "SELECT name, city FROM customers WHERE name LIKE 'A%' OR city IS NULL;",
-    en: "SELECT name, city FROM customers WHERE name LIKE 'A%' OR city IS NULL;",
-    de: "SELECT name, city FROM customers WHERE name LIKE 'A%' OR city IS NULL;",
+    fa: 'نام و شهر مشتریانی را بیاور که نامشان با A شروع می‌شود (`LIKE \'A%\'`) یا شهرشان ثبت نشده (`IS NULL`) — با `OR`.',
+    en: 'Bring the name and city of customers whose name starts with A (`LIKE \'A%\'`) or whose city is not recorded (`IS NULL`) — with `OR`.',
+    de: 'Gib Namen und Stadt der Kunden aus, deren Name mit A beginnt (`LIKE \'A%\'`) oder deren Stadt nicht erfasst ist (`IS NULL`) — mit `OR`.',
   },
-  schema: shopSchema,
-  seed: shopSeed,
+  schema: `
+CREATE TABLE customers (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  city TEXT,
+  signup_year INTEGER
+);
+`,
+  seed: `
+INSERT INTO customers (id, name, city, signup_year) VALUES
+  (1, 'Ada Lovelace', 'London', 2019),
+  (2, 'Alan Turing', 'Manchester', 2020),
+  (3, 'Grace Hopper', 'New York', 2018),
+  (4, 'Edsger Dijkstra', NULL, 2021),
+  (5, 'Barbara Liskov', NULL, 2022);
+`,
   solution:
     "SELECT name, city FROM customers WHERE name LIKE 'A%' OR city IS NULL;",
   golfPar: 1,
@@ -234,8 +248,11 @@ export const likeNull: Level = {
     rows: [
       ['Ada Lovelace', 'London'],
       ['Alan Turing', 'Manchester'],
+      ['Edsger Dijkstra', null],
+      ['Barbara Liskov', null],
     ],
     orderMatters: false,
+    requires: ['select'],
   },
   startDialog: [
     {

@@ -6,14 +6,6 @@
 import { describe, expect, it } from 'vitest';
 import { LOCALES, UI_STRINGS, type Locale } from './index';
 
-/**
- * Keys excluded from the checks.
- * `idealCmds` is currently unused: LevelsModal builds that label in code, and
- * the de value repeats {n} by mistake. Remove it from this list once the key
- * is deleted or the label is moved into i18n.
- */
-const IGNORED_KEYS = new Set(['idealCmds']);
-
 /** {s} is an English plural suffix; languages without plural suffixes may omit it. */
 const OPTIONAL_PLACEHOLDERS = new Set(['s']);
 
@@ -21,9 +13,7 @@ const reference: Locale = 'en';
 const codes = LOCALES.map((l) => l.code);
 
 function keysOf(locale: Locale): string[] {
-  return Object.keys(UI_STRINGS[locale])
-    .filter((key) => !IGNORED_KEYS.has(key))
-    .sort();
+  return Object.keys(UI_STRINGS[locale]).sort();
 }
 
 /** Placeholder names in order of appearance, duplicates kept, sorted for comparison. */

@@ -87,16 +87,44 @@ function hasRtl(text: string): boolean {
   return /[\u0600-\u06FF]/.test(text);
 }
 
+/** Split a line into segments of emphasis / code / plain text. */
+function splitInline(text: string): { kind: 'strong' | 'em' | 'code' | 'text'; value: string }[] {
+  const segments: { kind: 'strong' | 'em' | 'code' | 'text'; value: string }[] = [];
+  const re = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*)/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) segments.push({ kind: 'text', value: text.slice(last, m.index) });
+    const tok = m[0];
+    if (tok.startsWith('**') && tok.endsWith('**') && tok.length > 4) {
+      segments.push({ kind: 'strong', value: tok.slice(2, -2) });
+    } else if (tok.startsWith('`') && tok.endsWith('`') && tok.length > 2) {
+      segments.push({ kind: 'code', value: tok.slice(1, -1) });
+    } else if (tok.startsWith('*') && tok.endsWith('*') && tok.length > 2) {
+      segments.push({ kind: 'em', value: tok.slice(1, -1) });
+    } else {
+      segments.push({ kind: 'text', value: tok });
+    }
+    last = m.index + tok.length;
+  }
+  if (last < text.length) segments.push({ kind: 'text', value: text.slice(last) });
+  return segments;
+}
+
 function renderInline(text: string) {
-  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
-  return tokens.map((token, i) => {
-    if (token.startsWith('**') && token.endsWith('**') && token.length > 4) {
-      return <strong key={i}>{token.slice(2, -2)}</strong>;
+  const segments = splitInline(text);
+  return segments.map((seg, i) => {
+    // Bold segments may contain inline code (and vice versa), so recurse one level.
+    if (seg.kind === 'strong') {
+      return <strong key={i}>{splitInline(seg.value).map((inner, j) => (inner.kind === 'code' ? <code key={j}>{inner.value}</code> : <span key={j}>{inner.value}</span>))}</strong>;
     }
-    if (token.startsWith('`') && token.endsWith('`') && token.length > 2) {
-      return <code key={i}>{token.slice(1, -1)}</code>;
+    if (seg.kind === 'code') {
+      return <code key={i}>{seg.value}</code>;
     }
-    return <span key={i}>{token}</span>;
+    if (seg.kind === 'em') {
+      return <em key={i}>{seg.value}</em>;
+    }
+    return <span key={i}>{seg.value}</span>;
   });
 }
 

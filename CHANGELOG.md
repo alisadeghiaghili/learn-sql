@@ -4,6 +4,84 @@ All notable changes to LearnSQL are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Undo now undoes one run** (#32) — each Run snapshots the database (`db.export`);
+  Undo pops the last snapshot and restores it, instead of rebuilding from the
+  seed (which discarded *every* change). Reset still returns to the seed. A
+  stale-`db` closure and a missing boot-time baseline are fixed so consecutive
+  undos step back one run at a time.
+- **Golf counts statements, not Runs** (#36) — the counter now sums the
+  statements actually executed in the winning script (via the statement-aware
+  runner), and the header shows the current attempt while the best is shown
+  separately. The completion dialog's "1 queries" / internal-level-id artifacts
+  are removed (#37).
+- **Empty SELECTs show 0 rows with headers** (#24) — the runner prepares each
+  statement and reads column names even when it returns no rows, so an empty
+  result no longer reports a stale "10 row(s) affected".
+- **Pipeline no longer lights from comments/strings/failed runs** (#28, F1) —
+  `detectStages` strips `--`/`/* */` comments and blanked string literals before
+  matching, clears on a failed run, and gains WITH / DISTINCT / UNION stages
+  with per-stage tooltips (F2, F3). The artificial 40 ms/stage pre-run delay is
+  removed (D4).
+- **Failed multi-statement scripts** (#26) — the UI now refreshes the schema
+  panel after an error and says which statement failed and how many earlier
+  ones were applied, instead of implying nothing happened.
+- **Open transaction after an error** (#25) — a `BEGIN` left open (because a
+  later statement failed) shows a banner with the `ROLLBACK`/`COMMIT` escape,
+  so the level is no longer silently blocked.
+- **Goal panel reflects the current run** (#33) — "Solved!" only shows when the
+  latest query actually matches; the permanent cleared record stays in the
+  Levels list.
+- **Sandbox: Goal/Lesson/Hint/Solution** (#35) — the level-only toolbar buttons
+  are disabled in the sandbox with a tooltip, and the Goal panel says the
+  sandbox has no goal instead of pointing at a dead button.
+- **Solution no longer clobbers a draft without asking** (#34) — a non-empty
+  editor confirms before being replaced.
+- **Schema rail shows views, indexes, constraints** (#31) — views list in their
+  own group (no row count), indexes are shown per table, and columns carry PK /
+  NOT NULL / DEFAULT markers.
+- **Statement-aware win checks** (#6, C1) — `result`/`table` goals accept a
+  `requires` list of statement kinds, so a hardcoded constant SELECT can no
+  longer clear DML/DDL/view/index/transaction levels. The CREATE TABLE level's
+  `schema` goal now also checks required columns, and it runs the same
+  completion path (progress + modal) as `result` goals (#12).
+- **Flexible column names** (#13) — goals no longer reject correct results that
+  name columns differently, and levels that require specific names state them in
+  the challenge.
+- **Editor is LTR in Persian mode** (#11) — the SQL editor and its overlay are
+  forced `dir="ltr"` so typing SQL is not reversed by the RTL document; the rest
+  of the UI stays RTL.
+- **Full-join / right-join levels** (#8, #9) — the engine is SQLite ≥ 3.39, so
+  the levels now use real `RIGHT JOIN` and `FULL OUTER JOIN` syntax with the
+  correct 9-row full-join goal; the table-swap trick is kept as a side note.
+- **Content accuracy** (#10, #15, #16, #17, #18, #21, #22, #23, #29, #30) —
+  scalar-subquery multi-row behavior (SQLite silently uses the first row),
+  derived-table alias rule, GROUP BY bare-column behavior, NOT NULL vs empty
+  string, SQLite storage classes + type affinity, ACID level rewritten to
+  practise atomicity (with a real ROLLBACK), window-function levels show what
+  they teach (ROW_NUMBER + visible PARTITION BY), dialect labels on
+  SQLite-specific functions, integer-division / NULL-concatenation /
+  NOT-IN-with-NULL traps, and softened over-absolute claims — all in fa/en/de.
+- **NULL lesson now has NULLs** (#19) — the LIKE/NULL level uses its own seed
+  with customers whose city is NULL, so `IS NULL` visibly differs from `= NULL`.
+- **EXPLAIN level is real** (#20) — its goal is the plan *after* creating the
+  index (`detail` contains `USING INDEX`), so EXPLAIN plays a part and a
+  wrong-column index can't pass.
+- **i18n robustness** (#37) — localStorage writes are wrapped in try/catch,
+  markdown now renders single-asterisk emphasis and inline code inside bold,
+  and the German `idealCmds` placeholder bug is removed (the parity test no
+  longer ignores it).
+
+### Added
+
+- **Regression tests** — `split.test.ts` (statement splitter), `pipeline.test.ts`
+  (`detectStages` ignores comments/strings), `requires.test.ts` (the statement
+  gate blocks constants and accepts reference solutions), and per-level solution
+  replay in `hints.test.ts`.
+- **Support menu** — the toolbar's two support links collapse into a single
+  "Support" dropdown (Buy Me a Coffee + CoffeeBede).
+
 ### Added
 
 - **Date & time levels (`fn-datetime`, `fn-julianday`)** — two new levels in the
