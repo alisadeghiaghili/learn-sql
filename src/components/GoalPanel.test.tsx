@@ -26,8 +26,10 @@ describe('GoalPanel', () => {
   it('shows the sandbox message when there is no level (#35)', () => {
     render(<GoalPanel level={null} win={null} visible currentMatch={false} locale="en" />);
     expect(
-      screen.getByText('The sandbox has no goal — pick a level from Levels to start a challenge.'),
+      screen.getByText(/free playground for SQL/i),
     ).toBeInTheDocument();
+    // the "goal hidden" message must NOT show when there is no level at all
+    expect(screen.queryByText(/Goal hidden/i)).not.toBeInTheDocument();
   });
 
   it('shows the hidden message when a level exists but the panel is hidden', () => {
