@@ -61,7 +61,9 @@ button {
   color: var(--ink);
 }
 
-button:hover {
+/* Hover highlight only for *enabled* buttons — a disabled button keeps its
+   (faded) look instead of lighting up teal under the cursor. */
+button:not(:disabled):hover {
   border-color: var(--accent);
   color: var(--accent);
 }
