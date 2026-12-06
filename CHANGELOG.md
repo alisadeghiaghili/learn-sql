@@ -63,9 +63,20 @@ All notable changes to LearnSQL are documented here.
   localized tooltip (`pipelineOrderNote`, fa/en/de) clarifying that the bar is a
   mental model of the logical clause order, not a trace of real execution, and
   that the query optimizer may reorder the work.
+- **The pipeline's LIMIT stage now reads `LIMIT / TOP`** — TOP is the row-limit
+  clause in SQL Server, so the stage label (and its tooltip, in fa/en/de) names
+  both, letting learners spot the cross-dialect equivalent.
 
 ### Fixed
 
+- **Meta commands typed into the editor now work** — the empty-result state says
+  "Meta commands: type `help`", but until now nothing accepted them: the Run
+  button sent everything to the SQL engine, so `help` just produced a syntax
+  error. Run (and Ctrl/Cmd+Enter) now routes the editor through the meta-command
+  parser, so `help` / `?`, `levels`, `hint`, `reset`, `undo`, `goal` /
+  `show goal`, `hide goal`, `solution`, `lesson`, `sandbox`, and `level <id>`
+  all execute; anything else still runs as SQL. `help` opens the welcome dialog,
+  which lists every meta control.
 - **Toolbar support button, like learn-python** — the two bare support links
   (one of them rendering the raw key text `supportCoffeebede`, left over from
   the i18n key migration) are replaced by a single **Support** dropdown button

@@ -18,7 +18,7 @@ const STAGES: { id: PipeStage; label: string }[] = [
   { id: 'select', label: 'SELECT' },
   { id: 'distinct', label: 'DISTINCT' },
   { id: 'order', label: 'ORDER' },
-  { id: 'limit', label: 'LIMIT' },
+  { id: 'limit', label: 'LIMIT / TOP' },
   { id: 'setops', label: 'UNION/…' },
 ];
 
