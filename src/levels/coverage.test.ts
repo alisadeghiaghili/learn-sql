@@ -14,6 +14,8 @@ const TOPICS: Record<string, string[]> = {
   'WHERE / comparison': ['intro-where'],
   'Logical operators (AND/OR/NOT)': ['filters-and-or'],
   'IN / BETWEEN / LIKE / IS NULL': ['filters-in-between', 'filters-like-null'],
+  'NOT LIKE (negated patterns)': ['filters-not-like'],
+  'DISTINCT (deduplication)': ['filters-distinct'],
   'ORDER BY / LIMIT': ['intro-order-limit'],
   'Aggregate functions': ['groups-count'],
   'GROUP BY': ['groups-count'],
@@ -51,6 +53,7 @@ const TOPICS: Record<string, string[]> = {
     'fn-julianday',
     'fn-case',
     'fn-nullfns',
+    'fn-ifnull',
     'fn-cast',
   ],
 };
@@ -78,7 +81,11 @@ describe('syllabus coverage', () => {
     expect(missing, `Uncovered/unknown: ${missing.join(', ')}`).toEqual([]);
   });
 
-  it('teaches at least 50 levels across the full syllabus', () => {
-    expect(allLevels.length).toBeGreaterThanOrEqual(50);
+  it('teaches exactly 62 levels across the full syllabus', () => {
+    // B3: pin the exact count so the README number cannot silently drift.
+    // 14 sequences: intro 4, filters 5, joins 2, groups 2, functions 10,
+    // advanced-joins 4, subqueries 6, window 4, ddl 5, dml 5, set-ops 4,
+    // views 3, performance 4, transactions 4 = 62.
+    expect(allLevels.length).toBe(62);
   });
 });

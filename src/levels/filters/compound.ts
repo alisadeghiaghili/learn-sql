@@ -327,4 +327,156 @@ INSERT INTO customers (id, name, city, signup_year) VALUES
   ],
 };
 
-export const filtersLevels: Level[] = [andOr, inBetween, likeNull];
+export const notLike: Level = {
+  id: 'filters-not-like',
+  name: {
+    fa: 'نفی الگو (NOT LIKE)',
+    en: 'Negating Patterns (NOT LIKE)',
+    de: 'Muster negieren (NOT LIKE)',
+  },
+  hint: {
+    fa: 'از `NOT LIKE` برای یافتن ردیف‌هایی استفاده کنید که الگو با آن‌ها مطابقت **ندارد** — مثلاً نام‌هایی که با A شروع نمی‌شوند.',
+    en: 'Use `NOT LIKE` to find rows whose value does **not** match the pattern — for example, names that do not start with A.',
+    de: 'Nutze `NOT LIKE`, um Zeilen zu finden, deren Wert dem Muster **nicht** entspricht — zum Beispiel Namen, die nicht mit A beginnen.',
+  },
+  schema: shopSchema,
+  seed: shopSeed,
+  solution: "SELECT name FROM customers WHERE name NOT LIKE 'A%' ORDER BY name;",
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['name'],
+    rows: [['Barbara Liskov'], ['Edsger Dijkstra'], ['Grace Hopper']],
+    orderMatters: true,
+    requires: ['select'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## NOT LIKE: هرچه LIKE نبود 🔍',
+          'اگر `LIKE` ردیف‌هایی را برمی‌گرداند که با الگو ** مطابقت دارند **، `NOT LIKE` دقیقاً برعکس عمل می‌کند: ردیف‌هایی را نگه می‌دارد که با الگو مطابقت **ندارند**.',
+          '```sql',
+          "WHERE name NOT LIKE 'A%'",
+          '```',
+          'این یعنی «هر نامی که با A شروع **نمی‌شود**».Ada و Alan حذف می‌شوند؛ بقیه می‌مانند.',
+          '> ⚠️ **دامِ سه‌ارزشی:** اگر ستون `NULL` باشد، `NOT LIKE` هم مثل `LIKE` نتیجه‌اش `UNKNOWN` است و آن ردیف دور ریخته می‌شود. برای مقادیر خالی از `IS NULL` / `IS NOT NULL` استفاده کنید، نه `NOT LIKE`.',
+        ],
+        en: [
+          '## NOT LIKE: the inverse of LIKE 🔍',
+          'Where `LIKE` returns rows whose value **does** match the pattern, `NOT LIKE` does the opposite: it keeps rows whose value does **not** match.',
+          '```sql',
+          "WHERE name NOT LIKE 'A%'",
+          '```',
+          'That reads "any name that does **not** start with A". Ada and Alan drop out; the rest stay.',
+          '> ⚠️ **Three-valued trap:** if the column is `NULL`, `NOT LIKE` evaluates to `UNKNOWN` just like `LIKE`, so the row is discarded. For missing values use `IS NULL` / `IS NOT NULL`, not `NOT LIKE`.',
+        ],
+        de: [
+          '## NOT LIKE: das Gegenteil von LIKE 🔍',
+          'Während `LIKE` Zeilen zurückgibt, deren Wert dem Muster **entspricht**, tut `NOT LIKE` das Gegenteil: es behält Zeilen, deren Wert dem Muster **nicht** entspricht.',
+          '```sql',
+          "WHERE name NOT LIKE 'A%'",
+          '```',
+          'Das liest sich als „alle Namen, die **nicht** mit A beginnen“. Ada und Alan fallen raus; der Rest bleibt.',
+          '> ⚠️ **Dreiwertige-Falle:** Ist die Spalte `NULL`, ergibt `NOT LIKE` wie `LIKE` den Wert `UNKNOWN`, und die Zeile wird verworfen. Für fehlende Werte nutze `IS NULL` / `IS NOT NULL`, nicht `NOT LIKE`.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## مأموریت این مرحله 🎯',
+          'نام مشتریانی را که با حرف A شروع **نمی‌شوند** برگردانید (`name NOT LIKE \'A%\'`) و آن‌ها را به ترتیب الفبای `name` مرتب کنید.',
+        ],
+        en: [
+          '## Challenge Objective 🎯',
+          'Return the names of customers whose name does **not** start with A (`name NOT LIKE \'A%\'`), ordered alphabetically by `name`.',
+        ],
+        de: [
+          '## Ziel der Übung 🎯',
+          'Gib die Namen der Kunden aus, deren Name **nicht** mit A beginnt (`name NOT LIKE \'A%\'`), alphabetisch nach `name` sortiert.',
+        ],
+      },
+    },
+  ],
+};
+
+export const distinct: Level = {
+  id: 'filters-distinct',
+  name: {
+    fa: 'حذف تکراری‌ها (DISTINCT)',
+    en: 'Removing Duplicates (DISTINCT)',
+    de: 'Duplikate entfernen (DISTINCT)',
+  },
+  hint: {
+    fa: 'کلمه‌ی `DISTINCT` را بلافاصله بعد از `SELECT` بگذارید تا ردیف‌های تکراری حذف شوند.',
+    en: 'Put the `DISTINCT` keyword right after `SELECT` to drop duplicate rows.',
+    de: 'Setze das Schlüsselwort `DISTINCT` direkt nach `SELECT`, um doppelte Zeilen zu entfernen.',
+  },
+  schema: shopSchema,
+  seed: shopSeed,
+  solution: 'SELECT DISTINCT category FROM products ORDER BY category;',
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['category'],
+    rows: [['Books'], ['Hardware']],
+    orderMatters: true,
+    requires: ['select'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## یک بار، نه پنج بار: DISTINCT ✨',
+          'جدول `products` پنج ردیف دارد، اما فقط **دو** دسته‌بندی متفاوت دارد (`Books` و `Hardware`). اگر فقط `SELECT category` بنویسید، هر ردیف یک‌بار تکرار می‌شود.',
+          '`DISTINCT` تکراری‌ها را حذف می‌کند و فقط مقادیر یکتا را نگه می‌دارد:',
+          '```sql',
+          'SELECT DISTINCT category FROM products;',
+          '```',
+          '> ⚠️ **نکته:** `DISTINCT` روی **مجموعه‌ی ستون‌های انتخاب‌شده** عمل می‌کند، نه فقط ستون اول. `SELECT DISTINCT category, price` دو ردیف را تنها وقتی یکسان می‌داند که **هر دو** ستون برابر باشند.',
+        ],
+        en: [
+          '## Once, not five times: DISTINCT ✨',
+          'The `products` table has five rows, but only **two** distinct categories (`Books` and `Hardware`). A plain `SELECT category` repeats each row.',
+          '`DISTINCT` removes the duplicates and keeps only unique values:',
+          '```sql',
+          'SELECT DISTINCT category FROM products;',
+          '```',
+          '> ⚠️ **Note:** `DISTINCT` applies to the **whole set of selected columns**, not just the first. `SELECT DISTINCT category, price` treats two rows as equal only when **both** columns match.',
+        ],
+        de: [
+          '## Einmal, nicht fünfmal: DISTINCT ✨',
+          'Die Tabelle `products` hat fünf Zeilen, aber nur **zwei** verschiedene Kategorien (`Books` und `Hardware`). Ein einfaches `SELECT category` wiederholt jede Zeile.',
+          '`DISTINCT` entfernt die Duplikate und behält nur eindeutige Werte:',
+          '```sql',
+          'SELECT DISTINCT category FROM products;',
+          '```',
+          '> ⚠️ **Hinweis:** `DISTINCT` bezieht sich auf die **gesamte Menge gewählter Spalten**, nicht nur die erste. `SELECT DISTINCT category, price` gelten zwei Zeilen nur dann als gleich, wenn **beide** Spalten übereinstimmen.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## مأموریت این مرحله 🎯',
+          'دسته‌بندی‌های **یکتا**ی محصولات را با `DISTINCT` برگردانید و به ترتیب الفبای `category` مرتب کنید.',
+        ],
+        en: [
+          '## Challenge Objective 🎯',
+          'Return the **unique** product categories with `DISTINCT`, ordered alphabetically by `category`.',
+        ],
+        de: [
+          '## Ziel der Übung 🎯',
+          'Gib die **eindeutigen** Produktkategorien mit `DISTINCT` aus, alphabetisch nach `category` sortiert.',
+        ],
+      },
+    },
+  ],
+};
+
+export const filtersLevels: Level[] = [andOr, inBetween, likeNull, notLike, distinct];
