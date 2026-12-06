@@ -55,6 +55,13 @@ All notable changes to LearnSQL are documented here.
 
 ### Fixed
 
+- **Toolbar support button, like learn-python** — the two bare support links
+  (one of them rendering the raw key text `supportCoffeebede`, left over from
+  the i18n key migration) are replaced by a single **Support** dropdown button
+  with ☕ Buy Me a Coffee and CoffeeBede options. It follows the same menu
+  pattern as the language switcher: click to open, outside-click / Escape to
+  close, correct `aria-expanded`, works in Persian RTL, and on mobile opens
+  upward inside the drawer so the options are never clipped.
 - **Hints re-translate on locale change** (D7) — the editor's auto-generated
   comments (placeholder / hint block / level header) are now rebuilt from the
   level when the language changes, via a new pure `editorLocale.ts`
