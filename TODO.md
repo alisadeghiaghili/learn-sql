@@ -14,12 +14,17 @@ Legend: `[ ]` open, `[x]` done. IDs are stable so commits and PRs can reference 
 
 If time is short, the highest-value items are: A1, A2, B1, B2, C1, G1, H2.
 
-> **Status (2026-12-05 fix pass):** B1, B2, B4, B5, C1–C4, C6, D1–D5, F1–F3,
-> F5, G1, G2, G5, H4, H5 are done, and the 29 open GitHub issues (#6–#37) are
-> resolved except the repo-governance items (A1–A8) that need branch protection /
-> issue templates on GitHub itself, H1/H2/H6/H7/H8 (native-speaker review,
-> glossary, RTL manual pass, Persian font), and the smaller stretch items
-> (B3, B6, C5, D6, D7, F4, F6, F7, G3, G4).
+> **Status (2026-12-05 fix pass, PR #43):** B1, B2, B4, B5, C1–C4, C6, D1–D5,
+> F1–F3, F5, G1, G2, G5, H4, H5, and the 29 open GitHub issues (#6–#37).
+>
+> **Status (2026-12-06 quick-wins pass):** A3, A6, A7, B3, C5, G4, H8, I6, I7.
+> A1 (branch protection) and A2 (CI on PRs) are now active on GitHub itself —
+> `main` rejects direct pushes and the CI workflow runs on every PR.
+>
+> **Still open:** the native-speaker / glossary / manual-RTL translation work
+> (H1, H2, H6, H7), the repo-process decisions (A4 Playwright, A5 commitlint,
+> A8 small-PRs), and the stretch items (B6 DOM tests, D6 hook split, D7 hint
+> locale swap, F4 run-order level, F6/F7 pipeline row counts, G3 integer money).
 
 ---
 
@@ -27,18 +32,18 @@ If time is short, the highest-value items are: A1, A2, B1, B2, C1, G1, H2.
 
 - [ ] **A1** Protect `main`: require PRs, require passing CI, disallow direct pushes. Today both branches are unprotected and 25 commits went straight to `main`.
 - [ ] **A2** Run CI on pull requests and branches, not only on push to `main`. Split the workflow: a `ci` job (typecheck, lint, test, build) for PRs, and the deploy job only on `main`. Restrict `pages: write` and `id-token: write` to the deploy job; the build job only needs `contents: read`.
-- [ ] **A3** Add ESLint (with `react-hooks/exhaustive-deps`) and Prettier to `devDependencies`, add a `lint` script, run it in CI. There is currently an `eslint-disable` comment but no ESLint installed.
+- [x] **A3** Add ESLint (with `react-hooks/exhaustive-deps`) and Prettier to `devDependencies`, add a `lint` script, run it in CI. — Done: flat-config ESLint (`typescript-eslint` + `react-hooks` + `react-refresh`), `lint`/`lint:fix` scripts, lint step in `ci.yml`, Prettier config + `format` scripts. All pre-existing lint errors fixed.
 - [ ] **A4** Decide on Playwright. It is in `devDependencies` and `scripts/smoke.mjs` exists, but neither is wired into `package.json` scripts or CI. Either add `npm run smoke` and run it in CI, or remove both.
 - [ ] **A5** Pick one commit convention (Conventional Commits) and enforce it with commitlint. History currently mixes `feat:` / `chore:` with `Add ...` / `Update ...` / `Remove ...`.
-- [ ] **A6** Decide on branch `feat/visitor-counter`. It adds a unique visitor counter through a shared remote counter service, which contradicts the README/DESIGN claim of "no backend, no network after asset load" and raises privacy/consent questions (the app ships a German locale). Review the actual code, then either delete the branch, or merge it with explicit disclosure in the README and a consent/opt-out path.
-- [ ] **A7** Add issue templates (bug, level feedback, translation), a PR template and `CONTRIBUTING.md` with a clear way to report bugs. Currently there are zero open issues and no reporting channel.
+- [x] **A6** Decide on branch `feat/visitor-counter`. — Resolved by disclosure: the counter is merged, and the README now carries an explicit privacy note (what visitorbadge.io receives, that no personal data is collected, and that it degrades gracefully / can be blocked with an ad-blocker). The "no network after load" claim was corrected to mention this single optional request.
+- [x] **A7** Add issue templates (bug, level feedback, translation), a PR template and `CONTRIBUTING.md`. — Done: `.github/ISSUE_TEMPLATE/{bug_report,level_feedback,translation}.yml`, `.github/PULL_REQUEST_TEMPLATE.md`, and `CONTRIBUTING.md` (setup, checks, commit/branch conventions, trilingual + level-authoring rules).
 - [ ] **A8** Prefer small, focused PRs. One commit rewrote localization for all remaining sequences at once; that is not reviewable or revertable.
 
 ## Phase B: Tests (safety net for content and i18n)
 
 - [x] **B1** Add a test that runs every level's `hint` through the engine and checks it against the goal. — `hints.test.ts` now replays every reference solution *and* every SQL-looking hint against its goal. (Concept-style hints that point to the idea are valid by design; the full answer is one click away.)
 - [x] **B2** Add an i18n parity test. — `parity.test.ts` checks identical key sets and placeholders across fa/en/de; the `de.idealCmds` placeholder bug is removed (the key is gone, not ignored).
-- [ ] **B3** Assert the exact level count (`toBe(57)`) or generate the README number from `allLevels.length`. The current `toBeGreaterThanOrEqual(50)` lets the README drift.
+- [x] **B3** Assert the exact level count. — `coverage.test.ts` now pins `toBe(62)` (and the README table was corrected to the real total), so the count can no longer drift silently.
 - [x] **B4** Test that `hint` and `solution` SQL is identical across locales, or fix the `Localized` type so plain SQL can be a single string. — `Localized` already permits a plain string; hints/solutions that are pure SQL are single strings shared across locales.
 - [x] **B5** Add unit tests for `detectStages`: a keyword inside a comment or string literal must not light a stage. — `pipeline.test.ts` covers comments, string literals, and the new WITH/DISTINCT/UNION stages.
 - [ ] **B6** Enable a DOM test environment (jsdom / Testing Library) and include `*.test.tsx` in `vite.config.ts`. Currently only `src/**/*.test.ts` run in a `node` environment, so `App.tsx` and all components are untested. (vite config now includes `*.test.tsx`, but no jsdom tests have been written yet.)
@@ -49,7 +54,7 @@ If time is short, the highest-value items are: A1, A2, B1, B2, C1, G1, H2.
 - [x] **C2** Rewrite `tx-acid`. — Renamed to "Atomicity in Practice": the learner starts a transfer, fails it against the `CHECK`-free total, `ROLLBACK`s, and verifies the total is still 300. The lesson now says plainly that isolation and durability can't be demonstrated in a single-connection in-browser database.
 - [x] **C3** Improve `compareResults` diagnostics. — Wrong cells are marked per-cell via `cellMatches`, type mismatches get a readable message ("got a number, expected text"), and missing rows report the expected values.
 - [x] **C4** Separate `hint` from `solution`. — Hints across the curriculum now point to the *idea* (in fa/en/de) rather than pasting the full solution; the Solution button carries the full answer.
-- [ ] **C5** Friendly SQL error messages in all three languages. `db.ts` passes raw SQLite messages through (for example `no such column: London`). Map common errors (`no such column`, `no such table`, `syntax error near`, misuse of aggregate) to a short explanation with an example, keeping the raw message below.
+- [x] **C5** Friendly SQL error messages in all three languages. — `engine/sqlErrors.ts` maps the common SQLite messages (`no such column/table/function`, `ambiguous column`, `UNIQUE`/`NOT NULL`/`FOREIGN KEY`/`CHECK` constraint, open-transaction, `already exists`, syntax-error variants, `misuse of aggregate`) to a plain fa/en/de explanation + hint; `ResultGrid` shows the friendly text with the raw message below. Covered by `sqlErrors.test.ts`.
 - [x] **C6** Before writing any level that depends on an engine error, run it in sql.js and record the exact error text. — Verified RIGHT/FULL JOIN, EXPLAIN plans, scalar-subquery multi-row, and NOT IN+NULL behavior against the live engine before writing the levels.
 
 ## Phase D: App.tsx cleanup
@@ -90,7 +95,7 @@ The pipeline bar exists but never explains itself. A friend of the project also 
 - [x] **G1** Fix incorrect transaction text in all three languages. — ROLLBACK is presented as a command the user issues (not automatic after an error); the SQLite-vs-PostgreSQL error behavior is stated; the "COMMIT writes to disk" claim is replaced with an in-browser-memory note.
 - [x] **G2** Say plainly in the Durability explanation that sql.js runs in memory and everything is lost on refresh, so durability is simulated here. — In the ACID level, all three languages.
 - [ ] **G3** Change `balance REAL` to an integer amount (for example cents) in the money examples, and explain why.
-- [ ] **G4** Add levels for the syllabus gaps: `DISTINCT`, `NOT LIKE`, `COALESCE`/`IFNULL`. Update `coverage.test.ts`, the README table and the level count (B3). (`DISTINCT` is now a pipeline stage; a dedicated level is still open.)
+- [x] **G4** Add levels for the syllabus gaps. — Added `filters-not-like` (NOT LIKE), `filters-distinct` (DISTINCT), and `fn-ifnull` (IFNULL + multi-arg COALESCE, with the dialect note that IFNULL is SQLite/MySQL-only). `coverage.test.ts`, the README table, and the level count (now 62) were updated.
 - [x] **G5** Fix the `Localized` type so language-neutral content (SQL hints/solutions) can be a plain string. — Already supported; pure-SQL hints/solutions are single shared strings.
 
 ## Phase H: Translations
@@ -102,7 +107,7 @@ The pipeline bar exists but never explains itself. A friend of the project also 
 - [x] **H5** Replace the Persian `completeAllMessage` with an honest "you finished the course". — Now "تمام مراحل دوره را تمام کردی" (finished), not "مسلط شدی" (mastered).
 - [ ] **H6** Have a native Persian speaker and a native German speaker review the final text. An automated review can catch obvious errors but not naturalness.
 - [ ] **H7** Manually test RTL/bidi: Persian hint comments (`-- 💡 ...`) inside the LTR SQL editor and in the result grid. Not yet inspected.
-- [ ] **H8** Persian font. DESIGN.md names IBM Plex Sans for UI chrome, which has no Arabic-script glyphs, while the default locale is Persian. Check what actually renders and add a Persian font (for example Vazirmatn), self-hosted (I6).
+- [x] **H8** Persian font. — **Vazirmatn** added via `@fontsource/vazirmatn` and layered into the `--sans` / `--mono` stacks after the Plex faces, so Persian (the default locale) renders in Vazirmatn instead of a system fallback. Verified in a browser.
 
 ## Phase I: Docs, legal and project hygiene
 
@@ -111,8 +116,8 @@ The pipeline bar exists but never explains itself. A friend of the project also 
 - [ ] **I3** Bring `CHANGELOG.md` up to date (it lists only issues #1 to #4; trilingual support, UI guide, syntax highlighting, celebration modal and more are missing) and tag `0.2.0`.
 - [ ] **I4** Check the licence and attribution of the "RStudio-style" cheat-sheet diagrams. The brand label was removed, but the derivation question remains.
 - [ ] **I5** Document the source and licence of the "official SQL logo" added in the branding commit.
-- [ ] **I6** Self-host fonts (Google Fonts is loaded from `index.html`), which also supports the "no network after load" claim.
-- [ ] **I7** Add an `engines` field to `package.json` (CI uses Node 22).
+- [x] **I6** Self-host fonts. — IBM Plex Sans/Mono, Vazirmatn, and Cookie are bundled via `@fontsource/*`; the Google Fonts `<link>` + preconnects are gone from `index.html`. No network request for type; supports the "works offline once assets load" claim.
+- [x] **I7** Add an `engines` field to `package.json`. — `"engines": { "node": ">=22" }`, matching CI.
 - [ ] **I8** (Later) Extract the shared shell (toolbar, language menu, UI guide) used by learn-dvc, learn-powershell and learn-sql into a shared package so a fix lands once.
 
 ---

@@ -1,0 +1,95 @@
+# Contributing to LearnSQL
+
+Thanks for your interest in improving LearnSQL! This guide covers how to report
+problems, set up the project, and the conventions a change must follow to land.
+
+## Reporting problems
+
+Use one of the issue templates — they ask for exactly what we need:
+
+- **Bug report** — something is broken (engine, UI, or a level that will not solve).
+- **Level feedback** — a specific level, hint, goal, or lesson text is wrong.
+- **Translation / wording** — a Persian, English, or German string reads badly.
+
+Before opening an issue, please **search the existing issues** to avoid duplicates.
+
+## Development setup
+
+```bash
+npm install
+npm run dev        # start the dev server
+```
+
+Open the printed local URL. Everything runs in the browser (SQLite via sql.js);
+there is no backend.
+
+### Checks
+
+Run these before opening a pull request — CI runs the same commands:
+
+```bash
+npm run typecheck   # tsc
+npm test            # vitest (engine, levels, i18n, components)
+npm run build       # production build
+npm run lint        # eslint (runs in CI)
+```
+
+`npm run format` applies Prettier locally; formatting is advisory and not gated
+in CI, so existing files are not reformatted wholesale.
+
+## Project layout
+
+```
+src/
+  engine/     sql.js wrapper, statement-aware runner, result compare, error mapping
+  levels/     level definitions (one file per sequence), shared schemas
+  commands/   console meta-command parser
+  components/ schema rail, editor, pipeline, result grid, goal panel, modals
+  i18n/       fa / en / de UI strings + a parity test
+  App.tsx     modes (sandbox / level), win check, undo, golf
+```
+
+## Conventions
+
+### Commits and branches
+
+- Use **Conventional Commits**: `feat:`, `fix:`, `docs:`, `test:`, `ci:`, `refactor:`.
+- Branch names start with `br_` (e.g. `br_fix-undo`).
+- `main` is protected — changes land through a **pull request**.
+
+### Trilingual content (fa / en / de)
+
+LearnSQL ships Persian, English, and German. **Every user-facing string must
+exist in all three.** The `i18n/parity.test.ts` test fails if a key or a
+`{placeholder}` is missing in any locale.
+
+- Persian is the **default** locale and the app is RTL in Persian.
+- Write Persian for meaning and naturalness, not word-for-word from English.
+- Keep the German register consistent (the UI uses the informal *du*).
+
+### Levels
+
+A level is a TypeScript object in `src/levels/`. Rules that the test suite
+enforces:
+
+- **`solution` must reach `goal`.** `db.test.ts` and `hints.test.ts` replay every
+  reference solution (and every SQL-shaped hint) through the engine and assert it
+  satisfies the goal. If you change a level, the tests must stay green.
+- **Use `requires`.** For DML/DDL/view/index/transaction levels, add a
+  `requires: ['insert']`-style list so a hardcoded constant `SELECT` cannot clear
+  the level. Read-only `SELECT` levels may omit it.
+- **Hints point to the idea, not the code.** The full answer lives behind the
+  Solution button; a hint that pastes the solution defeats the exercise.
+- **State required column names** in the challenge text if the goal depends on them.
+- **Verify engine behaviour** in sql.js before writing a level that relies on an
+  error message or a dialect quirk — record the exact text.
+
+### Testing
+
+- New engine behaviour → add a unit test next to it.
+- New level → the existing replay tests cover it automatically.
+- i18n changes → `parity.test.ts` guards key/placeholder parity.
+
+## Questions?
+
+Open an issue, or reach the maintainer via the links in the README.

@@ -4,6 +4,44 @@ All notable changes to LearnSQL are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **Three new levels** (G4) — `NOT LIKE` (`filters-not-like`), `DISTINCT`
+  (`filters-distinct`), and `IFNULL` / multi-arg `COALESCE` (`fn-ifnull`), each
+  trilingual with a concept-style hint and a `requires` statement gate. The
+  curriculum is now **62 levels** (Filtering Rows 3→5, Functions & CASE 9→10).
+- **Friendly SQL error messages** (C5) — common SQLite messages (`no such
+  column`, `no such table`, `UNIQUE constraint failed`, `near "…": syntax
+  error`, `misuse of aggregate`, …) map to a short plain explanation plus a hint
+  in fa/en/de, with the raw engine message kept below. New
+  `engine/sqlErrors.ts` + `sqlErrors.test.ts`; rendered by `ResultGrid`.
+- **Issue & PR templates + `CONTRIBUTING.md`** (A7) — bug-report / level-feedback
+  / translation issue forms, a PR checklist, and a contribution guide (commit
+  and branch conventions, trilingual rules, level-authoring rules).
+- **ESLint + Prettier** (A3) — flat-config ESLint (`typescript-eslint`,
+  `react-hooks`, `react-refresh`) with a `lint` script wired into CI, plus
+  Prettier config and `format` / `format:check` scripts. All pre-existing lint
+  errors were fixed (empty `catch` blocks now explain themselves, `prefer-const`,
+  a missing `refreshSchema` dependency, and the pipeline's pure detection logic
+  moved to `pipelineStages.ts` so the component file exports only the component).
+- **`engines: node >= 22`** (I7) in `package.json`, matching CI, and an exact
+  **level-count test** (B3) — `coverage.test.ts` now pins `toBe(62)` so the
+  README number cannot silently drift again.
+
+### Changed
+
+- **Self-hosted fonts** (H8, I6) — IBM Plex Sans / Mono, **Vazirmatn** (Persian),
+  and Cookie are bundled via `@fontsource/*`; the Google Fonts `<link>` and
+  preconnects are removed. The app now makes **no network request for type**, and
+  Persian text (the default locale) renders in Vazirmatn instead of a system
+  fallback. Verified in a browser: zero `fonts.googleapis.com` requests, Vazirmatn
+  faces load, Persian elements resolve to the Vazirmatn-augmented stack.
+- **README privacy note** (A6) — the "no backend / no network" claim now
+  discloses the optional visitorbadge.io unique-visitor counter, what it sends,
+  and that it degrades gracefully when blocked.
+- **Curriculum table** — level counts corrected to the real total (62); the
+  Filtering Rows and Functions & CASE rows list the new topics.
+
 ### Fixed
 
 - **Undo now undoes one run** (#32) — each Run snapshots the database (`db.export`);

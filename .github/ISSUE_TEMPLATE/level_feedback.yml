@@ -1,0 +1,37 @@
+name: Level feedback
+description: Report a problem with a specific level, challenge, hint, or goal
+title: "[Level]: "
+labels: ["level"]
+body:
+  - type: input
+    id: level
+    attributes:
+      label: Level
+      description: The level name or id (e.g. "INNER JOIN" or `joins-inner`).
+      placeholder: joins-inner
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of issue is it?
+      options:
+        - The reference solution does not reach the goal
+        - The hint is wrong or unsolvable
+        - The goal requires column names the challenge never states
+        - The lesson text is inaccurate
+        - A translation problem in this level
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: Details
+      description: What is wrong, and what would be better? Include the SQL you tried if relevant.
+      placeholder: |
+        The challenge says "list every customer with their order ids" but the
+        goal also requires the columns to be named customer_id and order_id,
+        which is never mentioned.
+    validations:
+      required: true

@@ -1,0 +1,55 @@
+name: Bug report
+description: Report something broken in LearnSQL (engine, UI, or a level that will not solve)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. The more precise the
+        reproduction, the faster it gets fixed.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and what you expected instead.
+      placeholder: |
+        When I run ... it shows ... but I expected ...
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: The level (name or id), the exact SQL you ran, and the result.
+      placeholder: |
+        1. Open the level "INNER JOIN" (joins-inner)
+        2. Run `SELECT ...`
+        3. See the error / wrong result
+    validations:
+      required: true
+  - type: dropdown
+    id: locale
+    attributes:
+      label: Interface language
+      description: Which language were you using when it happened?
+      options:
+        - Persian (fa)
+        - English (en)
+        - German (de)
+        - Not language-related
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      description: Where did you see it?
+      placeholder: e.g. Chrome 130, Firefox 132, Safari 18
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues and this is not a duplicate
+          required: true

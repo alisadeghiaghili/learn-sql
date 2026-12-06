@@ -17,7 +17,17 @@ pipeline light up, diff your result against a goal, and clear levels.
 ---
 
 Everything runs in the browser (SQLite via [sql.js](https://sql.js.org)). No
-backend, no setup beyond `npm install`.
+backend, no setup beyond `npm install`. The only network call the app makes is
+the optional unique-visitor counter described below; the tutorial itself works
+fully offline once the assets have loaded.
+
+> **Privacy note — unique-visitor counter.** The toolbar shows a course visitor
+> count backed by the third-party [visitorbadge.io](https://visitorbadge.io)
+> service (`path=learn-sql`). On load the app reads that shared number with a
+> read-only `GET`, and bumps it once per browser per day with a `HIT`. No
+> personal data is collected or stored by LearnSQL, and the counter degrades
+> gracefully (it simply stays hidden) if the request is blocked — e.g. by an
+> ad-blocker or when offline.
 
 ## Why this exists
 
@@ -47,15 +57,15 @@ Win conditions are `result` (columns + rows, order optional), `table`, or
 
 ## The curriculum
 
-Fourteen guided sequences, **57 levels**, spanning the full SQL syllabus:
+Fourteen guided sequences, **62 levels**, spanning the full SQL syllabus:
 
 | # | Sequence | Covers | Levels |
 |:-:|---|---|:-:|
 | 1 | Introduction | `SELECT`, projection, `WHERE`, `ORDER BY`, `LIMIT` | 4 |
-| 2 | Filtering Rows | `AND`/`OR`, `IN`, `BETWEEN`, `LIKE`, `IS NULL` | 3 |
+| 2 | Filtering Rows | `AND`/`OR`, `IN`, `BETWEEN`, `LIKE`, `NOT LIKE`, `IS NULL`, `DISTINCT` | 5 |
 | 3 | Joining Tables | `INNER JOIN`, `LEFT JOIN` | 2 |
 | 4 | Aggregation | `COUNT`, `SUM`, `GROUP BY`, `HAVING` | 2 |
-| 5 | Functions & CASE | string / math / date functions, `CASE`, NULL handling, `CAST` | 7 |
+| 5 | Functions & CASE | string / math / date functions, `CASE`, `COALESCE`/`IFNULL`, `CAST` | 10 |
 | 6 | Advanced Joins | `CROSS`, `SELF`, `RIGHT`, `FULL OUTER` | 4 |
 | 7 | Subqueries & CTEs | scalar / `IN` / `EXISTS`, derived tables, `WITH`, recursive CTEs | 6 |
 | 8 | Window Functions | `RANK`, running totals, `PARTITION BY`, `LAG`/`LEAD` | 4 |
