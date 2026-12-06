@@ -745,7 +745,7 @@ export function App() {
             </button>
             <button
               type="button"
-              className="ghost"
+              className={`ghost${mode.kind === 'sandbox' ? ' is-active' : ''}`}
               onClick={() => {
                 setIsNavOpen(false);
                 void enterSandbox();

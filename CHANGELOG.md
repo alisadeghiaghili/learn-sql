@@ -37,6 +37,10 @@ All notable changes to LearnSQL are documented here.
 
 ### Changed
 
+- **The Sandbox button lights up while you are in sandbox mode** — the mode
+  button gets the same teal "active" treatment as the mobile tabs and the
+  selected language option, so it is obvious at a glance that you are in free
+  play. It returns to the normal ghost look inside a level.
 - **Schema rail: NOT NULL is now a pill beside the column type** — the `NN`
   prefix in front of the column name is gone; not-null columns show a rounded
   `NOT NULL` badge right next to the type (`INTEGER`, `TEXT`, …). PK and
