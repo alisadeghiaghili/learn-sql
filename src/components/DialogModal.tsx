@@ -3,7 +3,7 @@
  * and fluent trilingual support (fa, en, de).
  */
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { DialogStep } from '../levels/types';
 import { resolveMarkdowns } from '../levels/types';
 import { type Locale, t } from '../i18n';
@@ -116,7 +116,17 @@ function renderInline(text: string) {
   return segments.map((seg, i) => {
     // Bold segments may contain inline code (and vice versa), so recurse one level.
     if (seg.kind === 'strong') {
-      return <strong key={i}>{splitInline(seg.value).map((inner, j) => (inner.kind === 'code' ? <code key={j}>{inner.value}</code> : <span key={j}>{inner.value}</span>))}</strong>;
+      return (
+        <strong key={i}>
+          {splitInline(seg.value).map((inner, j) =>
+            inner.kind === 'code' ? (
+              <code key={j}>{inner.value}</code>
+            ) : (
+              <Fragment key={j}>{inner.value}</Fragment>
+            ),
+          )}
+        </strong>
+      );
     }
     if (seg.kind === 'code') {
       return <code key={i}>{seg.value}</code>;
