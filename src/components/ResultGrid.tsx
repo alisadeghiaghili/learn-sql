@@ -3,6 +3,7 @@
  */
 
 import type { QueryResult } from '../engine/types';
+import { explainSqlError } from '../engine/sqlErrors';
 import { type Locale, t } from '../i18n';
 
 interface ResultGridProps {
@@ -24,11 +25,14 @@ function formatCell(value: unknown): string {
  */
 export function ResultGrid({ result, cellMatches, error, errorDetail, locale = 'fa' }: ResultGridProps) {
   if (error) {
+    const friendly = explainSqlError(error, locale);
     return (
       <div className="result-wrap">
         <div className="result-status">
-          <span className="err">{error}</span>
+          <span className="err">{friendly ? friendly.title : error}</span>
         </div>
+        {friendly?.hint && <div className="err-hint">{friendly.hint}</div>}
+        {friendly && <div className="err-raw" dir="ltr">{error}</div>}
         {errorDetail && <div className="err-detail">{errorDetail}</div>}
         <div className="empty-state">{t('fixStatement', locale)}</div>
       </div>
