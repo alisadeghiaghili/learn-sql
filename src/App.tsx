@@ -21,7 +21,8 @@ import { LOCALES, type Locale, t } from './i18n';
 import type { MetaCommand } from './commands/meta';
 import { SchemaPanel } from './components/SchemaPanel';
 import { ResultGrid } from './components/ResultGrid';
-import { PipelineBar, detectStages, type PipeStage } from './components/PipelineBar';
+import { PipelineBar } from './components/PipelineBar';
+import { detectStages, type PipeStage } from './components/pipelineStages';
 import { GoalPanel } from './components/GoalPanel';
 import { LevelsModal } from './components/LevelsModal';
 import { DialogModal } from './components/DialogModal';
@@ -104,7 +105,9 @@ export function App() {
     try {
       const saved = localStorage.getItem('learnsql.lang') as Locale;
       if (saved === 'fa' || saved === 'en' || saved === 'de') return saved;
-    } catch {}
+    } catch {
+      // localStorage unavailable (private mode / blocked) — fall back to the default locale.
+    }
     return 'fa';
   });
   const [editor, setEditor] = useState(() => `${t('editorPlaceholder', locale)}SELECT * FROM customers;\n`);
@@ -125,7 +128,9 @@ export function App() {
     setLocale(newLoc);
     try {
       localStorage.setItem('learnsql.lang', newLoc);
-    } catch {}
+    } catch {
+      // localStorage unavailable — the language just won't persist across reloads.
+    }
 
     setEditor((prev) => {
       let updated = prev;
@@ -548,7 +553,7 @@ export function App() {
           return;
       }
     },
-    [applySeed, enterLevel, enterSandbox, runSql, locale],
+    [applySeed, enterLevel, enterSandbox, runSql, refreshSchema, locale],
   );
 
   const runEditor = useCallback(() => {

@@ -1,0 +1,8 @@
+dist
+node_modules
+output
+package-lock.json
+*.wasm
+playwright-report
+test-results
+src/types/wasm.d.ts

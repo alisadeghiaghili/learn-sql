@@ -159,5 +159,7 @@ export function playFanfare(): void {
       osc.stop(t0 + 0.25);
     });
     window.setTimeout(() => void ctx.close().catch(() => undefined), 1200);
-  } catch {}
+  } catch {
+    // AudioContext unavailable or blocked — the fanfare is optional, so stay silent.
+  }
 }

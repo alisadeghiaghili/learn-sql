@@ -121,7 +121,7 @@ export function getSuggestions(
   let targetQualifier: string | null = null;
   if (tokenStart > 0 && sql[tokenStart - 1] === '.') {
     isDot = true;
-    let qEnd = tokenStart - 1;
+    const qEnd = tokenStart - 1;
     let qStart = qEnd;
     while (qStart > 0 && IDENT.test(sql[qStart - 1])) qStart -= 1;
     targetQualifier = sql.slice(qStart, qEnd).toLowerCase();
