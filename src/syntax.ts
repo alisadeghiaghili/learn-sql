@@ -46,7 +46,7 @@ export function tokenizeSql(
 
     // 1. Whitespace
     if (/\s/.test(ch)) {
-      let start = i;
+      const start = i;
       while (i < len && /\s/.test(sql[i])) i += 1;
       tokens.push({ type: 'whitespace', text: sql.slice(start, i) });
       continue;
@@ -54,7 +54,7 @@ export function tokenizeSql(
 
     // 2. Line comment (-- ...)
     if (ch === '-' && sql[i + 1] === '-') {
-      let start = i;
+      const start = i;
       while (i < len && sql[i] !== '\n') i += 1;
       tokens.push({ type: 'comment', text: sql.slice(start, i) });
       continue;
@@ -62,7 +62,7 @@ export function tokenizeSql(
 
     // 3. Block comment (/* ... */)
     if (ch === '/' && sql[i + 1] === '*') {
-      let start = i;
+      const start = i;
       i += 2;
       while (i < len && !(sql[i] === '*' && sql[i + 1] === '/')) i += 1;
       if (i < len) i += 2;
@@ -72,7 +72,7 @@ export function tokenizeSql(
 
     // 4. String literal ('...')
     if (ch === "'") {
-      let start = i;
+      const start = i;
       i += 1;
       while (i < len) {
         if (sql[i] === "'") {
@@ -93,7 +93,7 @@ export function tokenizeSql(
     // 5. Quoted identifier ("..." or `...` or [...])
     if (ch === '"' || ch === '`' || ch === '[') {
       const closeChar = ch === '[' ? ']' : ch;
-      let start = i;
+      const start = i;
       i += 1;
       while (i < len && sql[i] !== closeChar) i += 1;
       if (i < len) i += 1;
@@ -111,7 +111,7 @@ export function tokenizeSql(
 
     // 6. Numbers
     if (/[0-9]/.test(ch)) {
-      let start = i;
+      const start = i;
       while (i < len && /[0-9.]/.test(sql[i])) i += 1;
       tokens.push({ type: 'number', text: sql.slice(start, i) });
       continue;
@@ -119,7 +119,7 @@ export function tokenizeSql(
 
     // 7. Identifiers / Keywords
     if (/[A-Za-z_]/.test(ch)) {
-      let start = i;
+      const start = i;
       while (i < len && /[A-Za-z0-9_]/.test(sql[i])) i += 1;
       const word = sql.slice(start, i);
       const upper = word.toUpperCase();
@@ -141,7 +141,7 @@ export function tokenizeSql(
 
     // 8. Operators and Punctuation
     if (/[=<>!+*/%&|^~]/.test(ch)) {
-      let start = i;
+      const start = i;
       while (i < len && /[=<>!+*/%&|^~]/.test(sql[i])) i += 1;
       tokens.push({ type: 'operator', text: sql.slice(start, i) });
       continue;

@@ -41,6 +41,11 @@ loop. Not Duolingo pastel, not SaaS card kits, not cream/serif editorial.
 
 - UI chrome: **IBM Plex Sans** (11 / 13 / 15 / 20 / 28)
 - SQL, console, tabular data: **IBM Plex Mono**
+- Persian (the default locale): **Vazirmatn**, layered after the Plex faces in
+  the `--sans` / `--mono` stacks — Plex has no Arabic-script glyphs, so Persian
+  text falls through to Vazirmatn per glyph.
+- All fonts are **self-hosted** via `@fontsource/*` (no Google Fonts, no runtime
+  network for type), which keeps the "works offline once assets load" promise honest.
 - Dense workbench scale; letter-spacing default; no all-caps eyebrows
 
 ## Layout system

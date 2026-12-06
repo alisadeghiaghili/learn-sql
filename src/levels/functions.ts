@@ -4,7 +4,7 @@
  * Fluently localized in Persian (fa), English (en), and German (de).
  */
 import { shopSchema, shopSeed } from './shopSchema';
-import { peopleSchema, peopleSeed } from './customSchemas';
+import { peopleSchema, peopleSeed, supportSchema, supportSeed } from './customSchemas';
 import type { Level } from './types';
 
 export const stringFns: Level = {
@@ -615,6 +615,94 @@ export const nullFns: Level = {
   ],
 };
 
+export const ifNullFns: Level = {
+  id: 'fn-ifnull',
+  name: {
+    fa: 'مقدار جایگزین با IFNULL و COALESCE چندارگومانی',
+    en: 'Fallbacks with IFNULL & multi-arg COALESCE',
+    de: 'Ersatzwerte mit IFNULL & mehrargumentigem COALESCE',
+  },
+  hint: {
+    fa: 'از `IFNULL(phone, …)` برای مقدار پیش‌فرض دو-ارگومانی و از `COALESCE(a, b, c, …)` برای چندین منبع به‌ترتیب استفاده کنید؛ می‌توانید آن‌ها را تودرتو بنویسید.',
+    en: 'Use `IFNULL(phone, …)` for the two-argument fallback and `COALESCE(a, b, c, …)` to try several sources in order; you can nest them.',
+    de: 'Nutze `IFNULL(phone, …)` für den Zweiar-gument-Ersatz und `COALESCE(a, b, c, …)`, um mehrere Quellen der Reihe auszuprobieren; du kannst sie verschachteln.',
+  },
+  schema: supportSchema,
+  seed: supportSeed,
+  solution:
+    "SELECT name, IFNULL(phone, COALESCE(email, 'no way to reach')) AS contact FROM support ORDER BY id;",
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['name', 'contact'],
+    rows: [
+      ['Ann', '555-0100'],
+      ['Ben', 'no way to reach'],
+      ['Cid', 'cid@example.io'],
+      ['Dot', '555-0103'],
+    ],
+    orderMatters: true,
+    requires: ['select'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## IFNULL در برابر COALESCE: دو راه برای «اگر خالی بود، این را بگذار» 🧯',
+          'در مرحله‌ی قبل `COALESCE` را با دو آرگوماندید. اما دو تفاوت مهم دارد:',
+          '- **`IFNULL(a, b)`** میان‌برِ **دو-ارگومانی** است و در SQLite و MySQL وجود دارد؛ در PostgreSQL و SQL Server این تابع را **ندارند**.',
+          '- **`COALESCE(a, b, c, …)`** استاندارد SQL است و **بیش از دو** مقدار می‌پذیرد؛ اولین مقدارِ غیر NULL را برمی‌گرداند.',
+          'برای زنجیره‌های طولانی جایگزینی، `COALESCE` را ترجیح دهید (قابل‌حمل‌تر بین موتور‌ها) و می‌توانید آن‌ها را درون هم گذاشت:',
+          '```sql',
+          "IFNULL(phone, COALESCE(email, 'no way to reach'))",
+          '```',
+          'این یعنی: «اگر `phone` پر بود، سراغ `email` برو؛ اگر آن هم پر بود، رشته‌ی ثابت را بگذار.»',
+        ],
+        en: [
+          '## IFNULL vs COALESCE: two ways to say "if it is missing, use this" 🧯',
+          'The last level used `COALESCE` with two arguments. But two things matter:',
+          '- **`IFNULL(a, b)`** is the **two-argument** shorthand and exists in SQLite and MySQL; PostgreSQL and SQL Server do **not** have it.',
+          '- **`COALESCE(a, b, c, …)`** is the SQL standard and accepts **more than two** values, returning the first non-NULL one.',
+          'Prefer `COALESCE` for longer fallback chains (it is portable across engines), and you can nest them:',
+          '```sql',
+          "IFNULL(phone, COALESCE(email, 'no way to reach'))",
+          '```',
+          'That reads: "if `phone` is missing, try `email`; if that is missing too, use the literal string."',
+        ],
+        de: [
+          '## IFNULL vs COALESCE: zwei Wege, „wenn etwas fehlt, nimm das“ zu sagen 🧯',
+          'Im letzten Level hast du `COALESCE` mit zwei Argumenten benutzt. Aber zwei Punkte sind wichtig:',
+          '- **`IFNULL(a, b)`** ist der **Zweiargumen**-Kurzform und existiert in SQLite und MySQL; PostgreSQL und SQL Server haben es **nicht**.',
+          '- **`COALESCE(a, b, c, …)`** ist der SQL-Standard und nimmt **mehr als zwei** Werte an und gibt den ersten Nicht-NULL zurück.',
+          'Bevorzuge `COALESCE` für längere Ersatzketten (es ist enginesübergreifend portabel), und du kannst sie verschachteln:',
+          '```sql',
+          "IFNULL(phone, COALESCE(email, 'no way to reach'))",
+          '```',
+          'Das heißt: „Wenn `phone` fehlt, versuche `email`; wenn auch das fehlt, nimm die feste Zeichenfolge.“',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## مأموریت این مرحله 🎯',
+          'برای هر مخاطب یک ستون تماس بسازید: اگر `phone` پر نبود از آن استفاده کنید، وگرنه `email`، و اگر آن هم پر بود رشته‌ی `\'no way to reach\'`. ستون را `contact` نام بگذارید و نتایج را به ترتیب `id` مرتب کنید.',
+        ],
+        en: [
+          '## Challenge Objective 🎯',
+          'For each contact, build one contact column: use `phone` when it is not NULL, otherwise `email`, and if that is NULL too the literal `\'no way to reach\'`. Name the column `contact` and order the results by `id`.',
+        ],
+        de: [
+          '## Ziel der Übung 🎯',
+          'Bilde für jeden Kontakt eine Kontaktspalte: nutze `phone`, wenn es nicht NULL ist, sonst `email`, und wenn auch das NULL ist, die Zeichenkette `\'no way to reach\'`. Nenne die Spalte `contact` und sortiere nach `id`.',
+        ],
+      },
+    },
+  ],
+};
+
 export const castType: Level = {
   id: 'fn-cast',
   name: {
@@ -691,5 +779,6 @@ export const functionLevels: Level[] = [
   julianDayFns,
   caseWhen,
   nullFns,
+  ifNullFns,
   castType,
 ];

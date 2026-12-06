@@ -3,7 +3,7 @@
  * light pipeline stages, and only real clause keywords count.
  */
 import { describe, expect, it } from 'vitest';
-import { detectStages } from '../components/PipelineBar';
+import { detectStages } from './pipelineStages';
 
 describe('detectStages ignores comments and strings', () => {
   it('does not light JOIN from a starter comment', () => {
