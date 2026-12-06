@@ -46,6 +46,8 @@ describe('SchemaPanel', () => {
     const group = pill!.parentElement;
     expect(group).toHaveClass('col-type-group');
     expect(group!.querySelector('.type')).not.toBeNull();
+    // The pill now comes *before* the type (type and pill were swapped).
+    expect(group!.firstElementChild).toBe(pill);
   });
 
   it('renders indexes with their columns and a unique marker', () => {

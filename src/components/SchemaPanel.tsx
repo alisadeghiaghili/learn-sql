@@ -74,8 +74,8 @@ export function SchemaPanel({
                   {col.name}
                 </button>
                 <span className="col-type-group">
-                  <span className="type">{col.type || 'ANY'}</span>
                   {col.notnull && <span className="nn-pill">NOT NULL</span>}
+                  <span className="type">{col.type || 'ANY'}</span>
                 </span>
               </div>
             ))}

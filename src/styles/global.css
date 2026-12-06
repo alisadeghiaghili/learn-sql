@@ -97,6 +97,13 @@ button.ghost.is-active {
   font-weight: 600;
 }
 
+/* The Sandbox button is disabled while already in sandbox mode, but it must
+   stay fully lit as the "you are here" indicator instead of fading like the
+   other disabled buttons (Goal / Lesson / Hint / Solution). */
+button.ghost.is-active:disabled {
+  opacity: 1;
+}
+
 button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
