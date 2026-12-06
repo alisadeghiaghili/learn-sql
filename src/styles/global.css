@@ -10,8 +10,8 @@
   --goal: #f4a261;
   --danger: #e76f51;
   --border: #243041;
-  --sans: 'IBM Plex Sans', system-ui, sans-serif;
-  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --sans: 'IBM Plex Sans', 'Vazirmatn', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', 'Vazirmatn', ui-monospace, monospace;
   --radius: 5px;
 }
 
@@ -1051,6 +1051,25 @@ button:disabled {
   font-size: 11px;
   color: var(--goal);
   border-bottom: 1px solid var(--border);
+}
+
+.err-hint {
+  padding: 6px 12px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink);
+  border-bottom: 1px solid var(--border);
+}
+
+.err-raw {
+  padding: 4px 12px 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  direction: ltr;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 
 .tx-open-banner {
