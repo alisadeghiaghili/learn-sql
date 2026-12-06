@@ -654,10 +654,30 @@ button:disabled {
   color: var(--goal);
 }
 
-.col-row .nn {
+/* Type + constraint pill group, kept together on the trailing edge. */
+.col-row .col-type-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  direction: ltr;
+  flex-shrink: 0;
+}
+
+/* NOT NULL badge — a pill next to the column type (replaces the old
+   "NN" prefix in front of the column name). */
+.col-row .nn-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.6;
   color: var(--danger);
-  font-size: 10px;
-  letter-spacing: 0.04em;
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 38%, transparent);
+  white-space: nowrap;
 }
 
 .col-row .dflt {

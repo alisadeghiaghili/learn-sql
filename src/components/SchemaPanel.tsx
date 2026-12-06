@@ -66,7 +66,6 @@ export function SchemaPanel({
                   title={insertTitle}
                 >
                   {col.pk && <span className="pk">PK </span>}
-                  {col.notnull && <span className="nn">NN </span>}
                   {col.dflt != null && (
                     <span className="dflt" title={t('defaultHint', locale)}>
                       = {col.dflt}{' '}
@@ -74,7 +73,10 @@ export function SchemaPanel({
                   )}
                   {col.name}
                 </button>
-                <span className="type">{col.type || 'ANY'}</span>
+                <span className="col-type-group">
+                  <span className="type">{col.type || 'ANY'}</span>
+                  {col.notnull && <span className="nn-pill">NOT NULL</span>}
+                </span>
               </div>
             ))}
             {table.indexes && table.indexes.length > 0 && (

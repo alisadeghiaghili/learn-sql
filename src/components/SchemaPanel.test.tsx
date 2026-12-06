@@ -33,11 +33,19 @@ describe('SchemaPanel', () => {
     expect(screen.getByText('city')).toBeInTheDocument();
   });
 
-  it('shows PK / NOT NULL / DEFAULT constraint markers', () => {
+  it('shows PK / DEFAULT markers and a NOT NULL pill beside the type', () => {
     render(<SchemaPanel tables={[customers]} locale="en" />);
     expect(document.querySelector('.col-row .pk')).toHaveTextContent('PK');
-    expect(document.querySelector('.col-row .nn')).toHaveTextContent('NN');
     expect(document.querySelector('.col-row .dflt')).toHaveTextContent('=');
+    // NOT NULL is now a pill grouped with the type, not an "NN" prefix.
+    const pill = document.querySelector('.col-row .nn-pill');
+    expect(pill).not.toBeNull();
+    expect(pill).toHaveTextContent('NOT NULL');
+    expect(document.querySelector('.col-row .nn')).toBeNull();
+    // The pill sits inside a type group, right next to the column's type.
+    const group = pill!.parentElement;
+    expect(group).toHaveClass('col-type-group');
+    expect(group!.querySelector('.type')).not.toBeNull();
   });
 
   it('renders indexes with their columns and a unique marker', () => {
