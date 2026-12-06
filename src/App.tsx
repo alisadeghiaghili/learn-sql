@@ -676,6 +676,8 @@ export function App() {
             </button>
             <button
               type="button"
+              disabled={!activeLevel}
+              title={!activeLevel ? t('sandboxNoGoal', locale) : undefined}
               onClick={() => {
                 setIsNavOpen(false);
                 if (activeLevel) {
