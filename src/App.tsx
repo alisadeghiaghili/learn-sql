@@ -145,6 +145,7 @@ export function App() {
   }, [locale]);
 
   const [isLangOpen, setIsLangOpen] = useState(false);
+  const [isSupportOpen, setIsSupportOpen] = useState(false);
   const [isNavOpen, setIsNavOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<'code' | 'goal' | 'schema'>('code');
   const [insertNotice, setInsertNotice] = useState<string | null>(null);
@@ -165,16 +166,20 @@ export function App() {
   dbRef.current = db;
   const sqlEditorRef = useRef<SqlEditorHandle | null>(null);
   const langMenuRef = useRef<HTMLDivElement | null>(null);
+  const supportMenuRef = useRef<HTMLDivElement | null>(null);
   const navDrawerRef = useRef<HTMLDivElement | null>(null);
   const navToggleRef = useRef<HTMLButtonElement | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!isLangOpen && !isNavOpen) return;
+    if (!isLangOpen && !isSupportOpen && !isNavOpen) return;
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as Node;
       if (isLangOpen && langMenuRef.current && !langMenuRef.current.contains(target)) {
         setIsLangOpen(false);
+      }
+      if (isSupportOpen && supportMenuRef.current && !supportMenuRef.current.contains(target)) {
+        setIsSupportOpen(false);
       }
       if (
         isNavOpen &&
@@ -189,6 +194,7 @@ export function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsLangOpen(false);
+        setIsSupportOpen(false);
         setIsNavOpen(false);
       }
     };
@@ -198,7 +204,7 @@ export function App() {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [isLangOpen, isNavOpen]);
+  }, [isLangOpen, isSupportOpen, isNavOpen]);
 
   const refreshSchema = useCallback((database: LearnSqlDb) => {
     try {
@@ -783,24 +789,47 @@ export function App() {
                   />
                 </svg>
               </a>
-              <a
-                className="tb-link support"
-                href={COFFEE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={t('supportTitle', locale)}
-              >
-                {t('support', locale)}
-              </a>
-              <a
-                className="tb-link support"
-                href={COFFEEBEDE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={t('supportCoffeebedeTitle', locale)}
-              >
-                {t('supportCoffeebede', locale)}
-              </a>
+              <div className="support-menu" ref={supportMenuRef}>
+                <button
+                  type="button"
+                  className="tb-link support support-btn"
+                  onClick={() => setIsSupportOpen((o) => !o)}
+                  aria-haspopup="menu"
+                  aria-expanded={isSupportOpen}
+                  aria-label={t('supportTitle', locale)}
+                >
+                  <span>{t('support', locale)}</span>
+                  <span className="lang-caret" aria-hidden="true"></span>
+                </button>
+                <div
+                  className={`support-dropdown ${isSupportOpen ? 'is-open' : ''}`}
+                  role="menu"
+                  hidden={!isSupportOpen}
+                >
+                  <a
+                    className="support-option"
+                    href={COFFEE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    role="menuitem"
+                    title={t('buymeacoffeeTitle', locale)}
+                    onClick={() => setIsSupportOpen(false)}
+                  >
+                    ☕ {t('buymeacoffeeTitle', locale)}
+                  </a>
+                  <a
+                    className="support-option"
+                    href={COFFEEBEDE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    role="menuitem"
+                    title={t('coffeebedeTitle', locale)}
+                    onClick={() => setIsSupportOpen(false)}
+                  >
+                    {t('coffeebedeTitle', locale)}
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
         </div>
