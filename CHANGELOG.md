@@ -73,6 +73,11 @@ All notable changes to LearnSQL are documented here.
 
 ### Fixed
 
+- **Disabled buttons no longer light up on hover** — the teal hover highlight
+  now applies only to *enabled* buttons (`button:not(:disabled):hover`), so
+  disabled buttons (Goal / Lesson / Hint / Solution in the sandbox, Undo when
+  there is nothing to undo) keep their faded look under the cursor instead of
+  changing color. Enabled buttons still highlight exactly as before.
 - **Meta commands typed into the editor now work** — the empty-result state says
   "Meta commands: type `help`", but until now nothing accepted them: the Run
   button sent everything to the SQL engine, so `help` just produced a syntax
