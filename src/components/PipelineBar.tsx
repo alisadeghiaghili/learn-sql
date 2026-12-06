@@ -61,7 +61,7 @@ export function PipelineBar({
 
   return (
     <div className="pipeline-section" aria-label="Query pipeline">
-      <div className="pipeline-header">
+      <div className="pipeline-header" title={t('pipelineOrderNote', locale)}>
         <span className="pipeline-title">{t('executionOrderTitle', locale)}</span>
       </div>
       <div className="pipeline">
