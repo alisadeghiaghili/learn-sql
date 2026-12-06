@@ -37,12 +37,12 @@ All notable changes to LearnSQL are documented here.
 
 ### Changed
 
-- **The Sandbox button lights up — and locks — while you are in sandbox mode** —
-  the mode button gets the same teal "active" treatment as the mobile tabs and
-  the selected language option, so it is obvious at a glance that you are in
-  free play, and it is **disabled** while lit (it stays fully opaque as a "you
-  are here" indicator, unlike the other disabled buttons, which fade). It
-  returns to the normal, clickable ghost look inside a level.
+- **The Sandbox button glows red — and locks — while you are in sandbox mode** —
+  the mode button gets a prominent red tint, red border, and a red glow (halo),
+  so it is unmistakable at a glance that you are in free play, and it is
+  **disabled** while lit (it stays fully opaque as a "you are here" indicator,
+  unlike the other disabled buttons, which fade). It returns to the normal,
+  clickable ghost look inside a level.
 - **Schema rail: NOT NULL is now a pill before the column type** — the `NN`
   prefix in front of the column name is gone; not-null columns show a rounded
   `NOT NULL` badge placed just before the type (`INTEGER`, `TEXT`, …). PK and
