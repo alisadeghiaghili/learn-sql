@@ -37,6 +37,11 @@ All notable changes to LearnSQL are documented here.
 
 ### Changed
 
+- **Schema rail: NOT NULL is now a pill beside the column type** — the `NN`
+  prefix in front of the column name is gone; not-null columns show a rounded
+  `NOT NULL` badge right next to the type (`INTEGER`, `TEXT`, …). PK and
+  DEFAULT markers are unchanged, and the type + pill stay grouped in an LTR
+  container so they read correctly in Persian (RTL) too.
 - **Self-hosted fonts** (H8, I6) — IBM Plex Sans / Mono, **Vazirmatn** (Persian),
   and Cookie are bundled via `@fontsource/*`; the Google Fonts `<link>` and
   preconnects are removed. The app now makes **no network request for type**, and
