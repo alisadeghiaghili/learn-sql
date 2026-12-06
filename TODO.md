@@ -21,10 +21,14 @@ If time is short, the highest-value items are: A1, A2, B1, B2, C1, G1, H2.
 > A1 (branch protection) and A2 (CI on PRs) are now active on GitHub itself —
 > `main` rejects direct pushes and the CI workflow runs on every PR.
 >
+> **Status (2026-12-06 engineering pass):** B6 (component DOM tests), D7
+> (hint-locale rewrite, extracted + tested), F7 (pipeline mental-model note).
+>
 > **Still open:** the native-speaker / glossary / manual-RTL translation work
 > (H1, H2, H6, H7), the repo-process decisions (A4 Playwright, A5 commitlint,
-> A8 small-PRs), and the stretch items (B6 DOM tests, D6 hook split, D7 hint
-> locale swap, F4 run-order level, F6/F7 pipeline row counts, G3 integer money).
+> A8 small-PRs), the `App.tsx` integration test left out of B6, and the stretch
+> items (D6 hook split, F4 run-order level, F6 pipeline row counts, G3 integer
+> money).
 
 ---
 
@@ -46,7 +50,7 @@ If time is short, the highest-value items are: A1, A2, B1, B2, C1, G1, H2.
 - [x] **B3** Assert the exact level count. — `coverage.test.ts` now pins `toBe(62)` (and the README table was corrected to the real total), so the count can no longer drift silently.
 - [x] **B4** Test that `hint` and `solution` SQL is identical across locales, or fix the `Localized` type so plain SQL can be a single string. — `Localized` already permits a plain string; hints/solutions that are pure SQL are single strings shared across locales.
 - [x] **B5** Add unit tests for `detectStages`: a keyword inside a comment or string literal must not light a stage. — `pipeline.test.ts` covers comments, string literals, and the new WITH/DISTINCT/UNION stages.
-- [ ] **B6** Enable a DOM test environment (jsdom / Testing Library) and include `*.test.tsx` in `vite.config.ts`. Currently only `src/**/*.test.ts` run in a `node` environment, so `App.tsx` and all components are untested. (vite config now includes `*.test.tsx`, but no jsdom tests have been written yet.)
+- [x] **B6** Enable a DOM test environment (jsdom / Testing Library). — Done: jsdom + Testing Library installed; component tests added for `ResultGrid` (friendly errors, cell matches, LTR grid), `SchemaPanel` (views/indexes/constraints), `DialogModal` (markdown incl. the #37 fixes, navigation), and `GoalPanel` (sandbox message, current-run solved state). Engine tests stay on the `node` environment via a per-file `@vitest-environment jsdom` docblock. **Remaining:** an `App.tsx` integration test (needs mocking the sql.js engine) — a larger follow-up.
 
 ## Phase C: Engine and win checks
 
@@ -65,7 +69,7 @@ If time is short, the highest-value items are: A1, A2, B1, B2, C1, G1, H2.
 - [x] **D4** Remove the artificial 40 ms-per-stage delay. — The pipeline lights synchronously from the detected stages (no blocking `setTimeout` chain).
 - [x] **D5** Fix dependency arrays. — `handleMeta` depends on `locale`; `runSql` reads the live db via `dbRef` and no longer captures stale `db`.
 - [ ] **D6** Split `App.tsx` into hooks such as `useLevelRunner`, `useLocale` and `useProgress`. (Still ~30 KB; defer until the component tests in B6 exist.)
-- [ ] **D7** Replace the string-`replace` logic in `changeLocale` that translates hint comments in the editor. It breaks silently as soon as the user edits the text.
+- [x] **D7** Replace the string-`replace` logic in `changeLocale`. — Done: extracted to a pure `editorLocale.ts` (`translateEditorComments`) and unit-tested. The hint block is now rebuilt from the level using the shared `-- 💡` marker (instead of byte-for-byte matching the old text), and the level header is translated by exact-line match wherever it sits; the learner's draft is never touched.
 
 ## Phase E: Beginner ("absolute zero") experience
 
@@ -88,7 +92,7 @@ The pipeline bar exists but never explains itself. A friend of the project also 
 - [ ] **F4** Add a "written order vs run order" diagram and a short level where `WHERE COUNT(*) > 1` fails and `HAVING` fixes it. (The HAVING lesson already walks through WHERE-before-GROUP-BY; a dedicated mini-level is still open.)
 - [x] **F5** Correct the README wording: the bar visualizes logical clause order; it is not driven by real execution. — README and PipelineBar docstring now say it's a logical-order model, not a timed animation of the real plan.
 - [ ] **F6** (Stretch) Show a row count under each stage for simple single-SELECT queries. Hide it for subqueries and CTEs.
-- [ ] **F7** State once that logical order is a mental model; real optimizers can reorder work.
+- [x] **F7** State once that logical order is a mental model. — Done: the pipeline header now carries a localized tooltip (`pipelineOrderNote`, fa/en/de) saying it is a mental model of clause order, not a trace of real execution, and that the optimizer may reorder the work.
 
 ## Phase G: Content accuracy
 

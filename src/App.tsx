@@ -18,6 +18,7 @@ import {
 } from './levels';
 import { localize } from './levels/types';
 import { LOCALES, type Locale, t } from './i18n';
+import { translateEditorComments } from './editorLocale';
 import type { MetaCommand } from './commands/meta';
 import { SchemaPanel } from './components/SchemaPanel';
 import { ResultGrid } from './components/ResultGrid';
@@ -133,50 +134,8 @@ export function App() {
     }
 
     setEditor((prev) => {
-      let updated = prev;
-      // 1. Translate editor placeholder comment if present
-      for (const loc of ['fa', 'en', 'de'] as Locale[]) {
-        const ph = t('editorPlaceholder', loc);
-        if (updated.includes(ph)) {
-          updated = updated.replace(ph, t('editorPlaceholder', newLoc));
-        }
-      }
-
-      // 2. Translate hint comments if active level
-      const currentMode = modeRef.current;
-      if (currentMode.kind === 'level') {
-        const currentLevel = currentMode.level;
-        // Translate hint block
-        for (const loc of ['fa', 'en', 'de'] as Locale[]) {
-          const oldHint = localize(currentLevel.hint, loc);
-          const oldPrefix = t('commentHintPrefix', loc);
-          if (oldHint) {
-            const oldLines = oldHint
-              .split('\n')
-              .map((line) => `-- ${oldPrefix} ${line}`)
-              .join('\n');
-            if (updated.includes(oldLines)) {
-              const newHint = localize(currentLevel.hint, newLoc);
-              const newPrefix = t('commentHintPrefix', newLoc);
-              const newLines = newHint
-                .split('\n')
-                .map((line) => `-- ${newPrefix} ${line}`)
-                .join('\n');
-              updated = updated.replace(oldLines, newLines);
-            }
-          }
-        }
-
-        // Translate level header comment
-        for (const loc of ['fa', 'en', 'de'] as Locale[]) {
-          const oldHeader = `-- ${localize(currentLevel.name, loc)}\n`;
-          if (updated.startsWith(oldHeader)) {
-            const newHeader = `-- ${localize(currentLevel.name, newLoc)}\n`;
-            updated = newHeader + updated.slice(oldHeader.length);
-          }
-        }
-      }
-      return updated;
+      const m = modeRef.current;
+      return translateEditorComments(prev, newLoc, m.kind === 'level' ? m.level : null);
     });
   }, []);
 

@@ -27,6 +27,13 @@ All notable changes to LearnSQL are documented here.
 - **`engines: node >= 22`** (I7) in `package.json`, matching CI, and an exact
   **level-count test** (B3) — `coverage.test.ts` now pins `toBe(62)` so the
   README number cannot silently drift again.
+- **Component DOM tests** (B6) — jsdom + Testing Library are set up (a per-file
+  `@vitest-environment jsdom` docblock keeps the engine tests on `node`), with
+  the first DOM coverage for `ResultGrid`, `SchemaPanel`, `DialogModal`, and
+  `GoalPanel`: friendly-error rendering (C5), the schema rail's
+  views/indexes/constraints (#31), the markdown fixes (#37), the goal panel's
+  current-run solved state (#33), and an LTR-grid check for Persian mode. An
+  `App.tsx` integration test remains a follow-up.
 
 ### Changed
 
@@ -41,9 +48,20 @@ All notable changes to LearnSQL are documented here.
   and that it degrades gracefully when blocked.
 - **Curriculum table** — level counts corrected to the real total (62); the
   Filtering Rows and Functions & CASE rows list the new topics.
+- **Pipeline mental-model note** (F7) — the pipeline header now carries a
+  localized tooltip (`pipelineOrderNote`, fa/en/de) clarifying that the bar is a
+  mental model of the logical clause order, not a trace of real execution, and
+  that the query optimizer may reorder the work.
 
 ### Fixed
 
+- **Hints re-translate on locale change** (D7) — the editor's auto-generated
+  comments (placeholder / hint block / level header) are now rebuilt from the
+  level when the language changes, via a new pure `editorLocale.ts`
+  (`translateEditorComments`, unit-tested). The old byte-for-byte string
+  replacement broke silently once the learner edited anything; the hint block is
+  now found by its shared `-- 💡` marker and the header by exact-line match, and
+  the learner's draft is never touched.
 - **Undo now undoes one run** (#32) — each Run snapshots the database (`db.export`);
   Undo pops the last snapshot and restores it, instead of rebuilding from the
   seed (which discarded *every* change). Reset still returns to the seed. A
