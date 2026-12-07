@@ -19,6 +19,7 @@ import {
 import { localize } from './levels/types';
 import { LOCALES, type Locale, t } from './i18n';
 import { translateEditorComments } from './editorLocale';
+import { isolateLatinParentheticals } from './bidi';
 import { parseConsoleInput, type MetaCommand } from './commands/meta';
 import { SchemaPanel } from './components/SchemaPanel';
 import { ResultGrid } from './components/ResultGrid';
@@ -594,7 +595,7 @@ export function App() {
           <span>LEARN</span>SQL
         </div>
         <div className="level-title">
-          {activeLevel ? localize(activeLevel.name, locale) : t('sandbox', locale)}
+          {activeLevel ? isolateLatinParentheticals(localize(activeLevel.name, locale)) : t('sandbox', locale)}
         </div>
         <div className="level-meta">
           {activeLevel

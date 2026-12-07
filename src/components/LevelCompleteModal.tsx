@@ -15,6 +15,7 @@ import { type Locale, t } from '../i18n';
 import type { Level } from '../levels/types';
 import { localize } from '../levels/types';
 import { allLevels } from '../levels';
+import { isolateLatinParentheticals } from '../bidi';
 
 interface LevelCompleteModalProps {
   open: boolean;
@@ -115,7 +116,7 @@ export function LevelCompleteModal({
 
           <div className="celebrate-badge">{t('levelClearedBadge', locale)}</div>
 
-          <h3 className="celebrate-title">{levelName}</h3>
+          <h3 className="celebrate-title">{isolateLatinParentheticals(levelName)}</h3>
 
           <p className="celebrate-cheer">{cheer}</p>
 
@@ -171,7 +172,7 @@ export function LevelCompleteModal({
 
           {next && (
             <div className="celebrate-next">
-              {t('nextLevelButton', locale).replace('{name}', nextName || next.id)}
+              {isolateLatinParentheticals(t('nextLevelButton', locale).replace('{name}', nextName || next.id))}
             </div>
           )}
         </div>
@@ -182,7 +183,7 @@ export function LevelCompleteModal({
           </button>
           {next ? (
             <button type="button" className="primary" onClick={onNext}>
-              {t('nextLevelButton', locale).replace('{name}', nextName || next.id)}
+              {isolateLatinParentheticals(t('nextLevelButton', locale).replace('{name}', nextName || next.id))}
             </button>
           ) : (
             <button type="button" className="primary" onClick={onBrowse}>

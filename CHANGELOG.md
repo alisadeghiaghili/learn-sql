@@ -75,6 +75,15 @@ All notable changes to LearnSQL are documented here.
 
 ### Fixed
 
+- **English parentheticals in Persian text no longer render mirrored** — level
+  names and labels such as «(SELECT *)», «(Projection)», «(Views)» and
+  «(Logical Query Processing)» had their ASCII parentheses mirrored by the bidi
+  algorithm in RTL context, so «(SELECT *)» laid out on screen as «)…(». A new
+  `isolateLatinParentheticals` helper (`src/bidi.tsx`, unit-tested) wraps any
+  Latin-containing parenthetical in `<bdi>` — an isolated LTR island — and is
+  applied to level names (toolbar title, level browser, celebration title and
+  next-level button, intro dialog), the pipeline title, and the schema views
+  group. Persian-only parentheticals are left untouched.
 - **Inline `<code>` renders as code — and is bidi-safe** — the `help` hint
   (result area) and the transaction banner (`ROLLBACK;` / `COMMIT;`) were
   showing their `<code>` tags as literal text, because those strings were

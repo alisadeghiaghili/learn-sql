@@ -5,6 +5,7 @@
 
 import type { TableInfo } from '../engine/types';
 import { type Locale, t } from '../i18n';
+import { isolateLatinParentheticals } from '../bidi';
 
 interface SchemaPanelProps {
   tables: TableInfo[];
@@ -97,7 +98,7 @@ export function SchemaPanel({
 
         {hasExtra && views.length > 0 && (
           <>
-            <div className="schema-group">{t('viewsGroup', locale)}</div>
+            <div className="schema-group">{isolateLatinParentheticals(t('viewsGroup', locale))}</div>
             {views.map((view) => (
               <div key={view.name} className="table-card view-card">
                 <h3>
