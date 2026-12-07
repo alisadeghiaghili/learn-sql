@@ -20,7 +20,7 @@ import { localize, getLevelTask } from './levels/types';
 import { LOCALES, type Locale, t } from './i18n';
 import { translateEditorComments } from './editorLocale';
 import { isolateLatinParentheticals } from './bidi';
-import { parseConsoleInput, type MetaCommand } from './commands/meta';
+import { parseConsoleLines, type MetaCommand } from './commands/meta';
 import { SchemaPanel } from './components/SchemaPanel';
 import { ResultGrid } from './components/ResultGrid';
 import { PipelineBar } from './components/PipelineBar';
@@ -528,10 +528,22 @@ export function App() {
   // Run routes the editor through the meta-command parser: SQL runs as usual,
   // but typed meta commands (help, levels, hint, reset, undo, goal, solution,
   // lesson, sandbox, level <id>) are handled too — matching the "type help"
-  // hint shown in the empty result state.
+  // hint shown in the empty result state. Commands are recognized on their
+  // own lines, so they keep working while the editor also holds seeded
+  // content (the level's mission comment, the sandbox example query).
   const runEditor = useCallback(() => {
-    void handleMeta(parseConsoleInput(editor));
-  }, [editor, handleMeta]);
+    const { metas, sql, sqlHasCode } = parseConsoleLines(editor);
+    if (metas.length === 0) {
+      void runSql(sql);
+      return;
+    }
+    if (sqlHasCode) void runSql(sql);
+    void (async () => {
+      for (const cmd of metas) {
+        await handleMeta(cmd);
+      }
+    })();
+  }, [editor, handleMeta, runSql]);
 
   // UI Guide tour: live regions to outline while the guide is briefly closed.
   const [tour, setTour] = useState<Set<string>>(new Set());

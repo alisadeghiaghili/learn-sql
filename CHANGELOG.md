@@ -88,6 +88,19 @@ All notable changes to LearnSQL are documented here.
 
 ### Fixed
 
+- **Typed meta commands (`help`, `levels`, `hint`, …) work alongside seeded
+  editor content** — the empty-result hint says «Meta commands: type `help`»,
+  but typing `help` while the editor already held the sandbox example query or
+  the level's mission comment sent the whole buffer to SQLite and failed with
+  «near "help": syntax error». A new line-aware parser
+  (`parseConsoleLines` in `src/commands/meta.ts`, unit-tested) recognises a
+  meta command when it sits on its own line — outside string literals and
+  comments — and runs the remaining lines as SQL, so `help` now opens the
+  welcome dialog even with seeded content present, and words like `help` inside
+  a string literal are still never mistaken for commands. The welcome dialog
+  also gains a trilingual **workspace-commands list** (fa/en/de), so typing
+  `help` actually shows the commands it promises (the old English-only
+  `HELP_TEXT` constant was unused and is removed).
 - **English parentheticals in Persian text no longer render mirrored** — level
   names and labels such as «(SELECT *)», «(Projection)», «(Views)» and
   «(Logical Query Processing)» had their ASCII parentheses mirrored by the bidi
