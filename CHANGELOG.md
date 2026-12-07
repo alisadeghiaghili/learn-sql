@@ -88,6 +88,14 @@ All notable changes to LearnSQL are documented here.
 
 ### Fixed
 
+- **The execution-order bar is now called by its real name everywhere** — the
+  sandbox workspace guide labelled the strip above the editor «پایپ‌لاین /
+  Pipeline / Pipeline», and the UI-guide tour called it «نوار پایپ‌لاین /
+  Pipeline Bar / Pipeline-Leiste», while the bar's own title is «ترتیب منطقی
+  اجرای دستورات (Logical Query Processing) / SQL Logical Execution Order /
+  Logische SQL-Ausführungsreihenfolge». The guide entry and the tour title now
+  use the exact bar name in all three locales, and the Latin parenthetical is
+  rendered in a `<bdi>` island so it is not mirrored in the RTL (fa) layout.
 - **Typed meta commands (`help`, `levels`, `hint`, …) work alongside seeded
   editor content** — the empty-result hint says «Meta commands: type `help`»,
   but typing `help` while the editor already held the sandbox example query or

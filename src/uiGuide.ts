@@ -47,7 +47,7 @@ export function guideRegions(locale: Locale = 'fa'): GuideRegion[] {
       {
         id: 'pipeline',
         selector: '.pipeline',
-        title: 'نوار پایپ‌لاین',
+        title: 'ترتیب منطقی اجرای دستورات (Logical Query Processing)',
         what: 'جریان اجرای سوال، مرحله‌به‌مرحله: از FROM و JOIN تا WHERE و SELECT.',
         how: 'پس از اجرا، هر بخش به‌تدریج هایلایت می‌شود تا روند پرس‌وجو را ببینید.',
       },
@@ -101,7 +101,7 @@ export function guideRegions(locale: Locale = 'fa'): GuideRegion[] {
       {
         id: 'pipeline',
         selector: '.pipeline',
-        title: 'Pipeline-Leiste',
+        title: 'Logische SQL-Ausführungsreihenfolge',
         what: 'Der Abfragefluss, Schritt für Schritt: von FROM und JOIN bis WHERE und SELECT.',
         how: 'Nach der Ausführung leuchtet jede Stufe auf, um den Abfragefluss zu zeigen.',
       },
@@ -154,7 +154,7 @@ export function guideRegions(locale: Locale = 'fa'): GuideRegion[] {
     {
       id: 'pipeline',
       selector: '.pipeline',
-      title: 'Pipeline Bar',
+      title: 'SQL Logical Execution Order',
       what: 'The query flow, step by step: from FROM and JOIN through WHERE to SELECT.',
       how: 'After you run, each stage lights up to show how the query flows.',
     },
