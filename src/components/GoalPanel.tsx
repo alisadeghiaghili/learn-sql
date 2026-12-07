@@ -61,9 +61,20 @@ export function GoalPanel({
           <span>{t('goal', locale)}</span>
           <span>{t('hiddenGoal', locale)}</span>
         </div>
-        <div className="empty-state">
-          {level === null ? t('sandboxGoalMsg', locale) : t('goalHiddenMsg', locale)}
-        </div>
+        {level === null ? (
+          <div className="empty-state sandbox-empty">
+            <p className="sandbox-lead">{t('sandboxGoalMsg', locale)}</p>
+            <p className="sandbox-guide-title">{t('sandboxGuideTitle', locale)}</p>
+            <ul className="sandbox-guide">
+              <li>{t('sandboxAreaEditor', locale)}</li>
+              <li>{t('sandboxAreaPipeline', locale)}</li>
+              <li>{t('sandboxAreaResult', locale)}</li>
+              <li>{t('sandboxAreaSchema', locale)}</li>
+            </ul>
+          </div>
+        ) : (
+          <div className="empty-state">{t('goalHiddenMsg', locale)}</div>
+        )}
       </aside>
     );
   }

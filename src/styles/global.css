@@ -1262,6 +1262,43 @@ button:disabled {
   font-size: 12px;
 }
 
+/* Sandbox empty state: the lead sentence uses the same coral as the active
+   Sandbox button so it grabs attention, followed by a short guide to the
+   workspace areas (editor / pipeline / result / schema). */
+.sandbox-empty .sandbox-lead {
+  color: #ff9d7a;
+  font-weight: 600;
+  font-size: 12.5px;
+  line-height: 1.55;
+  margin: 0 0 16px;
+}
+
+.sandbox-guide-title {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.sandbox-guide {
+  margin: 0;
+  padding-inline-start: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sandbox-guide li {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.sandbox-guide li::marker {
+  color: var(--accent);
+}
+
 /* ——— Goal panel ——— */
 
 .goal-panel {

@@ -23,11 +23,16 @@ const level: Level = {
 };
 
 describe('GoalPanel', () => {
-  it('shows the sandbox message when there is no level (#35)', () => {
+  it('shows the sandbox message and workspace guide when there is no level (#35)', () => {
     render(<GoalPanel level={null} win={null} visible currentMatch={false} locale="en" />);
-    expect(
-      screen.getByText(/free playground for SQL/i),
-    ).toBeInTheDocument();
+    // lead sentence (coral) — the "no goal / free playground" message
+    expect(screen.getByText(/free playground for SQL/i)).toBeInTheDocument();
+    // workspace guide: title + each area the learner sees in the sandbox
+    expect(screen.getByText(/Your workspace/i)).toBeInTheDocument();
+    expect(screen.getByText(/write your SQL here/i)).toBeInTheDocument();
+    expect(screen.getByText(/logical execution order/i)).toBeInTheDocument();
+    expect(screen.getByText(/rows your query returns/i)).toBeInTheDocument();
+    expect(screen.getByText(/tables, columns, and constraints/i)).toBeInTheDocument();
     // the "goal hidden" message must NOT show when there is no level at all
     expect(screen.queryByText(/Goal hidden/i)).not.toBeInTheDocument();
   });
