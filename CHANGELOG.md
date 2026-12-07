@@ -6,6 +6,12 @@ All notable changes to LearnSQL are documented here.
 
 ### Added
 
+- **The lesson/intro dialog has a Close button** — the multi-step dialog that
+  opens when you enter a level (the «مأموریت این مرحله / Challenge Objective /
+  Ziel der Übung» intro) can now be dismissed at any step via a **Close** button
+  in its header, so you can skip reading it to the end and go straight to the
+  editor. Closing keeps you in the level (same as finishing it), and it mirrors
+  the Levels dialog's close button.
 - **Three new levels** (G4) — `NOT LIKE` (`filters-not-like`), `DISTINCT`
   (`filters-distinct`), and `IFNULL` / multi-arg `COALESCE` (`fn-ifnull`), each
   trilingual with a concept-style hint and a `requires` statement gate. The

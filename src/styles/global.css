@@ -1417,6 +1417,13 @@ code {
   font-weight: 600;
 }
 
+/* Right side of a modal header: step indicator + close button, kept together. */
+.modal-header-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .modal-body {
   padding: 14px 16px;
   overflow: auto;

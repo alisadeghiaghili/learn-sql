@@ -32,8 +32,13 @@ export function DialogModal({ title, steps, onClose, locale = 'fa' }: DialogModa
       <div className="modal" role="dialog" aria-label={title} style={{ direction: isRtl ? 'rtl' : 'ltr' }}>
         <div className="modal-header">
           <h2>{isolateLatinParentheticals(title)}</h2>
-          <span className="level-meta">
-            {t('stepOf', locale)} {index + 1} {t('of', locale)} {steps.length}
+          <span className="modal-header-side">
+            <span className="level-meta">
+              {t('stepOf', locale)} {index + 1} {t('of', locale)} {steps.length}
+            </span>
+            <button type="button" onClick={onClose}>
+              {t('close', locale)}
+            </button>
           </span>
         </div>
         <div className="modal-body">
