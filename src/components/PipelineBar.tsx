@@ -7,6 +7,7 @@
 
 import { type Locale, t } from '../i18n';
 import type { PipeStage } from './pipelineStages';
+import { isolateLatinParentheticals } from '../bidi';
 
 const STAGES: { id: PipeStage; label: string }[] = [
   { id: 'with', label: 'WITH' },
@@ -62,7 +63,7 @@ export function PipelineBar({
   return (
     <div className="pipeline-section" aria-label="Query pipeline">
       <div className="pipeline-header" title={t('pipelineOrderNote', locale)}>
-        <span className="pipeline-title">{t('executionOrderTitle', locale)}</span>
+        <span className="pipeline-title">{isolateLatinParentheticals(t('executionOrderTitle', locale))}</span>
       </div>
       <div className="pipeline">
         {STAGES.map((stage, i) => {

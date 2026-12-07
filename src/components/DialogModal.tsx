@@ -8,6 +8,7 @@ import type { DialogStep } from '../levels/types';
 import { resolveMarkdowns } from '../levels/types';
 import { type Locale, t } from '../i18n';
 import { CheatSheetDiagram } from './CheatSheetDiagram';
+import { isolateLatinParentheticals } from '../bidi';
 
 interface DialogModalProps {
   title: string;
@@ -30,7 +31,7 @@ export function DialogModal({ title, steps, onClose, locale = 'fa' }: DialogModa
     <div className="modal-backdrop">
       <div className="modal" role="dialog" aria-label={title} style={{ direction: isRtl ? 'rtl' : 'ltr' }}>
         <div className="modal-header">
-          <h2>{title}</h2>
+          <h2>{isolateLatinParentheticals(title)}</h2>
           <span className="level-meta">
             {t('stepOf', locale)} {index + 1} {t('of', locale)} {steps.length}
           </span>

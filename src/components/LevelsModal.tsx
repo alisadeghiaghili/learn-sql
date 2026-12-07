@@ -7,6 +7,7 @@
 import { sequences, getLevelDifficulty } from '../levels';
 import { localize, type SequenceInfo } from '../levels/types';
 import { type Locale, t } from '../i18n';
+import { isolateLatinParentheticals } from '../bidi';
 
 interface LevelsModalProps {
   open: boolean;
@@ -136,7 +137,7 @@ export function LevelsModal({
                       onClick={() => onSelect(level.id)}
                     >
                       <span className="id">{level.id}</span>
-                      <span className="name">{localize(level.name, locale)}</span>
+                      <span className="name">{isolateLatinParentheticals(localize(level.name, locale))}</span>
                       <span className="par-note">{formatIdealCmds(par, locale)}</span>
                       {solved ? (
                         <span className="chip ok">
