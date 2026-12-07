@@ -1299,6 +1299,24 @@ button:disabled {
   color: var(--accent);
 }
 
+/* Inline code is always LTR and isolated from the surrounding bidi context,
+   so English / SQL snippets never disturb Persian (RTL) prose and adjacent
+   code runs cannot merge. Equivalent to wrapping in <bdi dir="ltr">. */
+code {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* Inline code inside an empty-state message (e.g. the `help` hint in the
+   result area) gets the same chip look as code in modals and banners. */
+.empty-state code {
+  font-family: var(--mono);
+  color: var(--accent);
+  background: var(--raised);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
 /* ——— Goal panel ——— */
 
 .goal-panel {

@@ -45,9 +45,10 @@ export function ResultGrid({ result, cellMatches, error, errorDetail, locale = '
         <div className="result-status">
           <span>ready</span>
         </div>
-        <div className="empty-state">
-          {t('runQueryPrompt', locale)}
-        </div>
+        <div
+          className="empty-state"
+          dangerouslySetInnerHTML={{ __html: t('runQueryPrompt', locale) }}
+        />
       </div>
     );
   }
