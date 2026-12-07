@@ -6,6 +6,7 @@
 import type { WinCheck, WinCondition } from '../engine/types';
 import type { Level } from '../levels/types';
 import { type Locale, t } from '../i18n';
+import { isolateLatinParentheticals } from '../bidi';
 import { ResultGrid } from './ResultGrid';
 
 interface GoalPanelProps {
@@ -67,7 +68,7 @@ export function GoalPanel({
             <p className="sandbox-guide-title">{t('sandboxGuideTitle', locale)}</p>
             <ul className="sandbox-guide">
               <li>{t('sandboxAreaEditor', locale)}</li>
-              <li>{t('sandboxAreaPipeline', locale)}</li>
+              <li>{isolateLatinParentheticals(t('sandboxAreaPipeline', locale))}</li>
               <li>{t('sandboxAreaResult', locale)}</li>
               <li>{t('sandboxAreaSchema', locale)}</li>
             </ul>

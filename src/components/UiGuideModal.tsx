@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { guideRegions } from '../uiGuide';
 import { type Locale, t } from '../i18n';
+import { isolateLatinParentheticals } from '../bidi';
 
 interface UiGuideModalProps {
   open: boolean;
@@ -95,7 +96,7 @@ export function UiGuideModal({
           {regions.map((r) => (
             <section key={r.id} className="ui-help-item">
               <div className="ui-help-head">
-                <h3>{r.title}</h3>
+                <h3>{isolateLatinParentheticals(r.title)}</h3>
                 <button type="button" className="ui-help-focus" onClick={() => highlight(r.id)}>
                   {t('uiGuideHighlight', locale)}
                 </button>
