@@ -915,9 +915,11 @@ export function App() {
             locale={locale}
           />
           {txOpen && (
-            <div className="tx-open-banner" role="status">
-              {t('txOpenBanner', locale)}
-            </div>
+            <div
+              className="tx-open-banner"
+              role="status"
+              dangerouslySetInnerHTML={{ __html: t('txOpenBanner', locale) }}
+            />
           )}
         </section>
 

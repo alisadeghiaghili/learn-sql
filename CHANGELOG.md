@@ -75,6 +75,13 @@ All notable changes to LearnSQL are documented here.
 
 ### Fixed
 
+- **Inline `<code>` renders as code — and is bidi-safe** — the `help` hint
+  (result area) and the transaction banner (`ROLLBACK;` / `COMMIT;`) were
+  showing their `<code>` tags as literal text, because those strings were
+  interpolated as plain text. They are now rendered as HTML, and a global rule
+  isolates every inline `<code>` as an LTR run (`direction: ltr;
+  unicode-bidi: isolate`), so English/SQL snippets never disturb the surrounding
+  Persian (RTL) prose.
 - **Disabled buttons no longer light up on hover** — the teal hover highlight
   now applies only to *enabled* buttons (`button:not(:disabled):hover`), so
   disabled buttons (Goal / Lesson / Hint / Solution in the sandbox, Undo when
