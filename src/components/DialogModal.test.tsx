@@ -76,6 +76,15 @@ describe('DialogModal navigation', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it('closes immediately via the header Close button (skip the lesson)', async () => {
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(<DialogModal title="T" steps={twoSteps} onClose={onClose} locale="en" />);
+    // The close button is present on the first step (no need to reach the end).
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it('renders nothing for an empty step list', () => {
     const { container } = render(
       <DialogModal title="T" steps={[]} onClose={() => {}} locale="en" />,
