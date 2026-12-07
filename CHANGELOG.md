@@ -37,6 +37,13 @@ All notable changes to LearnSQL are documented here.
 
 ### Changed
 
+- **Entering a level seeds the editor with the level's task** — instead of just
+  the level name as a comment, the editor now opens with the level's
+  **mission/challenge**: the prose from the intro dialog's «مأموریت این مرحله /
+  Challenge Objective / Ziel der Übung», with inline markdown stripped. It says
+  *what to do*, not the solution query. Falls back to the level name when a
+  level has no mission step. New `getLevelTask` helper, unit-tested across all
+  62 levels × 3 locales.
 - **The Sandbox button glows red — and locks — while you are in sandbox mode** —
   the mode button gets a prominent red tint, red border, and a red glow (halo),
   so it is unmistakable at a glance that you are in free play, and it is

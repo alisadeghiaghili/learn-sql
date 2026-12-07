@@ -74,3 +74,42 @@ export function resolveMarkdowns(
   if (Array.isArray(lines)) return lines;
   return lines[locale] ?? lines.en ?? lines.fa ?? lines.de ?? [];
 }
+
+/** Reduce inline markdown (code spans, bold/italic, links) to plain text. */
+function stripInlineMarkdown(text: string): string {
+  return text
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/_([^_]+)_/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .trim();
+}
+
+/** The mission heading in each locale (fa/en/de), with or without the 🎯. */
+const MISSION_HEADING_RE = /مأموریت|Challenge Objective|Ziel der Übung/;
+
+/**
+ * The level's mission / task — the prose challenge from the intro dialog
+ * («مأموریت این مرحله» / «Challenge Objective» / «Ziel der Übung»), returned as
+ * plain text (inline markdown stripped) so it can be shown as a SQL editor
+ * comment. Returns null when the level has no startDialog mission.
+ */
+export function getLevelTask(level: Level, locale: Locale): string | null {
+  for (const step of level.startDialog ?? []) {
+    const lines = resolveMarkdowns(step.markdowns, locale);
+    const h = lines.findIndex(
+      (l) => l.trimStart().startsWith('##') && MISSION_HEADING_RE.test(l),
+    );
+    if (h === -1) continue;
+    const task = lines
+      .slice(h + 1)
+      .map(stripInlineMarkdown)
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+    if (task) return task;
+  }
+  return null;
+}
