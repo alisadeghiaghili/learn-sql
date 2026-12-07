@@ -43,10 +43,12 @@ All notable changes to LearnSQL are documented here.
   **disabled** while lit (it stays fully opaque as a "you are here" indicator,
   unlike the other disabled buttons, which fade). It returns to the normal,
   clickable ghost look inside a level.
-- **The sandbox Goal panel explains itself** — the sandbox empty-state message
-  now says what the sandbox is for: a free playground to run any SQL, experiment,
-  and test your knowledge, with no goal to reach — and points learners to Levels
-  for step-by-step learning (fa/en/de).
+- **The sandbox Goal panel explains itself** — the empty state now opens with the
+  sandbox purpose in the **same coral as the active Sandbox button** (a free
+  playground to run any SQL, experiment, and test your knowledge, with no goal to
+  reach — pointing learners to Levels), followed by a short **workspace guide**
+  describing what each area does: the Editor, the Pipeline (logical execution
+  order), the Result, and the Schema panel (fa/en/de).
 - **Schema rail: NOT NULL is now a pill before the column type** — the `NN`
   prefix in front of the column name is gone; not-null columns show a rounded
   `NOT NULL` badge placed just before the type (`INTEGER`, `TEXT`, …). PK and
