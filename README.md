@@ -37,7 +37,7 @@ never the pipeline that produced it or the goal you're aiming at.
 
 LearnSQL makes both visible: a **schema rail**, a **clause pipeline**, a live
 **result grid**, and a side-by-side **goal**. Then it challenges you to close
-the gap. Inspired by [pcottle/learnGitBranching](https://github.com/pcottle/learnGitBranching).
+the gap.
 
 ## How it works
 
@@ -167,10 +167,18 @@ Pushing to `main` runs [.github/workflows/deploy-pages.yml](./.github/workflows/
 
 ## Acknowledgments
 
-A big thank you to
-[**Melika Bahmanabadi**](https://github.com/MelikaBahmanabadi) for carefully
-reviewing the application and helping resolve its issues with great attention
-to detail. Her thoroughness made a real difference in polishing LearnSQL.
+A big thank you to everyone who opened issues and helped make LearnSQL better:
+
+- [**Melika Bahmanabadi**](https://github.com/MelikaBahmanabadi) for carefully
+  reviewing the application and helping resolve its issues with great attention
+  to detail. Her thoroughness made a real difference in polishing LearnSQL.
+- [**Akram Emrahnejad**](https://github.com/akramemrahnejad1992) for an
+  extraordinary batch of deep, reproducible bug reports — from engine behavior
+  and level design to the Persian RTL editor experience — each one written up
+  with steps to reproduce and a suggested fix.
+
+Every report is read, and the ones fixed are acknowledged in the
+[CHANGELOG](./CHANGELOG.md). Thank you!
 
 ## License
 
