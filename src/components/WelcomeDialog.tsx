@@ -137,6 +137,20 @@ export function WelcomeDialog({ onClose, onOpenLevels, locale = 'fa' }: WelcomeD
                 <Code>راهنمایی</Code>، <Code>راه‌حل</Code>، <Code>واگرد</Code>، <Code>میز کار آزاد</Code>.
               </p>
 
+              <h2 className="welcome-h2">دستورات میز کار (تایپ در ویرایشگر)</h2>
+              <ul className="welcome-list">
+                <li><Code>help</Code> — مثل <Code>?</Code>: همین فهرست</li>
+                <li><Code>levels</Code> — فهرست مراحل</li>
+                <li><Code>{'level <id>'}</Code> — پرش به یک مرحله مشخص</li>
+                <li><Code>hint</Code> — افزودن راهنمایی به‌صورت کامنت در ویرایشگر</li>
+                <li><Code>lesson</Code> — مثل <Code>objective</Code>: درس همان مرحله</li>
+                <li><Code>show goal</Code> / <Code>hide goal</Code> — نمایش یا پنهان‌کردن پنل هدف</li>
+                <li><Code>show solution</Code> — مثل <Code>solution</Code>: درج راه‌حل مرجع</li>
+                <li><Code>reset</Code> — بازسازی پایگاه داده از حالت اولیه</li>
+                <li><Code>undo</Code> — بازگشت به وضعیت قبل از آخرین اجرا</li>
+                <li><Code>sandbox</Code> — فضای آزاد با پایگاه داده فروشگاه</li>
+              </ul>
+
               <p>
                 شامل <Strong>{levelCount}</Strong> مرحله چالش آموزشی. برای شروع مسیر یادگیری، «مشاهده و انتخاب مراحل» را بزنید یا در میز کار آزاد تمرین کنید.
               </p>
@@ -191,6 +205,20 @@ export function WelcomeDialog({ onClose, onOpenLevels, locale = 'fa' }: WelcomeD
                 <Code>Hinweis</Code>, <Code>Lösung</Code>, <Code>Zurücksetzen</Code>, <Code>Sandkasten</Code>.
               </p>
 
+              <h2 className="welcome-h2">Workspace-Befehle (im Editor eingeben)</h2>
+              <ul className="welcome-list">
+                <li><Code>help</Code> — wie <Code>?</Code>: diese Liste</li>
+                <li><Code>levels</Code> — Level-Übersicht öffnen</li>
+                <li><Code>{'level <id>'}</Code> — zu einem Level springen</li>
+                <li><Code>hint</Code> — Hinweis als Kommentar im Editor einfügen</li>
+                <li><Code>lesson</Code> — wie <Code>objective</Code>: die Level-Einführung</li>
+                <li><Code>show goal</Code> / <Code>hide goal</Code> — Ziel ein- oder ausblenden</li>
+                <li><Code>show solution</Code> — wie <Code>solution</Code>: Musterlösung einsetzen</li>
+                <li><Code>reset</Code> — Datenbank aus dem Seed neu aufbauen</li>
+                <li><Code>undo</Code> — Zustand vor dem letzten Lauf wiederherstellen</li>
+                <li><Code>sandbox</Code> — freier Arbeitsbereich mit Shop-Schema</li>
+              </ul>
+
               <p>
                 <Strong>{levelCount}</Strong> Level enthalten. Öffnen Sie die Level-Übersicht zum Starten oder nutzen Sie den Sandkasten.
               </p>
@@ -239,10 +267,19 @@ export function WelcomeDialog({ onClose, onOpenLevels, locale = 'fa' }: WelcomeD
                 </li>
               </ul>
 
-              <p>
-                Meta controls: <Code>levels</Code>, <Code>lesson</Code>, <Code>goal</Code>,{' '}
-                <Code>hint</Code>, <Code>solution</Code>, <Code>undo</Code>, <Code>sandbox</Code>, <Code>help</Code>.
-              </p>
+              <h2 className="welcome-h2">Workspace commands (type in the editor)</h2>
+              <ul className="welcome-list">
+                <li><Code>help</Code> — same as <Code>?</Code>: this list</li>
+                <li><Code>levels</Code> — open the level browser</li>
+                <li><Code>{'level <id>'}</Code> — jump to a level</li>
+                <li><Code>hint</Code> — add the hint as a comment in the editor</li>
+                <li><Code>lesson</Code> — same as <Code>objective</Code>: the level introduction</li>
+                <li><Code>show goal</Code> / <Code>hide goal</Code> — show or hide the goal panel</li>
+                <li><Code>show solution</Code> — same as <Code>solution</Code>: fill in the reference solution</li>
+                <li><Code>reset</Code> — rebuild the database from seed</li>
+                <li><Code>undo</Code> — restore the DB before your last run</li>
+                <li><Code>sandbox</Code> — free-play mode with the shop schema</li>
+              </ul>
 
               <p>
                 <Strong>{levelCount}</Strong> levels included. Open Levels to begin, or stay in sandbox.

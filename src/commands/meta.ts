@@ -17,14 +17,13 @@ export type MetaCommand =
   | { kind: 'sql'; sql: string };
 
 /**
- * Classify a console line as meta command or SQL.
+ * Match a single trimmed line against the known meta commands.
  *
- * @param input - Raw console text.
- * @returns Parsed command.
+ * @param trimmed - Line text with surrounding whitespace removed.
+ * @returns The matched command, or null when the text is not a meta command.
  */
-export function parseConsoleInput(input: string): MetaCommand {
-  const trimmed = input.trim();
-  if (!trimmed) return { kind: 'sql', sql: '' };
+export function matchMetaCommand(trimmed: string): MetaCommand | null {
+  if (!trimmed) return null;
 
   const lower = trimmed.toLowerCase();
   if (lower === 'help' || lower === '?') return { kind: 'help' };
@@ -53,19 +52,140 @@ export function parseConsoleInput(input: string): MetaCommand {
     return { kind: 'level', id: levelCmd[1].trim().toLowerCase() };
   }
 
-  return { kind: 'sql', sql: trimmed };
+  return null;
 }
 
-export const HELP_TEXT = `Commands:
-  <sql>              run SQL (SELECT / DML / DDL)
-  levels             open level browser
-  level <id>         jump to a level
-  hint               show the current hint
-  lesson|objective     show the level introduction
-  show goal          show expected result
-  hide goal          hide the goal panel
-  show solution      fill in the reference solution
-  reset              rebuild the database from seed
-  undo               restore DB before your last statement
-  sandbox            free-play mode with the shop schema
-  help               this text`;
+/**
+ * Classify a console line as meta command or SQL.
+ *
+ * @param input - Raw console text.
+ * @returns Parsed command.
+ */
+export function parseConsoleInput(input: string): MetaCommand {
+  const trimmed = input.trim();
+  if (!trimmed) return { kind: 'sql', sql: '' };
+  return matchMetaCommand(trimmed) ?? { kind: 'sql', sql: trimmed };
+}
+
+export interface ConsoleParse {
+  /** Meta commands found on their own lines, in order. */
+  metas: MetaCommand[];
+  /** Everything that is not a meta-command line, in order. */
+  sql: string;
+  /** True when `sql` holds at least one non-comment, non-blank character. */
+  sqlHasCode: boolean;
+}
+
+/**
+ * Parse an editor buffer line by line: a line that is exactly a meta command
+ * (outside string literals and comments) becomes a command, and every other
+ * line stays SQL. This lets typed commands work alongside the seeded editor
+ * content — the level's mission comment or the sandbox example query — so the
+ * "type help" hint in the empty result state always holds.
+ *
+ * @param input - Raw editor buffer.
+ * @returns Commands, remaining SQL, and whether that SQL has executable code.
+ */
+export function parseConsoleLines(input: string): ConsoleParse {
+  const metas: MetaCommand[] = [];
+  let sql = '';
+  let sqlHasCode = false;
+  let line = '';
+  // True while the current line has not entered (or left) a string/comment.
+  let lineClean = true;
+  // Non-blank, non-comment characters seen on the current line.
+  let lineHasCode = false;
+  let inLine = false;
+  let inBlock = false;
+  let quote: '' | "'" | '"' | '`' = '';
+
+  const flush = () => {
+    const meta = lineClean ? matchMetaCommand(line.trim()) : null;
+    if (meta) {
+      metas.push(meta);
+    } else {
+      sql += `${line}\n`;
+      if (lineHasCode) sqlHasCode = true;
+    }
+    line = '';
+    lineClean = true;
+    lineHasCode = false;
+  };
+
+  const n = input.length;
+  let i = 0;
+  while (i < n) {
+    const c = input[i];
+    const c2 = i + 1 < n ? input[i + 1] : '';
+
+    if (inLine) {
+      line += c;
+      if (c === '\n') {
+        inLine = false;
+        flush();
+      }
+      i += 1;
+      continue;
+    }
+    if (inBlock) {
+      lineClean = false;
+      line += c;
+      if (c === '*' && c2 === '/') {
+        line += '/';
+        i += 2;
+        inBlock = false;
+        continue;
+      }
+      i += 1;
+      continue;
+    }
+    if (quote) {
+      // Inside a quoted literal: the text is data, never a command.
+      lineClean = false;
+      lineHasCode = true;
+      line += c;
+      if (c === quote && c2 === quote) {
+        line += quote;
+        i += 2;
+        continue;
+      }
+      if (c === quote) quote = '';
+      i += 1;
+      continue;
+    }
+    if (c === '\n') {
+      flush();
+      i += 1;
+      continue;
+    }
+    if (c === '-' && c2 === '-' && (i === 0 || /\s/.test(input[i - 1]))) {
+      // Line comment, only after whitespace / at start (not `balance - 100`).
+      inLine = true;
+      lineClean = false;
+      line += c;
+      i += 1;
+      continue;
+    }
+    if (c === '/' && c2 === '*') {
+      inBlock = true;
+      lineClean = false;
+      line += c;
+      i += 1;
+      continue;
+    }
+    if (c === "'" || c === '"' || c === '`') {
+      quote = c;
+      lineClean = false;
+      lineHasCode = true;
+      line += c;
+      i += 1;
+      continue;
+    }
+    if (!/\s/.test(c)) lineHasCode = true;
+    line += c;
+    i += 1;
+  }
+  flush();
+
+  return { metas, sql, sqlHasCode };
+}
