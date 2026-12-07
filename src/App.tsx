@@ -16,7 +16,7 @@ import {
   shopSeed,
   type Level,
 } from './levels';
-import { localize } from './levels/types';
+import { localize, getLevelTask } from './levels/types';
 import { LOCALES, type Locale, t } from './i18n';
 import { translateEditorComments } from './editorLocale';
 import { isolateLatinParentheticals } from './bidi';
@@ -275,7 +275,10 @@ export function App() {
       setShowGoal(true);
       setMobileTab('code');
       setPipeActive(new Set());
-      setEditor('-- ' + localize(level.name, locale) + '\n');
+      // Seed the editor with the level's task/mission as a comment (the prose
+      // challenge, not the solution query); fall back to the level name.
+      const task = getLevelTask(level, locale);
+      setEditor('-- ' + (task ?? localize(level.name, locale)) + '\n');
     },
     [applySeed, locale],
   );
