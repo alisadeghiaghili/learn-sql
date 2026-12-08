@@ -42,6 +42,7 @@ const TOPICS: Record<string, string[]> = {
   ],
   'CTEs (incl. recursive)': ['subq-cte', 'subq-recursive'],
   'Window functions': ['win-rank', 'win-running', 'win-partition', 'win-laglead'],
+  'Window frames, NTILE, FIRST_VALUE': ['win-movavg', 'win-ntile', 'win-firstvalue'],
   'DDL (CREATE/ALTER/DROP)': ['ddl-create', 'ddl-alter', 'ddl-drop'],
   'Data types & casting': ['ddl-types', 'fn-cast'],
   'Constraints': ['ddl-constraints'],
@@ -102,11 +103,11 @@ describe('syllabus coverage', () => {
     expect(missing, `Uncovered/unknown: ${missing.join(', ')}`).toEqual([]);
   });
 
-  it('teaches exactly 79 levels across the full syllabus', () => {
+  it('teaches exactly 82 levels across the full syllabus', () => {
     // B3: pin the exact count so the README number cannot silently drift.
     // 16 sequences: intro 5, filters 5, joins 5, groups 4, functions 10,
-    // advanced-joins 4, subqueries 6, window 4, ddl 5, dml 7, set-ops 4,
-    // views 3, performance 5, transactions 4, debug 5, predict 3 = 79.
-    expect(allLevels.length).toBe(79);
+    // advanced-joins 4, subqueries 6, window 7, ddl 5, dml 7, set-ops 4,
+    // views 3, performance 5, transactions 4, debug 5, predict 3 = 82.
+    expect(allLevels.length).toBe(82);
   });
 });
