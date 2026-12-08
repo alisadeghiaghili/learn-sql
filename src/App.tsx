@@ -125,6 +125,9 @@ export function App() {
   const [txOpen, setTxOpen] = useState(false);
   const [currentMatch, setCurrentMatch] = useState(false);
   const [canUndo, setCanUndo] = useState(false);
+  // Has the learner had at least one failed attempt (SQL error or goal miss)
+  // in the current level? Gates the Solution button.
+  const [failedOnce, setFailedOnce] = useState(false);
 
   const changeLocale = useCallback((newLoc: Locale) => {
     setLocale(newLoc);
@@ -163,6 +166,8 @@ export function App() {
   const undoStack = useRef<Snapshot[]>([]);
   const modeRef = useRef(mode);
   modeRef.current = mode;
+  const failedOnceRef = useRef(false);
+  failedOnceRef.current = failedOnce;
   const dbRef = useRef<LearnSqlDb | null>(null);
   dbRef.current = db;
   const sqlEditorRef = useRef<SqlEditorHandle | null>(null);
@@ -240,6 +245,7 @@ export function App() {
       setSolved(false);
       setCurrentMatch(false);
       setTxOpen(false);
+      setFailedOnce(false);
       statementsRef.current = 0;
       setStatementsIssued(0);
     },
@@ -314,6 +320,7 @@ export function App() {
       } catch (err) {
         const e = err as SqlError;
         const msg = e instanceof Error ? e.message : String(err);
+        setFailedOnce(true);
         setError(msg);
         setErrorDetail(
           e.failedAt != null && e.failedAt > 1
@@ -381,6 +388,7 @@ export function App() {
         setWin(check);
         setCellMatches(check.cellMatches);
         setCurrentMatch(check.solved);
+        if (!check.solved) setFailedOnce(true);
 
         if (check.solved && !solved) {
           setSolved(true);
@@ -455,6 +463,9 @@ export function App() {
         case 'showSolution': {
           const m = modeRef.current;
           if (m.kind === 'level') {
+            // Same gate as the Solution button: no answer before the first
+            // failed attempt.
+            if (!failedOnceRef.current) return;
             // Confirm before clobbering a non-empty draft (#34).
             setEditor((prev) => {
               const draft = prev.trim();
@@ -588,6 +599,9 @@ export function App() {
 
   const activeLevel = mode.kind === 'level' ? mode.level : null;
   const showIntro = mode.kind === 'level' && mode.intro;
+  // Solution stays locked until the learner's first failed attempt in this
+  // level (no exceptions); the sandbox has no solution to show at all.
+  const solutionLocked = mode.kind === 'level' ? !failedOnce : true;
 
   const insertFromSchema = useCallback((name: string) => {
     if (sqlEditorRef.current) {
@@ -732,8 +746,14 @@ export function App() {
             </button>
             <button
               type="button"
-              disabled={!activeLevel}
-              title={!activeLevel ? t('sandboxNoGoal', locale) : undefined}
+              disabled={!activeLevel || solutionLocked}
+              title={
+                !activeLevel
+                  ? t('sandboxNoGoal', locale)
+                  : solutionLocked
+                    ? t('solutionLocked', locale)
+                    : undefined
+              }
               onClick={() => {
                 setIsNavOpen(false);
                 void handleMeta({ kind: 'showSolution' });
@@ -905,6 +925,14 @@ export function App() {
               </button>
               <button
                 type="button"
+                disabled={solutionLocked}
+                title={
+                  mode.kind === 'level'
+                    ? solutionLocked
+                      ? t('solutionLocked', locale)
+                      : undefined
+                    : t('sandboxNoGoal', locale)
+                }
                 onClick={() => void handleMeta({ kind: 'showSolution' })}
               >
                 {t('solution', locale)}

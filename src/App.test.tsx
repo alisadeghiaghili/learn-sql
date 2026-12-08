@@ -1,0 +1,124 @@
+// @vitest-environment jsdom
+/**
+ * App-level tests for the Solution gate: the Solution button (and the typed
+ * `solution` command) stay locked until the learner's first failed attempt —
+ * a SQL error or a goal miss — in the current level.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import '@testing-library/jest-dom/vitest';
+import { App } from './App';
+
+const LOCKED_TITLE = 'The solution unlocks after your first failed attempt';
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem('learnsql.lang', 'en');
+  // Skip the welcome dialog (App reads ?NODEMO at boot).
+  window.history.replaceState({}, '', '/?NODEMO');
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+});
+
+function solutionButtons(): HTMLButtonElement[] {
+  return screen.getAllByRole('button', { name: 'Solution' }) as HTMLButtonElement[];
+}
+
+async function enterFirstLevel(): Promise<HTMLTextAreaElement> {
+  render(<App />);
+  // Wait for the sandbox database to boot and render its schema.
+  await waitFor(() => {
+    expect(document.querySelectorAll('.table-card').length).toBeGreaterThan(0);
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Levels' }));
+  fireEvent.click(await screen.findByRole('button', { name: /intro-select-all/ }));
+  // Level mode: the header switches from "Sandbox" to the level name.
+  await waitFor(() => {
+    expect(document.querySelector('.level-title')?.textContent).toContain(
+      'Retrieve Everything',
+    );
+  });
+  return screen.getByLabelText('SQL editor') as HTMLTextAreaElement;
+}
+
+describe('Solution gate', () => {
+  it('locks until the first failed attempt, then unlocks and re-locks on reset', async () => {
+    const ta = await enterFirstLevel();
+
+    // Both Solution buttons (nav drawer + editor toolbar) start locked.
+    expect(solutionButtons()).toHaveLength(2);
+    for (const b of solutionButtons()) {
+      expect(b).toBeDisabled();
+      expect(b).toHaveAttribute('title', LOCKED_TITLE);
+    }
+
+    // The typed `solution` command is gated too: the draft stays untouched.
+    fireEvent.change(ta, { target: { value: 'solution' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run SQL' }));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(ta.value).toBe('solution');
+
+    // A SQL error counts as the first failed attempt → buttons unlock.
+    fireEvent.change(ta, { target: { value: 'SELECT * FROM nope;' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run SQL' }));
+    await waitFor(() => {
+      for (const b of solutionButtons()) expect(b).toBeEnabled();
+    });
+
+    // Unlocked: clicking Solution fills the reference solution.
+    fireEvent.click(solutionButtons()[0]);
+    await waitFor(() => {
+      expect(ta.value).toBe('SELECT * FROM customers;\n');
+    });
+
+    // Reset re-locks the button for a fresh attempt.
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    await waitFor(() => {
+      for (const b of solutionButtons()) expect(b).toBeDisabled();
+    });
+  }, 15000);
+
+  it('unlocks on a wrong-but-runnable query (goal miss, no SQL error)', async () => {
+    const ta = await enterFirstLevel();
+    for (const b of solutionButtons()) expect(b).toBeDisabled();
+
+    // Valid SQL that misses the goal: runs cleanly, still counts as a failed
+    // attempt (the statement counter proves the run had no SQL error).
+    fireEvent.change(ta, { target: { value: 'SELECT id FROM customers;' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run SQL' }));
+    await waitFor(() => {
+      expect(document.querySelector('.level-meta')?.textContent).toContain(
+        'Statements: 1',
+      );
+    });
+    for (const b of solutionButtons()) expect(b).toBeEnabled();
+  }, 15000);
+
+  it('keeps Solution disabled in the sandbox (nothing to solve there)', async () => {
+    render(<App />);
+    // Wait for the sandbox database to boot.
+    await waitFor(() => {
+      expect(document.querySelectorAll('.table-card').length).toBeGreaterThan(0);
+    });
+    // The landing view (sandbox) must not offer a Solution before any attempt.
+    const buttons = solutionButtons();
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const b of buttons) {
+      expect(b).toBeDisabled();
+      expect(b).toHaveAttribute('title', 'Not available in the sandbox');
+    }
+  }, 15000);
+});
