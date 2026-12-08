@@ -294,4 +294,73 @@ GROUP BY customers.name;`,
   ],
 };
 
-export const joinsLevels: Level[] = [innerJoin, leftJoin, fanoutJoin];
+/**
+ * Anti-join: the LEFT JOIN + IS NULL pattern for "rows with no match".
+ * The seed adds a sixth customer (Margaret Hamilton) who never ordered, so
+ * the anti-join has a real answer instead of an empty result.
+ */
+const antijoinSeed = `
+${shopSeed}
+INSERT INTO customers (id, name, city, signup_year) VALUES
+  (6, 'Margaret Hamilton', NULL, 2023);
+`;
+
+export const antiJoin: Level = {
+  id: 'joins-antijoin',
+  name: {
+    fa: 'پاد-اتصال: مشتریانی که هرگز سفارش نداده‌اند',
+    en: 'Anti-join: customers who never ordered',
+    de: 'Anti-Join: Kunden, die nie bestellt haben',
+  },
+  hint: {
+    fa: 'با `LEFT JOIN` همه مشتریان را نگه دار، بعد ردیف‌هایی را بردار که ستون کلید سمت راست `NULL` است: `WHERE orders.id IS NULL`. معادل دیگرش `NOT EXISTS` است.',
+    en: 'Keep every customer with a `LEFT JOIN`, then drop rows whose right-side key is `NULL`: `WHERE orders.id IS NULL`. The equivalent pattern is `NOT EXISTS`.',
+    de: 'Halte alle Kunden mit `LEFT JOIN`, dann entferne Zeilen, deren rechtes Schlüsselfeld `NULL` ist: `WHERE orders.id IS NULL`. Das äquivalente Muster ist `NOT EXISTS`.',
+  },
+  schema: shopSchema,
+  seed: antijoinSeed,
+  solution: `SELECT customers.name
+FROM customers
+LEFT JOIN orders ON orders.customer_id = customers.id
+WHERE orders.id IS NULL;`,
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['name'],
+    rows: [['Margaret Hamilton']],
+    orderMatters: false,
+    requires: ['select', 'join'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## پرسش معکوس: چه کسهایی جفت نداشتند؟',
+          'INNER JOIN فقط «جفت‌های موجود» را نشان می‌دهد. اما پرسش‌های واقعی اغلب معکوس‌اند: «کدام مشتری **هرگز** چیزی نخریده؟» به این الگو **anti-join** (پاد-اتصال) می‌گویند.',
+          '> 💡 **دو روش معادل:** (۱) `LEFT JOIN` + `WHERE <ستون کلید سمت راست> IS NULL` — ردیف‌های بی‌جفت، ستون‌های راست را NULL می‌بینند؛ (۲) `NOT EXISTS (subquery)`. نسخهٔ LEFT JOIN را اینجا خودتان بنویسید.',
+        ],
+        en: [
+          '## The inverse question: who had no match?',
+          'INNER JOIN only shows pairs that exist. But real questions are often inverted: "which customer **never** bought anything?" This pattern is called an **anti-join**.',
+          '> 💡 **Two equivalent recipes:** (1) `LEFT JOIN` + `WHERE <right-side key column> IS NULL` — unmatched rows see NULL on the right; (2) `NOT EXISTS (subquery)`. Write the LEFT JOIN version yourself here.',
+        ],
+        de: [
+          '## Die umgekehrte Frage: wer hatte keinen Treffer?',
+          'INNER JOIN zeigt nur existente Paare. Aber echte Fragen sind oft umgekehrt: „Welcher Kunde hat **nie** gekauft?“ Dieses Muster heißt **Anti-Join**.',
+          '> 💡 **Zwei äquivalente Rezepte:** (1) `LEFT JOIN` + `WHERE <rechtes Schlüsselfeld> IS NULL` — Zeilen ohne Treffer sehen rechts NULL; (2) `NOT EXISTS (Unterabfrage)`. Schreibe hier selbst die LEFT-JOIN-Version.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'نام مشتریانی را برگردانید که تاکنون **هیچ سفارشی** ثبت نکرده‌اند.'],
+        en: ['## Challenge Objective', 'Return the names of customers who have placed **no orders at all**.'],
+        de: ['## Ziel der Übung', 'Gib die Namen der Kunden zurück, die **überhaupt keine Bestellung** aufgegeben haben.'],
+      },
+    },
+  ],
+};
+
+export const joinsLevels: Level[] = [innerJoin, leftJoin, fanoutJoin, antiJoin];
