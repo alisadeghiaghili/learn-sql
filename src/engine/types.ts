@@ -82,6 +82,17 @@ export type WinCondition =
        * schema goal checks column existence in addition to the table name.
        */
       columns?: Record<string, string[]>;
+    }
+  | {
+      /**
+       * Prediction goal: the learner must write `-- predict: <N>` (N = the
+       * number of rows the pre-filled query will return) before running it.
+       * Solved when the prediction equals the actual row count. The level
+       * pairs this with `initialSql` so the query is given, not written.
+       */
+      type: 'predict';
+      /** Actual number of rows the given query returns. */
+      rows: number;
     };
 
 /** Outcome of comparing player state to a win condition. */

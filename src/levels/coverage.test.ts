@@ -51,6 +51,11 @@ const TOPICS: Record<string, string[]> = {
     'debug-fanout-sum',
     'debug-order-missing',
   ],
+  'Predict the result (predict goal)': [
+    'predict-leftjoin-rows',
+    'predict-group-rows',
+    'predict-join-filter-rows',
+  ],
   'Functions & CASE': [
     'fn-string',
     'fn-concat',
@@ -88,11 +93,11 @@ describe('syllabus coverage', () => {
     expect(missing, `Uncovered/unknown: ${missing.join(', ')}`).toEqual([]);
   });
 
-  it('teaches exactly 67 levels across the full syllabus', () => {
+  it('teaches exactly 70 levels across the full syllabus', () => {
     // B3: pin the exact count so the README number cannot silently drift.
-    // 15 sequences: intro 4, filters 5, joins 2, groups 2, functions 10,
+    // 16 sequences: intro 4, filters 5, joins 2, groups 2, functions 10,
     // advanced-joins 4, subqueries 6, window 4, ddl 5, dml 5, set-ops 4,
-    // views 3, performance 4, transactions 4, debug 5 = 67.
-    expect(allLevels.length).toBe(67);
+    // views 3, performance 4, transactions 4, debug 5, predict 3 = 70.
+    expect(allLevels.length).toBe(70);
   });
 });

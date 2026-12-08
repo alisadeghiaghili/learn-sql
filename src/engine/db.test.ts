@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { createDatabase } from './db';
-import { compareResults } from './compare';
+import { compareResults, extractPrediction } from './compare';
 import { allLevels, shopSchema, shopSeed } from '../levels';
 
 describe('LearnSqlDb', () => {
@@ -38,6 +38,11 @@ describe('level solutions satisfy goals', () => {
         const dump = db.dumpTable(level.goal.table);
         const check = compareResults(dump, level.goal);
         expect(check.solved, `${level.id}: ${check.reason}`).toBe(true);
+      } else if (level.goal.type === 'predict') {
+        expect(extractPrediction(level.solution), `${level.id}: prediction`).toBe(
+          level.goal.rows,
+        );
+        expect(res.rows.length, `${level.id}: predicted != actual`).toBe(level.goal.rows);
       }
       db.close();
     });

@@ -59,6 +59,15 @@ describe('level hints', () => {
         } else if (goal.type === 'schema') {
           const missing = goal.tables.filter((name) => !db.hasTable(name));
           expect(missing, `${level.id}: missing tables`).toEqual([]);
+        } else if (goal.type === 'predict') {
+          // The solution must carry the prediction comment and the query it
+          // predicts must really return that many rows.
+          const { extractPrediction } = await import('../engine/compare');
+          expect(
+            extractPrediction(level.solution),
+            `${level.id}: solution must carry -- predict: <rows>`,
+          ).toBe(goal.rows);
+          expect(res.rows.length, `${level.id}: predicted rows != actual`).toBe(goal.rows);
         }
       } finally {
         db.close();

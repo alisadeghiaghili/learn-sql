@@ -18,6 +18,7 @@ import { viewLevels } from './views';
 import { performanceLevels } from './performance';
 import { transactionLevels } from './transactions';
 import { debugLevels } from './debug';
+import { predictLevels } from './predict';
 import { shopSchema, shopSeed } from './shopSchema';
 
 export const sequences: SequenceInfo[] = [
@@ -230,6 +231,20 @@ export const sequences: SequenceInfo[] = [
       de: 'Fünf Abfragen, die laufen aber falsch antworten: die `= NULL`-Falle, LEFT JOIN wird INNER, NOT IN + NULL, fan-out-aufgeblähte SUM und LIMIT ohne ORDER BY.',
     },
     levels: debugLevels,
+  },
+  {
+    id: 'predict',
+    displayName: {
+      fa: '۱۶. پیش‌بینی خروجی (Predict the Result)',
+      en: '16. Predict the Result',
+      de: '16. Das Ergebnis vorhersagen (Predict the Result)',
+    },
+    about: {
+      fa: 'کوئری داده می‌شود و شما قبل از اجرا باید تعداد ردیف‌های خروجی را حدس بزنید: LEFT JOIN، GROUP BY و JOIN+WHERE با کامنت `-- predict:`.',
+      en: 'The query is given; before running it you must predict the row count: LEFT JOIN, GROUP BY and JOIN+WHERE with a `-- predict:` comment.',
+      de: 'Die Abfrage ist gegeben; vor dem Ausführen musst du die Zeilenzahl vorhersagen: LEFT JOIN, GROUP BY und JOIN+WHERE mit `-- predict:`-Kommentar.',
+    },
+    levels: predictLevels,
   },
 ];
 

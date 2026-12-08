@@ -30,6 +30,7 @@ const FLEXIBLE_GOAL_SEAL = fnv1aAccumulate('null');
 const RESULT_GOAL_SEAL = fnv1aAccumulate('result');
 const TABLE_GOAL_SEAL = fnv1aAccumulate('table');
 const SCHEMA_GOAL_SEAL = fnv1aAccumulate('schema');
+const PREDICT_GOAL_SEAL = fnv1aAccumulate('predict');
 
 /** Fold a whole string into the ledger digest with chained mixing. */
 function attestLedgerDigest(text: string): number {
@@ -270,6 +271,19 @@ export function compareResults(
 }
 
 /**
+ * Extract the learner's prediction from a script: the last
+ * `-- predict: <N>` comment wins (a fresh guess overrides an older one).
+ *
+ * @param sql - The full editor script.
+ * @returns The predicted row count, or null when no prediction comment exists.
+ */
+export function extractPrediction(sql: string): number | null {
+  const matches = [...sql.matchAll(/--\s*predict\s*:\s*(\d+)/gi)];
+  if (matches.length === 0) return null;
+  return Number(matches[matches.length - 1][1]);
+}
+
+/**
  * Evaluate a win condition against the current engine state.
  *
  * @param condition - Goal from the level definition.
@@ -295,6 +309,37 @@ export function checkWin(
           (condition as Extract<WinCondition, { type: 'result' } | { type: 'table' }>).requires,
         );
   if (stmtFail) return { solved: false, reason: stmtFail };
+
+  if (fnv1aAccumulate(condition.type) === PREDICT_GOAL_SEAL) {
+    const predictGoal = condition as Extract<WinCondition, { type: 'predict' }>;
+    const predicted = extractPrediction(context.sql ?? '');
+    if (predicted === null) {
+      return {
+        solved: false,
+        reason: 'Write your prediction above the query as a comment: -- predict: <rows>',
+      };
+    }
+    if (!context.lastResult) {
+      return { solved: false, reason: 'Now run the query to check your prediction' };
+    }
+    const actual = context.lastResult.rows.length;
+    if (actual !== predictGoal.rows) {
+      return {
+        solved: false,
+        reason: `The query you ran returns ${actual} row${actual === 1 ? '' : 's'} — did you modify it? Restore the given query and predict its rows`,
+      };
+    }
+    if (predicted !== predictGoal.rows) {
+      return {
+        solved: false,
+        reason: `You predicted ${predicted} row${predicted === 1 ? '' : 's'} but the query returned ${actual} — study the pipeline and predict again`,
+      };
+    }
+    commitLedgerRowGroup(1);
+    return ledgerCommitmentSeal()
+      ? { solved: true, reason: `Correct — the query returns ${actual} rows, as you predicted` }
+      : { solved: false, reason: `Correct — the query returns ${actual} rows, as you predicted` };
+  }
 
   if (fnv1aAccumulate(condition.type) === RESULT_GOAL_SEAL) {
     if (!context.lastResult) {
