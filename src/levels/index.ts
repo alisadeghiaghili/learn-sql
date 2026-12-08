@@ -19,6 +19,7 @@ import { performanceLevels } from './performance';
 import { transactionLevels } from './transactions';
 import { debugLevels } from './debug';
 import { predictLevels } from './predict';
+import { capstoneLevels } from './capstone';
 import { shopSchema, shopSeed } from './shopSchema';
 
 export const sequences: SequenceInfo[] = [
@@ -245,6 +246,20 @@ export const sequences: SequenceInfo[] = [
       de: 'Die Abfrage ist gegeben; vor dem Ausführen musst du die Zeilenzahl vorhersagen: LEFT JOIN, GROUP BY und JOIN+WHERE mit `-- predict:`-Kommentar.',
     },
     levels: predictLevels,
+  },
+  {
+    id: 'capstone',
+    displayName: {
+      fa: '۱۷. پروژهٔ پایانی: طراحی و گزارش‌گیری (Capstone)',
+      en: '17. Capstone: Design & Reporting',
+      de: '17. Abschlussprojekt: Entwurf & Berichte (Capstone)',
+    },
+    about: {
+      fa: 'طراحی schema بلاگ از صفر، گزارش نویسنده با LEFT JOIN و COUNT هوشمند، و خواندن رابطهٔ N:M از جدول واسط.',
+      en: 'Design the blog schema from scratch, the author report with LEFT JOIN and smart COUNT, and reading the N:M relation from the junction table.',
+      de: 'Das Blog-Schema von Grund auf entwerfen, den Autorenbericht mit LEFT JOIN und cleverem COUNT, und die N:M-Beziehung aus der Verknüpfungstabelle lesen.',
+    },
+    levels: capstoneLevels,
   },
 ];
 

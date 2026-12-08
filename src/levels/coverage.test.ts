@@ -66,6 +66,11 @@ const TOPICS: Record<string, string[]> = {
     'predict-group-rows',
     'predict-join-filter-rows',
   ],
+  'Capstone: schema design from spec + junction reporting': [
+    'capstone-schema',
+    'capstone-report',
+    'capstone-tags',
+  ],
   'Functions & CASE': [
     'fn-string',
     'fn-concat',
@@ -103,11 +108,12 @@ describe('syllabus coverage', () => {
     expect(missing, `Uncovered/unknown: ${missing.join(', ')}`).toEqual([]);
   });
 
-  it('teaches exactly 82 levels across the full syllabus', () => {
+  it('teaches exactly 85 levels across the full syllabus', () => {
     // B3: pin the exact count so the README number cannot silently drift.
-    // 16 sequences: intro 5, filters 5, joins 5, groups 4, functions 10,
+    // 17 sequences: intro 5, filters 5, joins 5, groups 4, functions 10,
     // advanced-joins 4, subqueries 6, window 7, ddl 5, dml 7, set-ops 4,
-    // views 3, performance 5, transactions 4, debug 5, predict 3 = 82.
-    expect(allLevels.length).toBe(82);
+    // views 3, performance 5, transactions 4, debug 5, predict 3,
+    // capstone 3 = 85.
+    expect(allLevels.length).toBe(85);
   });
 });
