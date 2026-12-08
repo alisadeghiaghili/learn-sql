@@ -50,6 +50,7 @@ const TOPICS: Record<string, string[]> = {
   'Set operations': ['set-union', 'set-union-all', 'set-intersect', 'set-except'],
   'Views': ['view-basic', 'view-join', 'view-materialized'],
   'Indexes & performance': ['perf-index', 'perf-explain', 'perf-composite', 'perf-nostar'],
+  'Sargability (range predicates vs functions on columns)': ['perf-sargable'],
   'Transactions & ACID': ['tx-commit', 'tx-atomic', 'tx-rollback', 'tx-acid'],
   'Debugging broken queries (initialSql prefill)': [
     'debug-null-equality',
@@ -100,11 +101,11 @@ describe('syllabus coverage', () => {
     expect(missing, `Uncovered/unknown: ${missing.join(', ')}`).toEqual([]);
   });
 
-  it('teaches exactly 77 levels across the full syllabus', () => {
+  it('teaches exactly 78 levels across the full syllabus', () => {
     // B3: pin the exact count so the README number cannot silently drift.
     // 16 sequences: intro 5, filters 5, joins 5, groups 3, functions 10,
     // advanced-joins 4, subqueries 6, window 4, ddl 5, dml 7, set-ops 4,
-    // views 3, performance 4, transactions 4, debug 5, predict 3 = 77.
-    expect(allLevels.length).toBe(77);
+    // views 3, performance 5, transactions 4, debug 5, predict 3 = 78.
+    expect(allLevels.length).toBe(78);
   });
 });
