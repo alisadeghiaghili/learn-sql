@@ -399,4 +399,78 @@ export const upsert: Level = {
   ],
 };
 
-export const dmlLevels: Level[] = [insertOne, insertMany, update, deleteRows, upsert];
+/**
+ * RETURNING: get the inserted rows back from the INSERT itself, no second
+ * SELECT needed. Dialect note included (not available on MySQL 8.0).
+ */
+export const insertReturning: Level = {
+  id: 'dml-returning',
+  name: {
+    fa: 'بازگرداندن ردیف‌های درج‌شده (RETURNING)',
+    en: 'Return the inserted rows (RETURNING)',
+    de: 'Eingefügte Zeilen zurückgeben (RETURNING)',
+  },
+  hint: {
+    fa: 'بعد از VALUES clauses، `RETURNING id, name` بیاورید تا خودِ INSERT ردیف‌های ساخته‌شده را برگرداند.',
+    en: 'Append `RETURNING id, name` after the VALUES clauses so the INSERT itself returns the created rows.',
+    de: 'Hängen Sie nach den VALUES-Klauseln `RETURNING id, name` an, damit der INSERT selbst die erzeugten Zeilen zurückgibt.',
+  },
+  schema: 'CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT NOT NULL);',
+  seed: '',
+  solution: "INSERT INTO users (name) VALUES ('Ada'), ('Alan') RETURNING id, name;",
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['id', 'name'],
+    rows: [
+      [1, 'Ada'],
+      [2, 'Alan'],
+    ],
+    orderMatters: false,
+    requires: ['insert'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## RETURNING: یک رفت‌وبرگشت کمتر',
+          'الگوی رایج تا امروز: INSERT، بعد SELECT جداگانه برای دیدن نتیجه. اما وقتی خودِ دستور می‌داند چه ردیف‌هایی ساخته (و با چه idهایی)، چرا دوباره بگردیم؟',
+          '```sql',
+          "INSERT INTO users (name) VALUES ('Ada') RETURNING id, name;",
+          '```',
+          '> 💡 `RETURNING` هر ستونی از ردیف‌های تحت تأثیر را برمی‌گرداند — برای UPDATE و DELETE هم کار می‌کند («چه ردیف‌هایی عوض شدند؟» بدون اسنپ‌شات قبل/بعد).',
+          '> ⚠️ **نکتهٔ دیالکت:** SQLite (از ۳.۳۵)، PostgreSQL، SQL Server و Oracle دارند؛ **MySQL 8.0 ندارد** (MARIA DB دارد). کد portable باید این وابستگی را بداند.',
+        ],
+        en: [
+          '## RETURNING: one round-trip less',
+          'The pattern so far: INSERT, then a separate SELECT to see the result. But when the statement itself knows which rows it created (and with which ids), why search again?',
+          '```sql',
+          "INSERT INTO users (name) VALUES ('Ada') RETURNING id, name;",
+          '```',
+          '> 💡 `RETURNING` returns any column of the affected rows — it works with UPDATE and DELETE too ("which rows changed?" without before/after snapshots).',
+          '> ⚠️ **Dialect note:** SQLite (since 3.35), PostgreSQL, SQL Server and Oracle have it; **MySQL 8.0 does not** (MariaDB does). Portable code must know this dependency.',
+        ],
+        de: [
+          '## RETURNING: eine Round-Trip weniger',
+          'Das bisherige Muster: INSERT, dann ein separates SELECT für das Ergebnis. Aber wenn die Anweisung selbst weiß, welche Zeilen sie erzeugt hat (und mit welchen IDs), warum noch einmal suchen?',
+          '```sql',
+          "INSERT INTO users (name) VALUES ('Ada') RETURNING id, name;",
+          '```',
+          '> 💡 `RETURNING` gibt beliebige Spalten der betroffenen Zeilen zurück — funktioniert auch mit UPDATE und DELETE („welche Zeilen haben sich geändert?“ ohne Vorher/Nachher-Snapshots).',
+          '> ⚠️ **Dialekt-Hinweis:** SQLite (seit 3.35), PostgreSQL, SQL Server und Oracle haben es; **MySQL 8.0 nicht** (MariaDB schon). Portabler Code muss diese Abhängigkeit kennen.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'با یک `INSERT` چندمقداری، کاربران Ada و Alan را درج کنید و **خودِ دستور** ردیف‌های ساخته‌شده (`id` و `name`) را برگرداند.'],
+        en: ['## Challenge Objective', 'Insert Ada and Alan with one multi-value `INSERT` and have **the statement itself** return the created rows (`id` and `name`).'],
+        de: ['## Ziel der Übung', 'Fügen Sie Ada und Alan mit einem Mehrwerte-`INSERT` ein und lassen Sie **die Anweisung selbst** die erzeugten Zeilen (`id` und `name`) zurückgeben.'],
+      },
+    },
+  ],
+};
+
+export const dmlLevels: Level[] = [insertOne, insertMany, update, deleteRows, upsert, insertReturning];
