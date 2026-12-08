@@ -121,4 +121,23 @@ describe('Solution gate', () => {
       expect(b).toHaveAttribute('title', 'Not available in the sandbox');
     }
   }, 15000);
+
+  it('pre-fills the editor with the debugging level initialSql', async () => {
+    render(<App />);
+    await waitFor(() => {
+      expect(document.querySelectorAll('.table-card').length).toBeGreaterThan(0);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Levels' }));
+    fireEvent.click(await screen.findByRole('button', { name: /debug-null-equality/ }));
+    await waitFor(() => {
+      expect(document.querySelector('.level-title')?.textContent).toBeTruthy();
+    });
+    const ta = screen.getByLabelText('SQL editor') as HTMLTextAreaElement;
+    // The mission comment seeds first, then the broken query below it.
+    expect(ta.value).toContain('WHERE city = NULL;');
+    expect(ta.value.startsWith('--')).toBe(true);
+    expect(ta.value.indexOf('SELECT name FROM customers')).toBeGreaterThan(
+      ta.value.indexOf('--'),
+    );
+  }, 15000);
 });

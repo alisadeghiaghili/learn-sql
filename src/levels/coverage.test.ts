@@ -44,6 +44,13 @@ const TOPICS: Record<string, string[]> = {
   'Views': ['view-basic', 'view-join', 'view-materialized'],
   'Indexes & performance': ['perf-index', 'perf-explain', 'perf-composite', 'perf-nostar'],
   'Transactions & ACID': ['tx-commit', 'tx-atomic', 'tx-rollback', 'tx-acid'],
+  'Debugging broken queries (initialSql prefill)': [
+    'debug-null-equality',
+    'debug-left-join-where',
+    'debug-not-in-null',
+    'debug-fanout-sum',
+    'debug-order-missing',
+  ],
   'Functions & CASE': [
     'fn-string',
     'fn-concat',
@@ -81,11 +88,11 @@ describe('syllabus coverage', () => {
     expect(missing, `Uncovered/unknown: ${missing.join(', ')}`).toEqual([]);
   });
 
-  it('teaches exactly 62 levels across the full syllabus', () => {
+  it('teaches exactly 67 levels across the full syllabus', () => {
     // B3: pin the exact count so the README number cannot silently drift.
-    // 14 sequences: intro 4, filters 5, joins 2, groups 2, functions 10,
+    // 15 sequences: intro 4, filters 5, joins 2, groups 2, functions 10,
     // advanced-joins 4, subqueries 6, window 4, ddl 5, dml 5, set-ops 4,
-    // views 3, performance 4, transactions 4 = 62.
-    expect(allLevels.length).toBe(62);
+    // views 3, performance 4, transactions 4, debug 5 = 67.
+    expect(allLevels.length).toBe(67);
   });
 });

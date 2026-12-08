@@ -41,6 +41,12 @@ export interface Level {
   seed: string;
   /** Reference solution (used for golf par and `show solution`). */
   solution: string;
+  /**
+   * Optional SQL pre-filled into the editor when the level opens (below the
+   * mission comment). Used by debugging levels that start from a broken
+   * query the learner must fix.
+   */
+  initialSql?: string;
   goal: WinCondition;
   startDialog?: DialogStep[];
   /** SQL keywords / statements that error if used. */

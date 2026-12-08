@@ -283,8 +283,10 @@ export function App() {
       setPipeActive(new Set());
       // Seed the editor with the level's task/mission as a comment (the prose
       // challenge, not the solution query); fall back to the level name.
+      // Debugging levels may also pre-fill a broken query via `initialSql`.
       const task = getLevelTask(level, locale);
-      setEditor('-- ' + (task ?? localize(level.name, locale)) + '\n');
+      const prefill = level.initialSql?.trim() ? `${level.initialSql.trimEnd()}\n` : '';
+      setEditor('-- ' + (task ?? localize(level.name, locale)) + '\n' + prefill);
     },
     [applySeed, locale],
   );

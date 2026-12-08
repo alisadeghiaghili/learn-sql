@@ -17,6 +17,7 @@ import { setOpsLevels } from './set-ops';
 import { viewLevels } from './views';
 import { performanceLevels } from './performance';
 import { transactionLevels } from './transactions';
+import { debugLevels } from './debug';
 import { shopSchema, shopSeed } from './shopSchema';
 
 export const sequences: SequenceInfo[] = [
@@ -215,6 +216,20 @@ export const sequences: SequenceInfo[] = [
       de: 'BEGIN, COMMIT, ROLLBACK, atomare Überweisungen und die ACID-Garantien.',
     },
     levels: transactionLevels,
+  },
+  {
+    id: 'debug',
+    displayName: {
+      fa: '۱۵. عیب‌یابی کوئری‌های خراب (Debugging)',
+      en: '15. Debugging Broken Queries',
+      de: '15. Fehlerhafte Abfragen reparieren (Debugging)',
+    },
+    about: {
+      fa: 'پنج کوئری خراب که اجرا می‌شوند ولی جواب غلط می‌دهند: تلهٔ `= NULL، تنزل LEFT JOIN به INNER، دام NOT IN با NULL، تورم SUM بر اثر fan-out، و LIMIT بدون ORDER BY.',
+      en: 'Five queries that run but answer wrongly: the `= NULL` trap, LEFT JOIN degrading to INNER, the NOT IN + NULL trap, fan-out-inflated SUM, and LIMIT without ORDER BY.',
+      de: 'Fünf Abfragen, die laufen aber falsch antworten: die `= NULL`-Falle, LEFT JOIN wird INNER, NOT IN + NULL, fan-out-aufgeblähte SUM und LIMIT ohne ORDER BY.',
+    },
+    levels: debugLevels,
   },
 ];
 
