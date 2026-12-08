@@ -57,29 +57,33 @@ Win conditions are `result` (columns + rows, order optional), `table`, or
 
 ## The curriculum
 
-Fourteen guided sequences, **62 levels**, spanning the full SQL syllabus:
+Eighteen guided sequences, **89 levels**, spanning the full SQL syllabus:
 
 | # | Sequence | Covers | Levels |
 |:-:|---|---|:-:|
-| 1 | Introduction | `SELECT`, projection, `WHERE`, `ORDER BY`, `LIMIT` | 4 |
+| 1 | Introduction | `SELECT`, projection, `WHERE`, `ORDER BY`, `LIMIT`, `OFFSET`/pagination | 5 |
 | 2 | Filtering Rows | `AND`/`OR`, `IN`, `BETWEEN`, `LIKE`, `NOT LIKE`, `IS NULL`, `DISTINCT` | 5 |
-| 3 | Joining Tables | `INNER JOIN`, `LEFT JOIN` | 2 |
-| 4 | Aggregation | `COUNT`, `SUM`, `GROUP BY`, `HAVING` | 2 |
+| 3 | Joining Tables | `INNER JOIN`, `LEFT JOIN`, fan-out counting, anti-join, cardinality & junction tables | 5 |
+| 4 | Aggregation | `COUNT`/`SUM`/`AVG`, `GROUP BY`, `HAVING`, `COUNT(*)` vs `COUNT(col)`, multi-column grouping | 4 |
 | 5 | Functions & CASE | string / math / date functions, `CASE`, `COALESCE`/`IFNULL`, `CAST` | 10 |
 | 6 | Advanced Joins | `CROSS`, `SELF`, `RIGHT`, `FULL OUTER` | 4 |
 | 7 | Subqueries & CTEs | scalar / `IN` / `EXISTS`, derived tables, `WITH`, recursive CTEs | 6 |
-| 8 | Window Functions | `RANK`, running totals, `PARTITION BY`, `LAG`/`LEAD` | 4 |
+| 8 | Window Functions | `RANK`, running totals, `PARTITION BY`, `LAG`/`LEAD`, framed moving averages, `NTILE`, `FIRST_VALUE` | 7 |
 | 9 | DDL & Schema Design | `CREATE`/`ALTER`/`DROP`, data types, constraints | 5 |
-| 10 | Modifying Data (DML) | `INSERT`, `UPDATE`, `DELETE`, upserts | 5 |
+| 10 | Modifying Data (DML) | `INSERT`, `UPDATE`, `DELETE`, upserts, `RETURNING`, foreign keys & `CASCADE`, SELECT-first habit | 8 |
 | 11 | Set Operations | `UNION`, `UNION ALL`, `INTERSECT`, `EXCEPT` | 4 |
 | 12 | Views | `CREATE VIEW`, complex views, materialized-view pattern | 3 |
-| 13 | Indexes & Performance | `CREATE INDEX`, `EXPLAIN QUERY PLAN`, composite indexes, tuning | 4 |
+| 13 | Indexes & Performance | `CREATE INDEX`, `EXPLAIN QUERY PLAN`, composite indexes, sargable predicates, tuning | 5 |
 | 14 | Transactions & ACID | `BEGIN`/`COMMIT`/`ROLLBACK`, atomic ops, isolation | 4 |
+| 15 | Debugging | broken-query repair: `= NULL`, LEFT JOIN + WHERE trap, `NOT IN` + NULL, fan-out SUM, missing `ORDER BY` | 5 |
+| 16 | Predict the Result | predict the row count of a given query before running it (`-- predict:`) | 3 |
+| 17 | Capstone | design a blog schema from spec, author/comment report, N:M tag counts | 3 |
+| 18 | Dialect Tour | concatenation, date formatting, and auto-increment keys across dialects | 3 |
 
 ## Features
 
 - **Sandbox** — free SQL against a small in-browser shop schema (customers, products, orders).
-- **Leveled challenges** — the 14 sequences above, each with a hint, a goal, and a reference solution.
+- **Leveled challenges** — the 18 sequences above, each with a hint, a goal, and a reference solution.
 - **Goal compare** — result sets diffed cell-by-cell; matching cells highlight green.
 - **Query pipeline** — clause stages (FROM, JOIN, WHERE, GROUP, HAVING, SELECT, DISTINCT, ORDER, LIMIT, plus WITH/UNION) light from your actual SQL; comments and string literals are ignored, and a failed run clears the bar.
 - **Meta commands** — `levels`, `hint`, `show goal`, `show solution`, `reset`, `sandbox`, `undo`, `help`.
