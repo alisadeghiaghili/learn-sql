@@ -332,4 +332,81 @@ GROUP BY action;`,
   ],
 };
 
-export const groupsLevels: Level[] = [groupBy, havingSum, countNullSemantics];
+/**
+ * Multi-column GROUP BY: one row per distinct combination of the grouping
+ * columns — finer buckets than single-column grouping.
+ */
+export const multiColumnGroup: Level = {
+  id: 'groups-multi',
+  name: {
+    fa: 'گروه‌بندی چندستونه (دو معیار)',
+    en: 'Multi-column GROUP BY (two keys)',
+    de: 'GROUP BY mit mehreren Spalten (zwei Schlüssel)',
+  },
+  hint: {
+    fa: 'هر ترکیب یکتای «مشتری + ماه» یک سطل است: `GROUP BY customer_id, strftime(\'%Y-%m\', order_date)`.',
+    en: 'Each distinct "customer + month" combination is one bucket: `GROUP BY customer_id, strftime(\'%Y-%m\', order_date)`.',
+    de: 'Jede verschiedene Kombination „Kunde + Monat“ ist ein Eimer: `GROUP BY customer_id, strftime(\'%Y-%m\', order_date)`.',
+  },
+  schema: shopSchema,
+  seed: shopSeed,
+  solution: `SELECT customer_id,
+       strftime('%Y-%m', order_date) AS month,
+       COUNT(*) AS n
+FROM orders
+GROUP BY customer_id, strftime('%Y-%m', order_date)
+ORDER BY customer_id, month;`,
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['customer_id', 'month', 'n'],
+    rows: [
+      [1, '2024-01', 1],
+      [1, '2024-02', 1],
+      [1, '2024-05', 1],
+      [2, '2024-02', 1],
+      [2, '2024-05', 1],
+      [3, '2024-03', 2],
+      [4, '2024-04', 1],
+      [4, '2024-06', 1],
+      [5, '2024-04', 1],
+    ],
+    orderMatters: true,
+    requires: ['select'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## سطل‌های ریزتر با چند ستون',
+          '`GROUP BY category` یک سطل per دسته می‌سازد. با دو ستون — `GROUP BY customer_id, month` — سطل‌ها ریزتر می‌شوند: **هر ترکیب یکتا** از دو ستون یک سطل و یک ردیف خروجی.',
+          '> 💡 تعداد ردیف‌های خروجی ≤ حاصل‌ضرب تعداد مقادیر یکتای هر ستون است (و معمولاً کمتر — فقط ترکیب‌های *واقعاً دیده‌شده* سطل می‌شوند). Grace در مارچ دو سفارش دارد: آن دو در **یک** سطل فرو می‌روند (`n = 2`).',
+          '> ⚠️ عبارت `strftime(...)` را در GROUP BY تکرار کنید (نه فقط در SELECT) — SQLite اجازهٔ گروه‌بندی با alias می‌دهد ولی این الگو بین دیالکت‌ها portable نیست.',
+        ],
+        en: [
+          '## Finer buckets with several columns',
+          '`GROUP BY category` makes one bucket per category. With two columns — `GROUP BY customer_id, month` — the buckets get finer: **each distinct combination** of the two columns becomes one bucket and one output row.',
+          '> 💡 Output rows ≤ the product of the distinct values of each column (and usually fewer — only combinations actually *seen* get a bucket). Grace has two March orders: they collapse into **one** bucket (`n = 2`).',
+          '> ⚠️ Repeat the `strftime(...)` expression in GROUP BY (not just in SELECT) — SQLite allows grouping by alias, but this pattern is not portable across dialects.',
+        ],
+        de: [
+          '## Feinere Eimer mit mehreren Spalten',
+          '`GROUP BY category` erzeugt einen Eimer pro Kategorie. Mit zwei Spalten — `GROUP BY customer_id, month` — werden die Eimer feiner: **Jede verschiedene Kombination** der beiden Spalten wird ein Eimer und eine Ausgabenzeile.',
+          '> 💡 Ausgabenzeilen ≤ Produkt der verschiedenen Werte pro Spalte (meist weniger — nur tatsächlich *gesehene* Kombinationen bekommen einen Eimer). Grace hat zwei März-Bestellungen: sie fallen in **einen** Eimer (`n = 2`).',
+          '> ⚠️ Wiederholen Sie den Ausdruck `strftime(...)` in GROUP BY (nicht nur in SELECT) — SQLite erlaubt Gruppieren per Alias, aber dieses Muster ist über Dialekte nicht portabel.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'به‌ازای هر ترکیب «مشتری + ماه» تعداد سفارش‌ها را بشمارید و با `customer_id` و بعد ماه مرتب کنید.'],
+        en: ['## Challenge Objective', 'Count the orders per "customer + month" combination, ordered by `customer_id` then month.'],
+        de: ['## Ziel der Übung', 'Zählen Sie die Bestellungen pro „Kunde + Monat“-Kombination, sortiert nach `customer_id` und dann Monat.'],
+      },
+    },
+  ],
+};
+
+export const groupsLevels: Level[] = [groupBy, havingSum, countNullSemantics, multiColumnGroup];
