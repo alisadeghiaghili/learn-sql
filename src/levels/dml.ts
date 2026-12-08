@@ -589,4 +589,107 @@ SELECT id, author_id, title FROM books;`,
   ],
 };
 
-export const dmlLevels: Level[] = [insertOne, insertMany, update, deleteRows, upsert, insertReturning, fkCascade];
+/**
+ * The professional habit: preview the blast radius with SELECT (same WHERE)
+ * before mutating, then mutate, then show the final state.
+ */
+export const selectFirstHabit: Level = {
+  id: 'dml-select-first',
+  name: {
+    fa: 'عادت حرفه‌ای: SELECT قبل از UPDATE',
+    en: 'The professional habit: SELECT before UPDATE',
+    de: 'Die professionelle Gewohnheit: SELECT vor UPDATE',
+  },
+  hint: {
+    fa: 'اول با همان `WHERE` ردیف‌های تحت تأثیر را SELECT کنید (پیش‌نمایش)، بعد UPDATE را بزنید، و در پایان وضعیت نهایی جدول را برگردانید.',
+    en: 'First SELECT the affected rows with the same `WHERE` (preview), then run the UPDATE, and finally return the table\u2019s final state.',
+    de: 'Wählen Sie zuerst die betroffenen Zeilen mit demselben `WHERE` (Vorschau), führen Sie dann das UPDATE aus und geben Sie zuletzt den Endzustand der Tabelle zurück.',
+  },
+  schema: `
+CREATE TABLE users (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL
+);
+`,
+  seed: `
+INSERT INTO users (id, name, role) VALUES
+  (1, 'Ada Lovelace', 'admin'),
+  (2, 'Alan Turing', 'user'),
+  (3, 'Grace Hopper', 'admin');
+`,
+  solution: `SELECT id, name, role FROM users WHERE role = 'admin';
+UPDATE users SET role = 'user' WHERE role = 'admin';
+SELECT id, name, role FROM users ORDER BY id;`,
+  golfPar: 3,
+  goal: {
+    type: 'result',
+    columns: ['id', 'name', 'role'],
+    rows: [
+      [1, 'Ada Lovelace', 'user'],
+      [2, 'Alan Turing', 'user'],
+      [3, 'Grace Hopper', 'user'],
+    ],
+    orderMatters: true,
+    requires: ['select', 'update'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## اول نگاه کن، بعد دست بزن',
+          '`UPDATE` و `DELETE` تنها دستورهایی هستند که می‌توانند داده را **برگردان‌ناپذیر** خراب کنند. عادت حرفه‌ای‌ها همیشه سه‌مرحله‌ای است:',
+          '```sql',
+          "-- ۱. پیش‌نمایش: چه ردیف‌هایی تحت تأثیر قرار می‌گیرند؟",
+          "SELECT id, name, role FROM users WHERE role = 'admin';",
+          '-- ۲. تغییر',
+          "UPDATE users SET role = 'user' WHERE role = 'admin';",
+          '-- ۳. بررسی نهایی',
+          'SELECT id, name, role FROM users ORDER BY id;',
+          '```',
+          '> 💡 اگر مرحلهٔ ۱ بیشتر از آنچه انتظار داشتید ردیف نشان داد، همان‌جا می‌فهمید — قبل از اینکه دیر شود. در محیط production این الگو را داخل تراکنش (`BEGIN`/`COMMIT`) هم می‌پیچند.',
+          '> ⚠️ و هشدار همیشگی: `UPDATE` یا `DELETE` **بدون WHERE** یعنی کل جدول. این کوئری را فقط در sandbox تمرین کنید!',
+        ],
+        en: [
+          '## Look first, then touch',
+          '`UPDATE` and `DELETE` are the only statements that can irreversibly corrupt data. The professional habit is always three steps:',
+          '```sql',
+          "-- 1. Preview: which rows are affected?",
+          "SELECT id, name, role FROM users WHERE role = 'admin';",
+          '-- 2. Mutate',
+          "UPDATE users SET role = 'user' WHERE role = 'admin';",
+          '-- 3. Verify',
+          'SELECT id, name, role FROM users ORDER BY id;',
+          '```',
+          '> 💡 If step 1 shows more rows than expected, you find out right there — before it is too late. In production this pattern is usually wrapped in a transaction (`BEGIN`/`COMMIT`) as well.',
+          '> ⚠️ And the eternal warning: an `UPDATE` or `DELETE` **without WHERE** means the whole table. Practice this only in the sandbox!',
+        ],
+        de: [
+          '## Erst schauen, dann anfassen',
+          '`UPDATE` und `DELETE` sind die einzigen Anweisungen, die Daten unwiderruflich zerstören können. Die professionelle Gewohnheit ist immer dreistufig:',
+          '```sql',
+          '-- 1. Vorschau: welche Zeilen sind betroffen?',
+          "SELECT id, name, role FROM users WHERE role = 'admin';",
+          '-- 2. Ändern',
+          "UPDATE users SET role = 'user' WHERE role = 'admin';",
+          '-- 3. Prüfen',
+          'SELECT id, name, role FROM users ORDER BY id;',
+          '```',
+          '> 💡 Wenn Schritt 1 mehr Zeilen zeigt als erwartet, erfahren Sie es sofort — bevor es zu spät ist. In Produktion wird dieses Muster meist zusätzlich in eine Transaktion (`BEGIN`/`COMMIT`) gewickelt.',
+          '> ⚠️ Und die ewige Warnung: ein `UPDATE` oder `DELETE` **ohne WHERE** bedeutet die ganze Tabelle. Üben Sie das nur im Sandbox!',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'همهٔ کاربرانِ `admin` را به `user` تنزل دهید — اما با الگوی سه‌مرحله‌ای: پیش‌نمایش SELECT، بعد UPDATE، و در پایان وضعیت نهایی جدول را برگردانید.'],
+        en: ['## Challenge Objective', 'Demote every `admin` user to `user` — but with the three-step pattern: SELECT preview, then UPDATE, and finally return the table\u2019s final state.'],
+        de: ['## Ziel der Übung', 'Stufen Sie alle `admin`-Benutzer zu `user` herab — aber mit dem dreistufigen Muster: SELECT-Vorschau, dann UPDATE, und zuletzt den Endzustand der Tabelle zurückgeben.'],
+      },
+    },
+  ],
+};
+
+export const dmlLevels: Level[] = [insertOne, insertMany, update, deleteRows, upsert, insertReturning, fkCascade, selectFirstHabit];

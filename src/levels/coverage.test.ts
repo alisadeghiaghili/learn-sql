@@ -49,6 +49,7 @@ const TOPICS: Record<string, string[]> = {
   'DML (INSERT/UPDATE/DELETE)': ['dml-insert', 'dml-insert-many', 'dml-update', 'dml-delete', 'dml-upsert'],
   'RETURNING clause': ['dml-returning'],
   'Foreign keys, PRAGMA enforcement, CASCADE': ['dml-fk-cascade'],
+  'SELECT-before-mutation habit': ['dml-select-first'],
   'Set operations': ['set-union', 'set-union-all', 'set-intersect', 'set-except'],
   'Views': ['view-basic', 'view-join', 'view-materialized'],
   'Indexes & performance': ['perf-index', 'perf-explain', 'perf-composite', 'perf-nostar'],
@@ -113,12 +114,12 @@ describe('syllabus coverage', () => {
     expect(missing, `Uncovered/unknown: ${missing.join(', ')}`).toEqual([]);
   });
 
-  it('teaches exactly 88 levels across the full syllabus', () => {
+  it('teaches exactly 89 levels across the full syllabus', () => {
     // B3: pin the exact count so the README number cannot silently drift.
     // 18 sequences: intro 5, filters 5, joins 5, groups 4, functions 10,
-    // advanced-joins 4, subqueries 6, window 7, ddl 5, dml 7, set-ops 4,
+    // advanced-joins 4, subqueries 6, window 7, ddl 5, dml 8, set-ops 4,
     // views 3, performance 5, transactions 4, debug 5, predict 3,
-    // capstone 3, dialects 3 = 88.
-    expect(allLevels.length).toBe(88);
+    // capstone 3, dialects 3 = 89.
+    expect(allLevels.length).toBe(89);
   });
 });
