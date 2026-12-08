@@ -473,4 +473,120 @@ export const insertReturning: Level = {
   ],
 };
 
-export const dmlLevels: Level[] = [insertOne, insertMany, update, deleteRows, upsert, insertReturning];
+/**
+ * Foreign keys in action: SQLite does not enforce them by default, the
+ * PRAGMA turns enforcement on per connection, and ON DELETE CASCADE decides
+ * what happens to children when a parent row dies.
+ */
+export const fkCascade: Level = {
+  id: 'dml-fk-cascade',
+  name: {
+    fa: 'کلید خارجی، PRAGMA و CASCADE',
+    en: 'Foreign keys, the PRAGMA, and CASCADE',
+    de: 'Fremdschlüssel, das PRAGMA und CASCADE',
+  },
+  hint: {
+    fa: 'اول `PRAGMA foreign_keys = ON;` (وگرنه SQLite قیود را اجرا نمی‌کند)، بعد `DELETE FROM authors WHERE id = 2;` و در پایان جدول `books` را بخوانید.',
+    en: 'First `PRAGMA foreign_keys = ON;` (otherwise SQLite will not enforce the constraints), then `DELETE FROM authors WHERE id = 2;`, and finally read the `books` table.',
+    de: 'Zuerst `PRAGMA foreign_keys = ON;` (sonst erzwingt SQLite die Bedingungen nicht), dann `DELETE FROM authors WHERE id = 2;` und zuletzt die Tabelle `books` lesen.',
+  },
+  schema: `
+CREATE TABLE authors (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL
+);
+
+CREATE TABLE books (
+  id INTEGER PRIMARY KEY,
+  author_id INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  FOREIGN KEY (author_id) REFERENCES authors(id) ON DELETE CASCADE
+);
+`,
+  seed: `
+INSERT INTO authors (id, name) VALUES (1, 'Ada Lovelace'), (2, 'Alan Turing');
+INSERT INTO books (id, author_id, title) VALUES
+  (1, 1, 'Book A'),
+  (2, 1, 'Book B'),
+  (3, 2, 'Book C');
+`,
+  solution: `PRAGMA foreign_keys = ON;
+DELETE FROM authors WHERE id = 2;
+SELECT id, author_id, title FROM books;`,
+  golfPar: 3,
+  goal: {
+    type: 'table',
+    table: 'books',
+    columns: ['id', 'author_id', 'title'],
+    rows: [
+      [1, 1, 'Book A'],
+      [2, 1, 'Book B'],
+    ],
+    orderMatters: false,
+    requires: ['pragma', 'delete'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## کلید خارجی چه قولی می‌دهد؟',
+          '`FOREIGN KEY (author_id) REFERENCES authors(id)` یعنی: «هر `author_id` در `books` باید در `authors` وجود داشته باشد.» ردیف یتیم ممنوع.',
+          '> ⚠️ **دام بزرگ SQLite:** برخلاف PostgreSQL و MySQL، SQLite این قیود را به‌صورت پیش‌فرض **اجرا نمی‌کند**! enforcement به‌ازای هر اتصال با `PRAGMA foreign_keys = ON;` روشن می‌شود. بدون آن، `INSERT` با `author_id = 99` بدون هیچ خطایی ردیف یتیم می‌سازد.',
+          'اولین آزمایش‌تان همین باشد: بدون PRAGMA یک کتاب با `author_id = 99` درج کنید — هیچ خطایی نمی‌گیرید! بعد PRAGMA را روشن کنید و دوباره تلاش کنید: این‌بار خطای `FOREIGN KEY constraint failed` می‌گیرید. (اگر ردیف یتیم ساختید، بعداً پاکش کنید.)',
+        ],
+        en: [
+          '## What does a foreign key promise?',
+          '`FOREIGN KEY (author_id) REFERENCES authors(id)` means: "every `author_id` in `books` must exist in `authors`." Orphan rows are forbidden.',
+          '> ⚠️ **The big SQLite trap:** unlike PostgreSQL and MySQL, SQLite does **not enforce** these constraints by default! Enforcement is per connection via `PRAGMA foreign_keys = ON;`. Without it, an `INSERT` with `author_id = 99` creates an orphan row with no error at all.',
+          'Make that your first experiment: insert a book with `author_id = 99` without the PRAGMA — no error! Then turn the PRAGMA on and retry: now you get `FOREIGN KEY constraint failed`. (If you created an orphan row, delete it afterwards.)',
+        ],
+        de: [
+          '## Was verspricht ein Fremdschlüssel?',
+          '`FOREIGN KEY (author_id) REFERENCES authors(id)` bedeutet: „Jedes `author_id` in `books` muss in `authors` existieren.“ Verwaiste Zeilen sind verboten.',
+          '> ⚠️ **Die große SQLite-Falle:** Anders als PostgreSQL und MySQL erzwingt SQLite diese Bedingungen standardmäßig **nicht**! Enforcement gilt pro Verbindung über `PRAGMA foreign_keys = ON;`. Ohne ihn erzeugt ein `INSERT` mit `author_id = 99` ohne Fehler eine verwaiste Zeile.',
+          'Machen Sie das zum ersten Experiment: Buch mit `author_id = 99` ohne PRAGMA einfügen — kein Fehler! Dann PRAGMA einschalten und wiederholen: jetzt kommt `FOREIGN KEY constraint failed`. (Falls eine verwaiste Zeile entstand, danach löschen.)',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## وقتی والد حذف شد: CASCADE',
+          'اگر ردیفی که دیگران به آن ارجاع می‌دهند حذف شود، سرنوشت فرزندان را شما تعیین می‌کنید:',
+          '- `ON DELETE CASCADE`: فرزندان هم حذف می‌شوند (کتاب‌های نویسنده هم از قفسه کنار می‌روند).',
+          '- `ON DELETE SET NULL`: کلید والد NULL می‌شود (کتاب می‌ماند، بی‌نویسنده).',
+          '- `NO ACTION`/`RESTRICT` (پیش‌فرض): حذف والد ممنوع می‌شود.',
+          'مأموریت: enforcement را روشن کنید، نویسندهٔ ۲ را حذف کنید و کتاب‌های باقی‌مانده را ببینید — کتاب «Book C» با CASCADE حذف می‌شود.',
+        ],
+        en: [
+          '## When the parent dies: CASCADE',
+          'If a row that others reference is deleted, you decide the children\u2019s fate:',
+          '- `ON DELETE CASCADE`: the children are deleted too (the author\u2019s books leave the shelf as well).',
+          '- `ON DELETE SET NULL`: the parent key becomes NULL (the book stays, authorless).',
+          '- `NO ACTION`/`RESTRICT` (the default): deleting the parent is forbidden.',
+          'Mission: turn enforcement on, delete author 2, and look at the remaining books — "Book C" disappears with CASCADE.',
+        ],
+        de: [
+          '## Wenn der Elternteil stirbt: CASCADE',
+          'Wird eine referenzierte Zeile gelöscht, bestimmen Sie das Schicksal der Kinder:',
+          '- `ON DELETE CASCADE`: die Kinder werden mit gelöscht (die Bücher des Autors verlassen das Regal ebenfalls).',
+          '- `ON DELETE SET NULL`: der Elternschlüssel wird NULL (das Buch bleibt, ohne Autor).',
+          '- `NO ACTION`/`RESTRICT` (Standard): Löschen des Elternteils ist verboten.',
+          'Auftrag: Enforcement einschalten, Autor 2 löschen und die verbleibenden Bücher ansehen — „Book C“ verschwindet mit CASCADE.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'با `PRAGMA foreign_keys = ON` enforcement را روشن کنید، نویسندهٔ شناسهٔ ۲ را حذف کنید، و سپس وضعیت نهایی جدول `books` را برگردانید.'],
+        en: ['## Challenge Objective', 'Turn enforcement on with `PRAGMA foreign_keys = ON`, delete author id 2, and return the final state of the `books` table.'],
+        de: ['## Ziel der Übung', 'Schalten Sie Enforcement mit `PRAGMA foreign_keys = ON` ein, löschen Sie Autor-ID 2 und geben Sie den Endzustand der Tabelle `books` zurück.'],
+      },
+    },
+  ],
+};
+
+export const dmlLevels: Level[] = [insertOne, insertMany, update, deleteRows, upsert, insertReturning, fkCascade];
