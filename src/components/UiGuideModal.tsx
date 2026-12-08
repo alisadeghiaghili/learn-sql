@@ -33,13 +33,22 @@ export function UiGuideModal({
   const [closing, setClosing] = useState(false);
   const reopenTimer = useRef<number | null>(null);
 
+  // Latest callbacks in refs: the effect below must NOT depend on prop
+  // identity. App re-renders with fresh inline callbacks whenever state
+  // changes (e.g. when a tour starts), and an effect re-run would cancel
+  // the pending reopen timer — leaving the modal faded out forever.
+  const onCloseRef = useRef(onClose);
+  const onReopenRef = useRef(onReopen);
+  onCloseRef.current = onClose;
+  onReopenRef.current = onReopen;
+
   useEffect(() => {
     if (!open) {
       setClosing(false);
       return;
     }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -49,32 +58,29 @@ export function UiGuideModal({
         reopenTimer.current = null;
       }
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
   const regions = guideRegions(locale);
   const isRtl = locale === 'fa';
 
-  const startTour = () => {
-    onTour();
+  // Fade the guide out while the region(s) are outlined on screen, then
+  // bring it back so the next region can be highlighted.
+  const closeForTour = (runTour: () => void) => {
+    if (reopenTimer.current != null) window.clearTimeout(reopenTimer.current);
+    runTour();
     setClosing(true);
     reopenTimer.current = window.setTimeout(() => {
       reopenTimer.current = null;
       setClosing(false);
-      onReopen();
+      onReopenRef.current();
     }, TOUR_MS);
   };
 
-  const highlight = (id: string) => {
-    onTour(id);
-    setClosing(true);
-    reopenTimer.current = window.setTimeout(() => {
-      reopenTimer.current = null;
-      setClosing(false);
-      onReopen();
-    }, TOUR_MS);
-  };
+  const startTour = () => closeForTour(() => onTour());
+
+  const highlight = (id: string) => closeForTour(() => onTour(id));
 
   return (
     <div
