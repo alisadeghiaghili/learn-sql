@@ -244,4 +244,92 @@ HAVING SUM(quantity) > 2;`,
   ],
 };
 
-export const groupsLevels: Level[] = [groupBy, havingSum];
+/**
+ * The three COUNT faces and their NULL semantics: COUNT(*) counts rows,
+ * COUNT(col) skips NULLs, COUNT(DISTINCT col) also skips NULLs.
+ */
+export const countNullSemantics: Level = {
+  id: 'groups-count-null',
+  name: {
+    fa: 'سه چهرهٔ COUNT و رفتارشان با NULL',
+    en: 'The three faces of COUNT and their NULL behavior',
+    de: 'Die drei Gesichter von COUNT und ihr NULL-Verhalten',
+  },
+  hint: {
+    fa: '`COUNT(*)` همهٔ ردیف‌ها را می‌شمارد؛ `COUNT(note)` فقط ردیف‌هایی را که note آن‌ها NULL **نیست**؛ `COUNT(DISTINCT user_id)` هم تکراری‌ها و هم NULLها را حذف می‌کند.',
+    en: '`COUNT(*)` counts every row; `COUNT(note)` counts only rows whose note is **not** NULL; `COUNT(DISTINCT user_id)` drops duplicates and NULLs too.',
+    de: '`COUNT(*)` zählt jede Zeile; `COUNT(note)` zählt nur Zeilen mit **nicht-NULL** Notiz; `COUNT(DISTINCT user_id)` verwirft auch Duplikate und NULLs.',
+  },
+  schema: `
+CREATE TABLE events (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER,
+  action TEXT NOT NULL,
+  note TEXT
+);
+`,
+  seed: `
+INSERT INTO events (id, user_id, action, note) VALUES
+  (1, 1, 'click', 'a'),
+  (2, 1, 'click', NULL),
+  (3, 2, 'click', 'b'),
+  (4, NULL, 'view', NULL),
+  (5, 2, 'view', 'c'),
+  (6, NULL, 'view', NULL);
+`,
+  solution: `SELECT action,
+       COUNT(*) AS total,
+       COUNT(note) AS noted,
+       COUNT(DISTINCT user_id) AS users
+FROM events
+GROUP BY action;`,
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['action', 'total', 'noted', 'users'],
+    rows: [
+      ['click', 3, 2, 2],
+      ['view', 3, 1, 1],
+    ],
+    orderMatters: false,
+    requires: ['select'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## COUNT(*) با COUNT(ستون) یکی نیست!',
+          '- `COUNT(*)`: **همهٔ ردیف‌های گروه**، حتی ردیف‌هایی با NULL.',
+          '- `COUNT(note)`: فقط ردیف‌هایی که مقدارشان NULL **نیست** — NULL شمرده نمی‌شود.',
+          '- `COUNT(DISTINCT col)`: مقادیر یکتای غیرNULL؛ تکراری‌ها و NULL هر دو دور ریخته می‌شوند.',
+          '> ⚠️ این تفاوت در گزارش‌های واقعی مرگبار است: «تعداد کل رویدادها» با `COUNT(*)` و «تعداد رویدادهای دارای یادداشت» با `COUNT(note)` — اگر اشتباه بگیرید، عددی که با دادهٔ خام نمی‌خواند تحویل می‌دهید.',
+        ],
+        en: [
+          '## COUNT(*) is not COUNT(column)!',
+          '- `COUNT(*)`: **every row** of the group, NULLs included.',
+          '- `COUNT(note)`: only rows whose value is **not** NULL — NULLs are never counted.',
+          '- `COUNT(DISTINCT col)`: distinct non-NULL values; duplicates and NULLs are both dropped.',
+          '> ⚠️ This distinction is lethal in real reports: "total events" needs `COUNT(*)`, "events with a note" needs `COUNT(note)` — pick wrong and you ship a number that disagrees with the raw data.',
+        ],
+        de: [
+          '## COUNT(*) ist nicht COUNT(Spalte)!',
+          '- `COUNT(*)`: **jede Zeile** der Gruppe, NULLs inklusive.',
+          '- `COUNT(note)`: nur Zeilen mit **nicht-NULL**-Wert — NULLs werden nie gezählt.',
+          '- `COUNT(DISTINCT col)`: verschiedene Nicht-NULL-Werte; Duplikate und NULLs fallen weg.',
+          '> ⚠️ Dieser Unterschied ist in echten Berichten tödlich: „Alle Ereignisse“ braucht `COUNT(*)`, „Ereignisse mit Notiz“ braucht `COUNT(note)`.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'به‌ازای هر `action` چهار ستون برگردانید: `total` (همهٔ ردیف‌ها)، `noted` (ردیف‌های دارای note)، و `users` (تعداد کاربران یکتا — بدون NULL و تکراری).'],
+        en: ['## Challenge Objective', 'For each `action` return four columns: `total` (all rows), `noted` (rows with a note), and `users` (distinct users — no NULLs, no duplicates).'],
+        de: ['## Ziel der Übung', 'Gib pro `action` vier Spalten zurück: `total` (alle Zeilen), `noted` (Zeilen mit Notiz) und `users` (verschiedene Benutzer — ohne NULL, ohne Duplikate).'],
+      },
+    },
+  ],
+};
+
+export const groupsLevels: Level[] = [groupBy, havingSum, countNullSemantics];
