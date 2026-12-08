@@ -71,6 +71,11 @@ const TOPICS: Record<string, string[]> = {
     'capstone-report',
     'capstone-tags',
   ],
+  'Dialect tour (concat, date format, auto-increment)': [
+    'dialect-strings',
+    'dialect-dates',
+    'dialect-autoinc',
+  ],
   'Functions & CASE': [
     'fn-string',
     'fn-concat',
@@ -108,12 +113,12 @@ describe('syllabus coverage', () => {
     expect(missing, `Uncovered/unknown: ${missing.join(', ')}`).toEqual([]);
   });
 
-  it('teaches exactly 85 levels across the full syllabus', () => {
+  it('teaches exactly 88 levels across the full syllabus', () => {
     // B3: pin the exact count so the README number cannot silently drift.
-    // 17 sequences: intro 5, filters 5, joins 5, groups 4, functions 10,
+    // 18 sequences: intro 5, filters 5, joins 5, groups 4, functions 10,
     // advanced-joins 4, subqueries 6, window 7, ddl 5, dml 7, set-ops 4,
     // views 3, performance 5, transactions 4, debug 5, predict 3,
-    // capstone 3 = 85.
-    expect(allLevels.length).toBe(85);
+    // capstone 3, dialects 3 = 88.
+    expect(allLevels.length).toBe(88);
   });
 });

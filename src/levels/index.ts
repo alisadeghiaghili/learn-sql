@@ -20,6 +20,7 @@ import { transactionLevels } from './transactions';
 import { debugLevels } from './debug';
 import { predictLevels } from './predict';
 import { capstoneLevels } from './capstone';
+import { dialectLevels } from './dialects';
 import { shopSchema, shopSeed } from './shopSchema';
 
 export const sequences: SequenceInfo[] = [
@@ -260,6 +261,20 @@ export const sequences: SequenceInfo[] = [
       de: 'Das Blog-Schema von Grund auf entwerfen, den Autorenbericht mit LEFT JOIN und cleverem COUNT, und die N:M-Beziehung aus der Verknüpfungstabelle lesen.',
     },
     levels: capstoneLevels,
+  },
+  {
+    id: 'dialects',
+    displayName: {
+      fa: '۱۸. تور دیالکت‌ها (Dialect Tour)',
+      en: '18. Dialect Tour',
+      de: '18. Dialekt-Tour',
+    },
+    about: {
+      fa: 'سه کار همیشگی با سه نحو: الحاق رشته (`||` در برابر CONCAT)، قالب‌بندی تاریخ (strftime در برابر DATE_FORMAT/to_char/FORMAT) و کلید خودافزا.',
+      en: 'Three everyday jobs, three syntaxes: string concatenation (|| vs CONCAT), date formatting (strftime vs DATE_FORMAT/to_char/FORMAT), and auto-increment keys.',
+      de: 'Alltägliche Aufgaben, drei Syntaxe: Verkettung (|| vs CONCAT), Datumsformatierung (strftime vs DATE_FORMAT/to_char/FORMAT) und Auto-Inkrement-Schlüssel.',
+    },
+    levels: dialectLevels,
   },
 ];
 
