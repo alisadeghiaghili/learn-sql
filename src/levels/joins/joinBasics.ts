@@ -222,4 +222,76 @@ LEFT JOIN orders ON orders.customer_id = customers.id;`,
   ],
 };
 
-export const joinsLevels: Level[] = [innerJoin, leftJoin];
+/**
+ * Fan-out awareness: JOIN + GROUP BY over orders. The dialog makes the
+ * learner count rows per customer *before* summing, so row multiplication
+ * from joins becomes a visible, predicted quantity instead of a surprise.
+ */
+export const fanoutJoin: Level = {
+  id: 'joins-fanout',
+  name: {
+    fa: 'فرو ریختن با JOIN: مجموع سفارش‌ها به‌ازای مشتری',
+    en: 'Aggregate after JOIN: total units per customer',
+    de: 'Aggregation nach JOIN: Stückzahl pro Kunde',
+  },
+  hint: {
+    fa: 'اول بشمارید هر مشتری چند سفارش دارد (همان تعداد ردیف پس از join)، بعد `SUM(orders.quantity)` را با `GROUP BY` بفشارید.',
+    en: 'First count each customer\u2019s orders (that is the post-join row count), then collapse with `SUM(orders.quantity)` and `GROUP BY`.',
+    de: 'Zähle zuerst die Bestellungen pro Kunde (das ist die Zeilenzahl nach dem Join), dann mit `SUM(orders.quantity)` und `GROUP BY` zusammenfassen.',
+  },
+  schema: shopSchema,
+  seed: shopSeed,
+  solution: `SELECT customers.name, SUM(orders.quantity) AS total_qty
+FROM customers
+JOIN orders ON orders.customer_id = customers.id
+GROUP BY customers.name;`,
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['name', 'total_qty'],
+    rows: [
+      ['Ada Lovelace', 4],
+      ['Alan Turing', 3],
+      ['Grace Hopper', 4],
+      ['Edsger Dijkstra', 3],
+      ['Barbara Liskov', 1],
+    ],
+    orderMatters: false,
+    requires: ['select', 'join'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## fan-out: join چند ردیف می‌سازد؟',
+          `وقتی \`customers\` را به \`orders\` جوین می‌کنید، هر مشتری به‌ازای **هر سفارشش** یک ردیف می‌گیرد: Ada سه ردیف، Alan دو ردیف و الی‌آخر. به این تکثیر «fan-out» می‌گویند.`,
+          '> 💡 **قبل از هر SUM بعد از join بشمارید:** «هر ردیف اصلی چند ردیف می‌سازد؟» اگر join شما دو رابطهٔ مستقل یک‌به‌چند را هم‌زمان داشته باشد، این عدد ضرب می‌شود و SUM ورَم می‌شود — در sequence «عیب‌یابی» یک نمونهٔ خرابش را تعمیر خواهید کرد.',
+          'این join اینجا امن است چون هر سفارش دقیقاً به **یک** مشتری وصل می‌شود؛ پس GROUP BY همان fan-out را برمی‌گرداند.',
+        ],
+        en: [
+          '## Fan-out: how many rows does a join make?',
+          'Joining `customers` to `orders` gives each customer one row **per order**: Ada three rows, Alan two, and so on. This multiplication is called fan-out.',
+          '> 💡 **Count before every SUM-after-join:** "how many rows does each source row become?" If your join links two independent one-to-many relations at once, those numbers multiply and SUM inflates — the debugging sequence has a broken example to repair.',
+          'This join is safe because every order matches exactly **one** customer, so GROUP BY folds the fan-out back correctly.',
+        ],
+        de: [
+          '## Fan-out: wie viele Zeilen erzeugt ein Join?',
+          'Verlinkt `customers` mit `orders`, erhält jeder Kunde eine Zeile **pro Bestellung**: Ada drei, Alan zwei, usw. Diese Vervielfachung heißt Fan-out.',
+          '> 💡 **Zähle vor jedem SUM nach dem Join:** „Wie viele Zeilen wird aus jeder Ausgangszeile?“ Verlinkt ein Join zwei unabhängige Eins-viele-Beziehungen gleichzeitig, multiplizieren sich die Zahlen und SUM bläht sich auf — im Debugging-Sequence gibt es ein kaputtes Beispiel zu reparieren.',
+          'Dieser Join ist sicher, weil jede Bestellung genau **einem** Kunden zugeordnet ist; GROUP BY faltet den Fan-out korrekt zurück.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'مجموع تعداد (`quantity`) سفارش‌های هر مشتری را با یک join و GROUP BY برگردانید.'],
+        en: ['## Challenge Objective', 'Return the total `quantity` ordered per customer with one join and a GROUP BY.'],
+        de: ['## Ziel der Übung', 'Gib die summierte `quantity` pro Kunde mit einem Join und GROUP BY zurück.'],
+      },
+    },
+  ],
+};
+
+export const joinsLevels: Level[] = [innerJoin, leftJoin, fanoutJoin];
