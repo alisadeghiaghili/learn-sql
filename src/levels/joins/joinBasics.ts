@@ -363,4 +363,100 @@ WHERE orders.id IS NULL;`,
   ],
 };
 
-export const joinsLevels: Level[] = [innerJoin, leftJoin, fanoutJoin, antiJoin];
+/**
+ * Cardinality and junction tables: the orders table is the physical
+ * resolution of the customers ↔ products many-to-many relation.
+ */
+export const cardinalityJunction: Level = {
+  id: 'joins-cardinality',
+  name: {
+    fa: 'کاردینالیتی و جدول واسط (N:M)',
+    en: 'Cardinality & junction tables (N:M)',
+    de: 'Kardinalität & Verknüpfungstabellen (N:M)',
+  },
+  hint: {
+    fa: 'هر سفارش یک «رابطه» بین یک مشتری و یک کالاست؛ جدول `orders` همان جدول واسط (junction) است. آن را به هر دو طرف جوین کنید.',
+    en: 'Each order is one "relationship" between a customer and a product; `orders` is the junction table. Join it to both sides.',
+    de: 'Jede Bestellung ist eine „Beziehung“ zwischen einem Kunden und einem Produkt; `orders` ist die Verknüpfungstabelle. Verlinke sie mit beiden Seiten.',
+  },
+  schema: shopSchema,
+  seed: shopSeed,
+  solution: `SELECT customers.name AS customer, products.name AS product
+FROM orders
+JOIN customers ON customers.id = orders.customer_id
+JOIN products ON products.id = orders.product_id;`,
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['customer', 'product'],
+    rows: [
+      ['Ada Lovelace', 'Keyboard'],
+      ['Ada Lovelace', 'SQL Handbook'],
+      ['Ada Lovelace', 'Monitor'],
+      ['Alan Turing', 'Monitor'],
+      ['Alan Turing', 'Query Tuning'],
+      ['Grace Hopper', 'Mouse'],
+      ['Grace Hopper', 'Query Tuning'],
+      ['Edsger Dijkstra', 'Keyboard'],
+      ['Edsger Dijkstra', 'Mouse'],
+      ['Barbara Liskov', 'SQL Handbook'],
+    ],
+    orderMatters: false,
+    requires: ['select', 'join'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## سه نوع کاردینالیتی',
+          '- **یک‌به‌یک (۱:۱):** هر ردیف A حداکثر یک ردیف B (مثلاً کاربر ↔ پروفایل).',
+          '- **یک‌به‌چند (۱:N):** هر مشتری چند سفارش دارد، اما هر سفارش فقط یک مشتری — همان رابطهٔ `customers`→`orders`.',
+          '- **چندبه‌چند (N:M):** یک مشتری many کالاها میخرد و هر کالا many مشتری دارد. پایگاه دادهٔ رابطه‌ای این را **مستقیم ذخیره نمی‌کند**.',
+        ],
+        en: [
+          '## The three cardinalities',
+          '- **One-to-one (۱:۱):** each row of A matches at most one row of B (user ↔ profile).',
+          '- **One-to-many (۱:N):** a customer has many orders, but each order has exactly one customer — the `customers`→`orders` relation.',
+          '- **Many-to-many (N:M):** a customer buys many products and each product has many customers. Relational databases do **not** store this directly.',
+        ],
+        de: [
+          '## Die drei Kardinalitäten',
+          '- **Eins-zu-eins (۱:۱):** jede Zeile von A passt höchstens zu einer von B (Benutzer ↔ Profil).',
+          '- **Eins-zu-viele (۱:N):** ein Kunde hat viele Bestellungen, jede Bestellung gehört aber zu genau einem Kunden — die Beziehung `customers`→`orders`.',
+          '- **Viele-zu-viele (N:M):** ein Kunde kauft viele Produkte, jedes Produkt hat viele Kunden. Relationale Datenbanken speichern das **nicht direkt**.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## جدول واسط N:M را حل می‌کند',
+          'راه‌حل کلاسیک: یک جدول میانی (junction/bridge) که دو کلید خارجی را با هم جفت می‌کند — اینجا `orders` با `customer_id` و `product_id`. هر ردیفِ آن یعنی «این مشتری، این کالا را خریده است».',
+          '> 💡 با خواندن جدول واسط و جوین آن به دو طرف، **همهٔ جفت‌های ممکنِ رابطهٔ N:M** بازمی‌گردند — همان چیزی که این مرحله از شما می‌خواهد.',
+        ],
+        en: [
+          '## The junction table resolves N:M',
+          'The classic fix: a middle table pairing two foreign keys — here `orders` with `customer_id` and `product_id`. Each of its rows means "this customer bought this product".',
+          '> 💡 Reading the junction table joined to both sides returns **every possible pair of the N:M relation** — exactly what this level asks for.',
+        ],
+        de: [
+          '## Die Verknüpfungstabelle löst N:M',
+          'Die klassische Lösung: eine Mitteltabelle, die zwei Fremdschlüssel paart — hier `orders` mit `customer_id` und `product_id`. Jede Zeile bedeutet „Dieser Kunde kaufte dieses Produkt“.',
+          '> 💡 Liest man die Verknüpfungstabelle, die mit beiden Seiten verbunden ist, erhält man **jedes mögliche Paar der N:M-Beziehung** — genau das fragt dieses Level ab.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'همهٔ جفت‌های «مشتری–کالا» که حداقل یک سفارش داشته‌اند را برگردانید (ستون‌ها را با AS به `customer` و `product` نام‌گذاری کنید).'],
+        en: ['## Challenge Objective', 'Return every "customer–product" pair that has at least one order (name the columns `customer` and `product` with AS).'],
+        de: ['## Ziel der Übung', 'Gib jedes „Kunde–Produkt“-Paar zurück, das mindestens eine Bestellung hat (benenne die Spalten mit AS in `customer` und `product`).'],
+      },
+    },
+  ],
+};
+
+export const joinsLevels: Level[] = [innerJoin, leftJoin, fanoutJoin, antiJoin, cardinalityJunction];

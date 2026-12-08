@@ -30,6 +30,7 @@ const TOPICS: Record<string, string[]> = {
     'aj-full',
   ],
   'Anti-join (LEFT JOIN + IS NULL)': ['joins-antijoin'],
+  'Cardinality & junction tables (N:M)': ['joins-cardinality'],
   'Subqueries (scalar/IN/EXISTS/derived)': [
     'subq-scalar',
     'subq-in',
@@ -95,11 +96,11 @@ describe('syllabus coverage', () => {
     expect(missing, `Uncovered/unknown: ${missing.join(', ')}`).toEqual([]);
   });
 
-  it('teaches exactly 72 levels across the full syllabus', () => {
+  it('teaches exactly 73 levels across the full syllabus', () => {
     // B3: pin the exact count so the README number cannot silently drift.
-    // 16 sequences: intro 4, filters 5, joins 4, groups 2, functions 10,
+    // 16 sequences: intro 4, filters 5, joins 5, groups 2, functions 10,
     // advanced-joins 4, subqueries 6, window 4, ddl 5, dml 5, set-ops 4,
-    // views 3, performance 4, transactions 4, debug 5, predict 3 = 72.
-    expect(allLevels.length).toBe(72);
+    // views 3, performance 4, transactions 4, debug 5, predict 3 = 73.
+    expect(allLevels.length).toBe(73);
   });
 });
