@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { createDatabase } from './db';
 import { compareResults, extractPrediction } from './compare';
+import { SqlError } from './types';
 import { allLevels, shopSchema, shopSeed } from '../levels';
 
 describe('LearnSqlDb', () => {
@@ -49,6 +50,34 @@ describe('validate (pre-execution syntax check, #61)', () => {
     const db = await createDatabase(shopSchema, shopSeed);
     expect(db.validate('SELECT 1; SELEC 2')).toMatch(/syntax error/i);
     expect(db.validate('SELECT 1; SELECT 2;')).toBeNull();
+    db.close();
+  });
+});
+
+describe('multi-statement run reports (#77)', () => {
+  it('collects one result per successful statement', async () => {
+    const db = await createDatabase(shopSchema, shopSeed);
+    const report = db.run('SELECT 1 AS a; SELECT 2 AS b;');
+    expect(report.results).toHaveLength(2);
+    expect(report.results[0].rows[0][0]).toBe(1);
+    expect(report.results[1].rows[0][0]).toBe(2);
+    // The single-result view keeps using the last one (win-check contract).
+    expect(report.result.rows[0][0]).toBe(2);
+    db.close();
+  });
+
+  it('attaches the successful results to SqlError when a statement fails', async () => {
+    const db = await createDatabase(shopSchema, shopSeed);
+    try {
+      db.run('SELECT 1 AS a; SELEC 2');
+      expect.unreachable('should have thrown');
+    } catch (err) {
+      expect(err).toBeInstanceOf(SqlError);
+      const e = err as SqlError;
+      expect(e.results).toHaveLength(1);
+      expect(e.results?.[0].rows[0][0]).toBe(1);
+      expect(e.failedAt).toBe(2);
+    }
     db.close();
   });
 });

@@ -138,6 +138,9 @@ export function App() {
   const [tables, setTables] = useState<TableInfo[]>([]);
   const [views, setViews] = useState<TableInfo[]>([]);
   const [result, setResult] = useState<QueryResult | null>(null);
+  // Sandbox multi-statement runs show one labelled panel per statement (#77);
+  // level mode keeps the single-result display.
+  const [statementResults, setStatementResults] = useState<QueryResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cellMatches, setCellMatches] = useState<boolean[][] | undefined>();
   const [win, setWin] = useState<WinCheck | null>(null);
@@ -318,6 +321,7 @@ export function App() {
       setDb(next);
       refreshSchema(next);
       setResult(null);
+      setStatementResults(null);
       setPipeActive(new Set());
       setPipeCounts(null);
       setError(null);
@@ -423,6 +427,13 @@ export function App() {
             : null,
         );
         setResult(null);
+        // Sandbox: keep the results of the statements that did succeed so
+        // nothing is silently hidden (#77).
+        setStatementResults(
+          currentMode.kind === 'sandbox' && e.results && e.results.length > 0
+            ? e.results
+            : null,
+        );
         setCellMatches(undefined);
         setWin(null);
         setCurrentMatch(false);
@@ -437,6 +448,13 @@ export function App() {
 
       const res = report.result;
       setResult(res);
+      // Sandbox only: one labelled panel per statement (#77). Level mode
+      // keeps the single-result display used by the win check.
+      setStatementResults(
+        currentMode.kind === 'sandbox' && report.results.length > 1
+          ? report.results
+          : null,
+      );
       // Per-stage row counts for the pipeline badges: the prefixes of the
       // last statement are counted on the same database right after the run.
       // Never fatal — an unusual shape just means fewer badges.
@@ -616,6 +634,7 @@ export function App() {
             setDb(restored);
             refreshSchema(restored);
             setResult(null);
+            setStatementResults(null);
             setPipeActive(new Set());
             setPipeCounts(null);
             setError(null);
@@ -1126,6 +1145,7 @@ export function App() {
           </div>
           <ResultGrid
             result={result}
+            statementResults={statementResults}
             cellMatches={cellMatches}
             error={error}
             errorDetail={errorDetail}

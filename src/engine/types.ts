@@ -21,6 +21,12 @@ export interface QueryResult {
  */
 export interface RunReport {
   result: QueryResult;
+  /**
+   * One result per successful statement, in script order (length ===
+   * `succeeded`). The sandbox shows these as labelled panels (#77); level
+   * mode keeps using `result` (the last one) for the win check.
+   */
+  results: QueryResult[];
   /** Statements executed (0-based index of the failing statement, or total on success). */
   executed: number;
   /** Statements that succeeded. */
@@ -111,12 +117,23 @@ export class SqlError extends Error {
   succeeded?: number;
   /** Total statements in the script. */
   executed?: number;
+  /** Results of the statements that succeeded before the failure (#77). */
+  results?: QueryResult[];
 
-  constructor(message: string, info?: { failedAt?: number; succeeded?: number; executed?: number }) {
+  constructor(
+    message: string,
+    info?: {
+      failedAt?: number;
+      succeeded?: number;
+      executed?: number;
+      results?: QueryResult[];
+    },
+  ) {
     super(message);
     this.name = 'SqlError';
     this.failedAt = info?.failedAt;
     this.succeeded = info?.succeeded;
     this.executed = info?.executed;
+    this.results = info?.results;
   }
 }

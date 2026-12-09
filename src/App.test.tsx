@@ -193,3 +193,44 @@ describe('Draft and history persistence (#60)', () => {
     });
   }, 15000);
 });
+
+describe('Sandbox statement panels (#77)', () => {
+  it('shows a labelled panel per statement and keeps them on partial failure', async () => {
+    render(<App />);
+    await waitFor(() => {
+      expect(document.querySelectorAll('.table-card').length).toBeGreaterThan(0);
+    });
+    const ta = screen.getByLabelText('SQL editor') as HTMLTextAreaElement;
+
+    // Two SELECTs → two labelled panels.
+    fireEvent.change(ta, { target: { value: 'SELECT 1 AS a;\nSELECT 2 AS b;' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run SQL' }));
+    await waitFor(() => {
+      expect(document.querySelectorAll('.statement-panel').length).toBe(2);
+    });
+    expect(screen.getByText('Statement 1')).toBeTruthy();
+    expect(screen.getByText('Statement 2')).toBeTruthy();
+
+    // A failing second statement: the first statement's panel stays visible.
+    fireEvent.change(ta, { target: { value: 'SELECT 1 AS a;\nSELEC 2;' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run SQL' }));
+    await waitFor(() => {
+      expect(document.querySelectorAll('.statement-panel').length).toBe(1);
+    });
+    expect(screen.getByText('Statement 1')).toBeTruthy();
+  }, 15000);
+
+  it('keeps the single-result display for a lone statement', async () => {
+    render(<App />);
+    await waitFor(() => {
+      expect(document.querySelectorAll('.table-card').length).toBeGreaterThan(0);
+    });
+    const ta = screen.getByLabelText('SQL editor') as HTMLTextAreaElement;
+    fireEvent.change(ta, { target: { value: 'SELECT 1 AS a;' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run SQL' }));
+    await waitFor(() => {
+      expect(document.querySelectorAll('.data-grid').length).toBe(1);
+    });
+    expect(document.querySelectorAll('.statement-panel').length).toBe(0);
+  }, 15000);
+});
