@@ -1259,6 +1259,24 @@ button:disabled {
   color: var(--danger);
 }
 
+/* Per-statement result panels for sandbox multi-statement runs (#77). */
+.statement-panel {
+  border-top: 1px solid var(--border);
+}
+
+.statement-panel:first-child {
+  border-top: none;
+}
+
+.statement-panel + .result-status {
+  border-top: 1px solid var(--border);
+}
+
+.result-status .stmt-label {
+  color: var(--goal);
+  font-weight: 700;
+}
+
 .err-detail {
   padding: 4px 12px 6px;
   font-family: var(--mono);

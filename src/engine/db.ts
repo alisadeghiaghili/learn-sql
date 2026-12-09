@@ -206,6 +206,7 @@ export class LearnSqlDb {
 
     const first: QueryResult = { columns: [], rows: [], changes: 0, message: 'OK' };
     let last: QueryResult = first;
+    const results: QueryResult[] = [];
     let succeeded = 0;
     try {
       for (let idx = 0; idx < statements.length; idx += 1) {
@@ -227,12 +228,18 @@ export class LearnSqlDb {
             out.message = 'OK';
           }
         }
+        results.push(out);
         last = out;
       }
-      return { result: last, executed: succeeded, succeeded };
+      return { result: last, results, executed: succeeded, succeeded };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      throw new SqlError(msg, { failedAt: succeeded + 1, succeeded, executed: statements.length });
+      throw new SqlError(msg, {
+        failedAt: succeeded + 1,
+        succeeded,
+        executed: statements.length,
+        results,
+      });
     }
   }
 
