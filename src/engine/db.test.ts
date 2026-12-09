@@ -40,6 +40,8 @@ describe('validate (pre-execution syntax check, #61)', () => {
       "SELECT * FROM customers ORDER BY name WHERE city = 'Tehran';",
     );
     expect(err).toMatch(/syntax error/i);
+    // The raw format explainSqlError patterns on: near "TOKEN": syntax error.
+    expect(err).toContain('near "WHERE"');
     db.close();
   });
 

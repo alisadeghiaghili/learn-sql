@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createDatabase, restoreDatabase, type LearnSqlDb } from './engine/db';
 import { checkWin } from './engine/compare';
+import { explainSqlError, type SqlHint } from './engine/syntaxHelp';
 import type { QueryResult, TableInfo, WinCheck } from './engine/types';
 import { SqlError, type RunReport } from './engine/types';
 import {
@@ -154,7 +155,7 @@ export function App() {
     return draft ?? `${t('editorPlaceholder', locale)}SELECT * FROM customers;\n`;
   });
   const [history, setHistory] = useState<string[]>(() => loadJSON(HISTORY_KEY, [] as string[]));
-  const [syntaxError, setSyntaxError] = useState<string | null>(null);
+  const [syntaxError, setSyntaxError] = useState<SqlHint | null>(null);
   const [showGoal, setShowGoal] = useState(true);
   const [showLevels, setShowLevels] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -204,15 +205,18 @@ export function App() {
   }, []);
 
   // Pre-execution syntax check (#61/#62): after a short typing pause, compile
-  // the draft against the live engine without running it.
+  // the draft against the live engine without running it. The raw engine
+  // message is shown verbatim, plus a localized guidance hint when one of the
+  // confident patterns in explainSqlError applies.
   useEffect(() => {
     if (!db) return;
     const id = window.setTimeout(() => {
       const { sql, sqlHasCode } = parseConsoleLines(editor);
-      setSyntaxError(sqlHasCode ? db.validate(sql) : null);
+      const raw = sqlHasCode ? db.validate(sql) : null;
+      setSyntaxError(raw ? explainSqlError(sql, raw, locale) : null);
     }, 500);
     return () => window.clearTimeout(id);
-  }, [editor, db]);
+  }, [editor, db, locale]);
 
   const [isLangOpen, setIsLangOpen] = useState(false);
   const [isSupportOpen, setIsSupportOpen] = useState(false);
@@ -1087,7 +1091,12 @@ export function App() {
             />
             {syntaxError && (
               <div className="syntax-warn" role="status">
-                ⚠ {syntaxError}
+                <span className="syntax-warn-msg">⚠ {syntaxError.message}</span>
+                {syntaxError.hint && (
+                  <span className="syntax-warn-hint" dir="auto">
+                    {syntaxError.hint}
+                  </span>
+                )}
               </div>
             )}
           </div>
