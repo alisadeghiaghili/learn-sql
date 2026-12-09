@@ -17,6 +17,10 @@ import { setOpsLevels } from './set-ops';
 import { viewLevels } from './views';
 import { performanceLevels } from './performance';
 import { transactionLevels } from './transactions';
+import { debugLevels } from './debug';
+import { predictLevels } from './predict';
+import { capstoneLevels } from './capstone';
+import { dialectLevels } from './dialects';
 import { shopSchema, shopSeed } from './shopSchema';
 
 export const sequences: SequenceInfo[] = [
@@ -215,6 +219,62 @@ export const sequences: SequenceInfo[] = [
       de: 'BEGIN, COMMIT, ROLLBACK, atomare Überweisungen und die ACID-Garantien.',
     },
     levels: transactionLevels,
+  },
+  {
+    id: 'debug',
+    displayName: {
+      fa: '۱۵. عیب‌یابی کوئری‌های خراب (Debugging)',
+      en: '15. Debugging Broken Queries',
+      de: '15. Fehlerhafte Abfragen reparieren (Debugging)',
+    },
+    about: {
+      fa: 'پنج کوئری خراب که اجرا می‌شوند ولی جواب غلط می‌دهند: تلهٔ `= NULL، تنزل LEFT JOIN به INNER، دام NOT IN با NULL، تورم SUM بر اثر fan-out، و LIMIT بدون ORDER BY.',
+      en: 'Five queries that run but answer wrongly: the `= NULL` trap, LEFT JOIN degrading to INNER, the NOT IN + NULL trap, fan-out-inflated SUM, and LIMIT without ORDER BY.',
+      de: 'Fünf Abfragen, die laufen aber falsch antworten: die `= NULL`-Falle, LEFT JOIN wird INNER, NOT IN + NULL, fan-out-aufgeblähte SUM und LIMIT ohne ORDER BY.',
+    },
+    levels: debugLevels,
+  },
+  {
+    id: 'predict',
+    displayName: {
+      fa: '۱۶. پیش‌بینی خروجی (Predict the Result)',
+      en: '16. Predict the Result',
+      de: '16. Das Ergebnis vorhersagen (Predict the Result)',
+    },
+    about: {
+      fa: 'کوئری داده می‌شود و شما قبل از اجرا باید تعداد ردیف‌های خروجی را حدس بزنید: LEFT JOIN، GROUP BY و JOIN+WHERE با کامنت `-- predict:`.',
+      en: 'The query is given; before running it you must predict the row count: LEFT JOIN, GROUP BY and JOIN+WHERE with a `-- predict:` comment.',
+      de: 'Die Abfrage ist gegeben; vor dem Ausführen musst du die Zeilenzahl vorhersagen: LEFT JOIN, GROUP BY und JOIN+WHERE mit `-- predict:`-Kommentar.',
+    },
+    levels: predictLevels,
+  },
+  {
+    id: 'capstone',
+    displayName: {
+      fa: '۱۷. پروژهٔ پایانی: طراحی و گزارش‌گیری (Capstone)',
+      en: '17. Capstone: Design & Reporting',
+      de: '17. Abschlussprojekt: Entwurf & Berichte (Capstone)',
+    },
+    about: {
+      fa: 'طراحی schema بلاگ از صفر، گزارش نویسنده با LEFT JOIN و COUNT هوشمند، و خواندن رابطهٔ N:M از جدول واسط.',
+      en: 'Design the blog schema from scratch, the author report with LEFT JOIN and smart COUNT, and reading the N:M relation from the junction table.',
+      de: 'Das Blog-Schema von Grund auf entwerfen, den Autorenbericht mit LEFT JOIN und cleverem COUNT, und die N:M-Beziehung aus der Verknüpfungstabelle lesen.',
+    },
+    levels: capstoneLevels,
+  },
+  {
+    id: 'dialects',
+    displayName: {
+      fa: '۱۸. تور دیالکت‌ها (Dialect Tour)',
+      en: '18. Dialect Tour',
+      de: '18. Dialekt-Tour',
+    },
+    about: {
+      fa: 'سه کار همیشگی با سه نحو: الحاق رشته (`||` در برابر CONCAT)، قالب‌بندی تاریخ (strftime در برابر DATE_FORMAT/to_char/FORMAT) و کلید خودافزا.',
+      en: 'Three everyday jobs, three syntaxes: string concatenation (|| vs CONCAT), date formatting (strftime vs DATE_FORMAT/to_char/FORMAT), and auto-increment keys.',
+      de: 'Alltägliche Aufgaben, drei Syntaxe: Verkettung (|| vs CONCAT), Datumsformatierung (strftime vs DATE_FORMAT/to_char/FORMAT) und Auto-Inkrement-Schlüssel.',
+    },
+    levels: dialectLevels,
   },
 ];
 

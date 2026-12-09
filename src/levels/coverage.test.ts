@@ -17,17 +17,23 @@ const TOPICS: Record<string, string[]> = {
   'NOT LIKE (negated patterns)': ['filters-not-like'],
   'DISTINCT (deduplication)': ['filters-distinct'],
   'ORDER BY / LIMIT': ['intro-order-limit'],
+  'OFFSET / pagination': ['intro-offset'],
   'Aggregate functions': ['groups-count'],
+  'COUNT(*) vs COUNT(col) vs COUNT(DISTINCT col)': ['groups-count-null'],
+  'Multi-column GROUP BY': ['groups-multi'],
   'GROUP BY': ['groups-count'],
   'HAVING': ['groups-having'],
   'JOINs (INNER/LEFT) + CROSS/SELF/RIGHT/FULL': [
     'joins-inner',
     'joins-left',
+    'joins-fanout',
     'aj-cross',
     'aj-self',
     'aj-right',
     'aj-full',
   ],
+  'Anti-join (LEFT JOIN + IS NULL)': ['joins-antijoin'],
+  'Cardinality & junction tables (N:M)': ['joins-cardinality'],
   'Subqueries (scalar/IN/EXISTS/derived)': [
     'subq-scalar',
     'subq-in',
@@ -36,14 +42,41 @@ const TOPICS: Record<string, string[]> = {
   ],
   'CTEs (incl. recursive)': ['subq-cte', 'subq-recursive'],
   'Window functions': ['win-rank', 'win-running', 'win-partition', 'win-laglead'],
+  'Window frames, NTILE, FIRST_VALUE': ['win-movavg', 'win-ntile', 'win-firstvalue'],
   'DDL (CREATE/ALTER/DROP)': ['ddl-create', 'ddl-alter', 'ddl-drop'],
   'Data types & casting': ['ddl-types', 'fn-cast'],
   'Constraints': ['ddl-constraints'],
   'DML (INSERT/UPDATE/DELETE)': ['dml-insert', 'dml-insert-many', 'dml-update', 'dml-delete', 'dml-upsert'],
+  'RETURNING clause': ['dml-returning'],
+  'Foreign keys, PRAGMA enforcement, CASCADE': ['dml-fk-cascade'],
+  'SELECT-before-mutation habit': ['dml-select-first'],
   'Set operations': ['set-union', 'set-union-all', 'set-intersect', 'set-except'],
   'Views': ['view-basic', 'view-join', 'view-materialized'],
   'Indexes & performance': ['perf-index', 'perf-explain', 'perf-composite', 'perf-nostar'],
+  'Sargability (range predicates vs functions on columns)': ['perf-sargable'],
   'Transactions & ACID': ['tx-commit', 'tx-atomic', 'tx-rollback', 'tx-acid'],
+  'Debugging broken queries (initialSql prefill)': [
+    'debug-null-equality',
+    'debug-left-join-where',
+    'debug-not-in-null',
+    'debug-fanout-sum',
+    'debug-order-missing',
+  ],
+  'Predict the result (predict goal)': [
+    'predict-leftjoin-rows',
+    'predict-group-rows',
+    'predict-join-filter-rows',
+  ],
+  'Capstone: schema design from spec + junction reporting': [
+    'capstone-schema',
+    'capstone-report',
+    'capstone-tags',
+  ],
+  'Dialect tour (concat, date format, auto-increment)': [
+    'dialect-strings',
+    'dialect-dates',
+    'dialect-autoinc',
+  ],
   'Functions & CASE': [
     'fn-string',
     'fn-concat',
@@ -81,11 +114,12 @@ describe('syllabus coverage', () => {
     expect(missing, `Uncovered/unknown: ${missing.join(', ')}`).toEqual([]);
   });
 
-  it('teaches exactly 62 levels across the full syllabus', () => {
+  it('teaches exactly 89 levels across the full syllabus', () => {
     // B3: pin the exact count so the README number cannot silently drift.
-    // 14 sequences: intro 4, filters 5, joins 2, groups 2, functions 10,
-    // advanced-joins 4, subqueries 6, window 4, ddl 5, dml 5, set-ops 4,
-    // views 3, performance 4, transactions 4 = 62.
-    expect(allLevels.length).toBe(62);
+    // 18 sequences: intro 5, filters 5, joins 5, groups 4, functions 10,
+    // advanced-joins 4, subqueries 6, window 7, ddl 5, dml 8, set-ops 4,
+    // views 3, performance 5, transactions 4, debug 5, predict 3,
+    // capstone 3, dialects 3 = 89.
+    expect(allLevels.length).toBe(89);
   });
 });

@@ -454,9 +454,81 @@ export const orderLimit: Level = {
   ],
 };
 
+/**
+ * OFFSET and pagination: LIMIT alone is the first page; OFFSET skips ahead.
+ * Also reinforces the deterministic-ORDER-BY requirement for stable pages.
+ */
+export const offsetPagination: Level = {
+  id: 'intro-offset',
+  name: {
+    fa: 'صفحه‌بندی با LIMIT و OFFSET',
+    en: 'Pagination with LIMIT and OFFSET',
+    de: 'Paginierung mit LIMIT und OFFSET',
+  },
+  hint: {
+    fa: 'اول با `ORDER BY name` مرتب کنید، بعد `LIMIT 2 OFFSET 2` دو ردیفِ بعدی را بگیرید (ردیف‌های ۳ و ۴).',
+    en: 'Sort with `ORDER BY name` first, then take the next two rows with `LIMIT 2 OFFSET 2` (rows 3 and 4).',
+    de: 'Zuerst mit `ORDER BY name` sortieren, dann mit `LIMIT 2 OFFSET 2` die nächsten zwei Zeilen nehmen (Zeilen 3 und 4).',
+  },
+  schema: shopSchema,
+  seed: shopSeed,
+  solution: `SELECT name FROM customers ORDER BY name LIMIT 2 OFFSET 2;`,
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['name'],
+    rows: [['Barbara Liskov'], ['Edsger Dijkstra']],
+    orderMatters: true,
+    requires: ['select'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## صفحه‌بندی: LIMIT کافی نیست',
+          'فرض کنید ۱۰۰۰ مشتری دارید و می‌خواهید صفحه‌به‌صفحه (۲ نفری) نشان دهید. `LIMIT 2` همیشه **اولین** دو ردیف را می‌دهد — برای صفحهٔ دوم باید از ردیف‌های اول رد شوید:',
+          '```sql',
+          'SELECT name FROM customers ORDER BY name LIMIT 2 OFFSET 2;',
+          '```',
+          '> ⚠️ **قانون حیاتی:** صفحه‌بندی فقط با `ORDER BY`ِ قطعی معنی دارد. بدون مرتب‌سازی، «صفحهٔ دوم» هر بار می‌تواند ردیف‌های متفاوتی بدهد — همان بی‌ترتیبیِ level عیب‌یابی `debug-order-missing`.',
+          '> 💡 فرمول صفحهٔ n با اندازهٔ صفحهٔ s: `LIMIT s OFFSET (n-1)*s`.',
+        ],
+        en: [
+          '## Pagination: LIMIT alone is not enough',
+          'Say you have 1000 customers and want to show them 2 per page. `LIMIT 2` always returns the **first** two rows — for page two you must skip the first rows:',
+          '```sql',
+          'SELECT name FROM customers ORDER BY name LIMIT 2 OFFSET 2;',
+          '```',
+          '> ⚠️ **Critical rule:** pagination only makes sense with a deterministic `ORDER BY`. Without sorting, "page two" can return different rows every time — the same undefined order as the `debug-order-missing` level.',
+          '> 💡 Page n with page size s: `LIMIT s OFFSET (n-1)*s`.',
+        ],
+        de: [
+          '## Paginierung: LIMIT allein reicht nicht',
+          'Sagen wir, Sie haben 1000 Kunden und möchten sie 2 pro Seite anzeigen. `LIMIT 2` gibt immer die **ersten** zwei Zeilen zurück — für Seite zwei müssen Sie die ersten Zeilen überspringen:',
+          '```sql',
+          'SELECT name FROM customers ORDER BY name LIMIT 2 OFFSET 2;',
+          '```',
+          '> ⚠️ **Kritische Regel:** Paginierung nur mit deterministischem `ORDER BY` sinnvoll. Ohne Sortierung kann „Seite zwei“ jedes Mal andere Zeilen liefern — dieselbe undefinierte Reihenfolge wie im Level `debug-order-missing`.',
+          '> 💡 Formel für Seite n bei Seitengröße s: `LIMIT s OFFSET (n-1)*s`.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'صفحهٔ دوم (ردیف‌های ۳ و ۴)ِ مشتری‌های مرتب‌شده بر اساس نام را با `LIMIT` و `OFFSET` برگردانید.'],
+        en: ['## Challenge Objective', 'Return page two (rows 3 and 4) of the customers sorted by name, using `LIMIT` and `OFFSET`.'],
+        de: ['## Ziel der Übung', 'Gib Seite zwei (Zeilen 3 und 4) der nach Name sortierten Kunden mit `LIMIT` und `OFFSET` zurück.'],
+      },
+    },
+  ],
+};
+
 export const introLevels: Level[] = [
   selectAll,
   selectColumns,
   whereBasic,
   orderLimit,
+  offsetPagination,
 ];

@@ -399,4 +399,297 @@ export const upsert: Level = {
   ],
 };
 
-export const dmlLevels: Level[] = [insertOne, insertMany, update, deleteRows, upsert];
+/**
+ * RETURNING: get the inserted rows back from the INSERT itself, no second
+ * SELECT needed. Dialect note included (not available on MySQL 8.0).
+ */
+export const insertReturning: Level = {
+  id: 'dml-returning',
+  name: {
+    fa: 'بازگرداندن ردیف‌های درج‌شده (RETURNING)',
+    en: 'Return the inserted rows (RETURNING)',
+    de: 'Eingefügte Zeilen zurückgeben (RETURNING)',
+  },
+  hint: {
+    fa: 'بعد از VALUES clauses، `RETURNING id, name` بیاورید تا خودِ INSERT ردیف‌های ساخته‌شده را برگرداند.',
+    en: 'Append `RETURNING id, name` after the VALUES clauses so the INSERT itself returns the created rows.',
+    de: 'Hängen Sie nach den VALUES-Klauseln `RETURNING id, name` an, damit der INSERT selbst die erzeugten Zeilen zurückgibt.',
+  },
+  schema: 'CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT NOT NULL);',
+  seed: '',
+  solution: "INSERT INTO users (name) VALUES ('Ada'), ('Alan') RETURNING id, name;",
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['id', 'name'],
+    rows: [
+      [1, 'Ada'],
+      [2, 'Alan'],
+    ],
+    orderMatters: false,
+    requires: ['insert'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## RETURNING: یک رفت‌وبرگشت کمتر',
+          'الگوی رایج تا امروز: INSERT، بعد SELECT جداگانه برای دیدن نتیجه. اما وقتی خودِ دستور می‌داند چه ردیف‌هایی ساخته (و با چه idهایی)، چرا دوباره بگردیم؟',
+          '```sql',
+          "INSERT INTO users (name) VALUES ('Ada') RETURNING id, name;",
+          '```',
+          '> 💡 `RETURNING` هر ستونی از ردیف‌های تحت تأثیر را برمی‌گرداند — برای UPDATE و DELETE هم کار می‌کند («چه ردیف‌هایی عوض شدند؟» بدون اسنپ‌شات قبل/بعد).',
+          '> ⚠️ **نکتهٔ دیالکت:** SQLite (از ۳.۳۵)، PostgreSQL، SQL Server و Oracle دارند؛ **MySQL 8.0 ندارد** (MARIA DB دارد). کد portable باید این وابستگی را بداند.',
+        ],
+        en: [
+          '## RETURNING: one round-trip less',
+          'The pattern so far: INSERT, then a separate SELECT to see the result. But when the statement itself knows which rows it created (and with which ids), why search again?',
+          '```sql',
+          "INSERT INTO users (name) VALUES ('Ada') RETURNING id, name;",
+          '```',
+          '> 💡 `RETURNING` returns any column of the affected rows — it works with UPDATE and DELETE too ("which rows changed?" without before/after snapshots).',
+          '> ⚠️ **Dialect note:** SQLite (since 3.35), PostgreSQL, SQL Server and Oracle have it; **MySQL 8.0 does not** (MariaDB does). Portable code must know this dependency.',
+        ],
+        de: [
+          '## RETURNING: eine Round-Trip weniger',
+          'Das bisherige Muster: INSERT, dann ein separates SELECT für das Ergebnis. Aber wenn die Anweisung selbst weiß, welche Zeilen sie erzeugt hat (und mit welchen IDs), warum noch einmal suchen?',
+          '```sql',
+          "INSERT INTO users (name) VALUES ('Ada') RETURNING id, name;",
+          '```',
+          '> 💡 `RETURNING` gibt beliebige Spalten der betroffenen Zeilen zurück — funktioniert auch mit UPDATE und DELETE („welche Zeilen haben sich geändert?“ ohne Vorher/Nachher-Snapshots).',
+          '> ⚠️ **Dialekt-Hinweis:** SQLite (seit 3.35), PostgreSQL, SQL Server und Oracle haben es; **MySQL 8.0 nicht** (MariaDB schon). Portabler Code muss diese Abhängigkeit kennen.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'با یک `INSERT` چندمقداری، کاربران Ada و Alan را درج کنید و **خودِ دستور** ردیف‌های ساخته‌شده (`id` و `name`) را برگرداند.'],
+        en: ['## Challenge Objective', 'Insert Ada and Alan with one multi-value `INSERT` and have **the statement itself** return the created rows (`id` and `name`).'],
+        de: ['## Ziel der Übung', 'Fügen Sie Ada und Alan mit einem Mehrwerte-`INSERT` ein und lassen Sie **die Anweisung selbst** die erzeugten Zeilen (`id` und `name`) zurückgeben.'],
+      },
+    },
+  ],
+};
+
+/**
+ * Foreign keys in action: SQLite does not enforce them by default, the
+ * PRAGMA turns enforcement on per connection, and ON DELETE CASCADE decides
+ * what happens to children when a parent row dies.
+ */
+export const fkCascade: Level = {
+  id: 'dml-fk-cascade',
+  name: {
+    fa: 'کلید خارجی، PRAGMA و CASCADE',
+    en: 'Foreign keys, the PRAGMA, and CASCADE',
+    de: 'Fremdschlüssel, das PRAGMA und CASCADE',
+  },
+  hint: {
+    fa: 'اول `PRAGMA foreign_keys = ON;` (وگرنه SQLite قیود را اجرا نمی‌کند)، بعد `DELETE FROM authors WHERE id = 2;` و در پایان جدول `books` را بخوانید.',
+    en: 'First `PRAGMA foreign_keys = ON;` (otherwise SQLite will not enforce the constraints), then `DELETE FROM authors WHERE id = 2;`, and finally read the `books` table.',
+    de: 'Zuerst `PRAGMA foreign_keys = ON;` (sonst erzwingt SQLite die Bedingungen nicht), dann `DELETE FROM authors WHERE id = 2;` und zuletzt die Tabelle `books` lesen.',
+  },
+  schema: `
+CREATE TABLE authors (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL
+);
+
+CREATE TABLE books (
+  id INTEGER PRIMARY KEY,
+  author_id INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  FOREIGN KEY (author_id) REFERENCES authors(id) ON DELETE CASCADE
+);
+`,
+  seed: `
+INSERT INTO authors (id, name) VALUES (1, 'Ada Lovelace'), (2, 'Alan Turing');
+INSERT INTO books (id, author_id, title) VALUES
+  (1, 1, 'Book A'),
+  (2, 1, 'Book B'),
+  (3, 2, 'Book C');
+`,
+  solution: `PRAGMA foreign_keys = ON;
+DELETE FROM authors WHERE id = 2;
+SELECT id, author_id, title FROM books;`,
+  golfPar: 3,
+  goal: {
+    type: 'table',
+    table: 'books',
+    columns: ['id', 'author_id', 'title'],
+    rows: [
+      [1, 1, 'Book A'],
+      [2, 1, 'Book B'],
+    ],
+    orderMatters: false,
+    requires: ['pragma', 'delete'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## کلید خارجی چه قولی می‌دهد؟',
+          '`FOREIGN KEY (author_id) REFERENCES authors(id)` یعنی: «هر `author_id` در `books` باید در `authors` وجود داشته باشد.» ردیف یتیم ممنوع.',
+          '> ⚠️ **دام بزرگ SQLite:** برخلاف PostgreSQL و MySQL، SQLite این قیود را به‌صورت پیش‌فرض **اجرا نمی‌کند**! enforcement به‌ازای هر اتصال با `PRAGMA foreign_keys = ON;` روشن می‌شود. بدون آن، `INSERT` با `author_id = 99` بدون هیچ خطایی ردیف یتیم می‌سازد.',
+          'اولین آزمایش‌تان همین باشد: بدون PRAGMA یک کتاب با `author_id = 99` درج کنید — هیچ خطایی نمی‌گیرید! بعد PRAGMA را روشن کنید و دوباره تلاش کنید: این‌بار خطای `FOREIGN KEY constraint failed` می‌گیرید. (اگر ردیف یتیم ساختید، بعداً پاکش کنید.)',
+        ],
+        en: [
+          '## What does a foreign key promise?',
+          '`FOREIGN KEY (author_id) REFERENCES authors(id)` means: "every `author_id` in `books` must exist in `authors`." Orphan rows are forbidden.',
+          '> ⚠️ **The big SQLite trap:** unlike PostgreSQL and MySQL, SQLite does **not enforce** these constraints by default! Enforcement is per connection via `PRAGMA foreign_keys = ON;`. Without it, an `INSERT` with `author_id = 99` creates an orphan row with no error at all.',
+          'Make that your first experiment: insert a book with `author_id = 99` without the PRAGMA — no error! Then turn the PRAGMA on and retry: now you get `FOREIGN KEY constraint failed`. (If you created an orphan row, delete it afterwards.)',
+        ],
+        de: [
+          '## Was verspricht ein Fremdschlüssel?',
+          '`FOREIGN KEY (author_id) REFERENCES authors(id)` bedeutet: „Jedes `author_id` in `books` muss in `authors` existieren.“ Verwaiste Zeilen sind verboten.',
+          '> ⚠️ **Die große SQLite-Falle:** Anders als PostgreSQL und MySQL erzwingt SQLite diese Bedingungen standardmäßig **nicht**! Enforcement gilt pro Verbindung über `PRAGMA foreign_keys = ON;`. Ohne ihn erzeugt ein `INSERT` mit `author_id = 99` ohne Fehler eine verwaiste Zeile.',
+          'Machen Sie das zum ersten Experiment: Buch mit `author_id = 99` ohne PRAGMA einfügen — kein Fehler! Dann PRAGMA einschalten und wiederholen: jetzt kommt `FOREIGN KEY constraint failed`. (Falls eine verwaiste Zeile entstand, danach löschen.)',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## وقتی والد حذف شد: CASCADE',
+          'اگر ردیفی که دیگران به آن ارجاع می‌دهند حذف شود، سرنوشت فرزندان را شما تعیین می‌کنید:',
+          '- `ON DELETE CASCADE`: فرزندان هم حذف می‌شوند (کتاب‌های نویسنده هم از قفسه کنار می‌روند).',
+          '- `ON DELETE SET NULL`: کلید والد NULL می‌شود (کتاب می‌ماند، بی‌نویسنده).',
+          '- `NO ACTION`/`RESTRICT` (پیش‌فرض): حذف والد ممنوع می‌شود.',
+          'مأموریت: enforcement را روشن کنید، نویسندهٔ ۲ را حذف کنید و کتاب‌های باقی‌مانده را ببینید — کتاب «Book C» با CASCADE حذف می‌شود.',
+        ],
+        en: [
+          '## When the parent dies: CASCADE',
+          'If a row that others reference is deleted, you decide the children\u2019s fate:',
+          '- `ON DELETE CASCADE`: the children are deleted too (the author\u2019s books leave the shelf as well).',
+          '- `ON DELETE SET NULL`: the parent key becomes NULL (the book stays, authorless).',
+          '- `NO ACTION`/`RESTRICT` (the default): deleting the parent is forbidden.',
+          'Mission: turn enforcement on, delete author 2, and look at the remaining books — "Book C" disappears with CASCADE.',
+        ],
+        de: [
+          '## Wenn der Elternteil stirbt: CASCADE',
+          'Wird eine referenzierte Zeile gelöscht, bestimmen Sie das Schicksal der Kinder:',
+          '- `ON DELETE CASCADE`: die Kinder werden mit gelöscht (die Bücher des Autors verlassen das Regal ebenfalls).',
+          '- `ON DELETE SET NULL`: der Elternschlüssel wird NULL (das Buch bleibt, ohne Autor).',
+          '- `NO ACTION`/`RESTRICT` (Standard): Löschen des Elternteils ist verboten.',
+          'Auftrag: Enforcement einschalten, Autor 2 löschen und die verbleibenden Bücher ansehen — „Book C“ verschwindet mit CASCADE.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'با `PRAGMA foreign_keys = ON` enforcement را روشن کنید، نویسندهٔ شناسهٔ ۲ را حذف کنید، و سپس وضعیت نهایی جدول `books` را برگردانید.'],
+        en: ['## Challenge Objective', 'Turn enforcement on with `PRAGMA foreign_keys = ON`, delete author id 2, and return the final state of the `books` table.'],
+        de: ['## Ziel der Übung', 'Schalten Sie Enforcement mit `PRAGMA foreign_keys = ON` ein, löschen Sie Autor-ID 2 und geben Sie den Endzustand der Tabelle `books` zurück.'],
+      },
+    },
+  ],
+};
+
+/**
+ * The professional habit: preview the blast radius with SELECT (same WHERE)
+ * before mutating, then mutate, then show the final state.
+ */
+export const selectFirstHabit: Level = {
+  id: 'dml-select-first',
+  name: {
+    fa: 'عادت حرفه‌ای: SELECT قبل از UPDATE',
+    en: 'The professional habit: SELECT before UPDATE',
+    de: 'Die professionelle Gewohnheit: SELECT vor UPDATE',
+  },
+  hint: {
+    fa: 'اول با همان `WHERE` ردیف‌های تحت تأثیر را SELECT کنید (پیش‌نمایش)، بعد UPDATE را بزنید، و در پایان وضعیت نهایی جدول را برگردانید.',
+    en: 'First SELECT the affected rows with the same `WHERE` (preview), then run the UPDATE, and finally return the table\u2019s final state.',
+    de: 'Wählen Sie zuerst die betroffenen Zeilen mit demselben `WHERE` (Vorschau), führen Sie dann das UPDATE aus und geben Sie zuletzt den Endzustand der Tabelle zurück.',
+  },
+  schema: `
+CREATE TABLE users (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL
+);
+`,
+  seed: `
+INSERT INTO users (id, name, role) VALUES
+  (1, 'Ada Lovelace', 'admin'),
+  (2, 'Alan Turing', 'user'),
+  (3, 'Grace Hopper', 'admin');
+`,
+  solution: `SELECT id, name, role FROM users WHERE role = 'admin';
+UPDATE users SET role = 'user' WHERE role = 'admin';
+SELECT id, name, role FROM users ORDER BY id;`,
+  golfPar: 3,
+  goal: {
+    type: 'result',
+    columns: ['id', 'name', 'role'],
+    rows: [
+      [1, 'Ada Lovelace', 'user'],
+      [2, 'Alan Turing', 'user'],
+      [3, 'Grace Hopper', 'user'],
+    ],
+    orderMatters: true,
+    requires: ['select', 'update'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## اول نگاه کن، بعد دست بزن',
+          '`UPDATE` و `DELETE` تنها دستورهایی هستند که می‌توانند داده را **برگردان‌ناپذیر** خراب کنند. عادت حرفه‌ای‌ها همیشه سه‌مرحله‌ای است:',
+          '```sql',
+          "-- ۱. پیش‌نمایش: چه ردیف‌هایی تحت تأثیر قرار می‌گیرند؟",
+          "SELECT id, name, role FROM users WHERE role = 'admin';",
+          '-- ۲. تغییر',
+          "UPDATE users SET role = 'user' WHERE role = 'admin';",
+          '-- ۳. بررسی نهایی',
+          'SELECT id, name, role FROM users ORDER BY id;',
+          '```',
+          '> 💡 اگر مرحلهٔ ۱ بیشتر از آنچه انتظار داشتید ردیف نشان داد، همان‌جا می‌فهمید — قبل از اینکه دیر شود. در محیط production این الگو را داخل تراکنش (`BEGIN`/`COMMIT`) هم می‌پیچند.',
+          '> ⚠️ و هشدار همیشگی: `UPDATE` یا `DELETE` **بدون WHERE** یعنی کل جدول. این کوئری را فقط در sandbox تمرین کنید!',
+        ],
+        en: [
+          '## Look first, then touch',
+          '`UPDATE` and `DELETE` are the only statements that can irreversibly corrupt data. The professional habit is always three steps:',
+          '```sql',
+          "-- 1. Preview: which rows are affected?",
+          "SELECT id, name, role FROM users WHERE role = 'admin';",
+          '-- 2. Mutate',
+          "UPDATE users SET role = 'user' WHERE role = 'admin';",
+          '-- 3. Verify',
+          'SELECT id, name, role FROM users ORDER BY id;',
+          '```',
+          '> 💡 If step 1 shows more rows than expected, you find out right there — before it is too late. In production this pattern is usually wrapped in a transaction (`BEGIN`/`COMMIT`) as well.',
+          '> ⚠️ And the eternal warning: an `UPDATE` or `DELETE` **without WHERE** means the whole table. Practice this only in the sandbox!',
+        ],
+        de: [
+          '## Erst schauen, dann anfassen',
+          '`UPDATE` und `DELETE` sind die einzigen Anweisungen, die Daten unwiderruflich zerstören können. Die professionelle Gewohnheit ist immer dreistufig:',
+          '```sql',
+          '-- 1. Vorschau: welche Zeilen sind betroffen?',
+          "SELECT id, name, role FROM users WHERE role = 'admin';",
+          '-- 2. Ändern',
+          "UPDATE users SET role = 'user' WHERE role = 'admin';",
+          '-- 3. Prüfen',
+          'SELECT id, name, role FROM users ORDER BY id;',
+          '```',
+          '> 💡 Wenn Schritt 1 mehr Zeilen zeigt als erwartet, erfahren Sie es sofort — bevor es zu spät ist. In Produktion wird dieses Muster meist zusätzlich in eine Transaktion (`BEGIN`/`COMMIT`) gewickelt.',
+          '> ⚠️ Und die ewige Warnung: ein `UPDATE` oder `DELETE` **ohne WHERE** bedeutet die ganze Tabelle. Üben Sie das nur im Sandbox!',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'همهٔ کاربرانِ `admin` را به `user` تنزل دهید — اما با الگوی سه‌مرحله‌ای: پیش‌نمایش SELECT، بعد UPDATE، و در پایان وضعیت نهایی جدول را برگردانید.'],
+        en: ['## Challenge Objective', 'Demote every `admin` user to `user` — but with the three-step pattern: SELECT preview, then UPDATE, and finally return the table\u2019s final state.'],
+        de: ['## Ziel der Übung', 'Stufen Sie alle `admin`-Benutzer zu `user` herab — aber mit dem dreistufigen Muster: SELECT-Vorschau, dann UPDATE, und zuletzt den Endzustand der Tabelle zurückgeben.'],
+      },
+    },
+  ],
+};
+
+export const dmlLevels: Level[] = [insertOne, insertMany, update, deleteRows, upsert, insertReturning, fkCascade, selectFirstHabit];

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { createDatabase } from './db';
-import { compareResults } from './compare';
+import { compareResults, extractPrediction } from './compare';
 import { allLevels, shopSchema, shopSeed } from '../levels';
 
 describe('LearnSqlDb', () => {
@@ -29,7 +29,10 @@ describe('level solutions satisfy goals', () => {
     it(level.id, async () => {
       const db = await createDatabase(level.schema, level.seed);
       const res = db.run(level.solution).result;
-      expect(res.columns.length).toBeGreaterThan(0);
+      // Pure-DDL solutions (schema goals) return no result set.
+      if (level.goal.type !== 'schema') {
+        expect(res.columns.length).toBeGreaterThan(0);
+      }
 
       if (level.goal.type === 'result') {
         const check = compareResults(res, level.goal);
@@ -38,6 +41,14 @@ describe('level solutions satisfy goals', () => {
         const dump = db.dumpTable(level.goal.table);
         const check = compareResults(dump, level.goal);
         expect(check.solved, `${level.id}: ${check.reason}`).toBe(true);
+      } else if (level.goal.type === 'schema') {
+        const missing = level.goal.tables.filter((name) => !db.hasTable(name));
+        expect(missing, `${level.id}: missing tables`).toEqual([]);
+      } else if (level.goal.type === 'predict') {
+        expect(extractPrediction(level.solution), `${level.id}: prediction`).toBe(
+          level.goal.rows,
+        );
+        expect(res.rows.length, `${level.id}: predicted != actual`).toBe(level.goal.rows);
       }
       db.close();
     });

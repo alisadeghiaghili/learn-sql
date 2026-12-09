@@ -244,4 +244,169 @@ HAVING SUM(quantity) > 2;`,
   ],
 };
 
-export const groupsLevels: Level[] = [groupBy, havingSum];
+/**
+ * The three COUNT faces and their NULL semantics: COUNT(*) counts rows,
+ * COUNT(col) skips NULLs, COUNT(DISTINCT col) also skips NULLs.
+ */
+export const countNullSemantics: Level = {
+  id: 'groups-count-null',
+  name: {
+    fa: 'سه چهرهٔ COUNT و رفتارشان با NULL',
+    en: 'The three faces of COUNT and their NULL behavior',
+    de: 'Die drei Gesichter von COUNT und ihr NULL-Verhalten',
+  },
+  hint: {
+    fa: '`COUNT(*)` همهٔ ردیف‌ها را می‌شمارد؛ `COUNT(note)` فقط ردیف‌هایی را که note آن‌ها NULL **نیست**؛ `COUNT(DISTINCT user_id)` هم تکراری‌ها و هم NULLها را حذف می‌کند.',
+    en: '`COUNT(*)` counts every row; `COUNT(note)` counts only rows whose note is **not** NULL; `COUNT(DISTINCT user_id)` drops duplicates and NULLs too.',
+    de: '`COUNT(*)` zählt jede Zeile; `COUNT(note)` zählt nur Zeilen mit **nicht-NULL** Notiz; `COUNT(DISTINCT user_id)` verwirft auch Duplikate und NULLs.',
+  },
+  schema: `
+CREATE TABLE events (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER,
+  action TEXT NOT NULL,
+  note TEXT
+);
+`,
+  seed: `
+INSERT INTO events (id, user_id, action, note) VALUES
+  (1, 1, 'click', 'a'),
+  (2, 1, 'click', NULL),
+  (3, 2, 'click', 'b'),
+  (4, NULL, 'view', NULL),
+  (5, 2, 'view', 'c'),
+  (6, NULL, 'view', NULL);
+`,
+  solution: `SELECT action,
+       COUNT(*) AS total,
+       COUNT(note) AS noted,
+       COUNT(DISTINCT user_id) AS users
+FROM events
+GROUP BY action;`,
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['action', 'total', 'noted', 'users'],
+    rows: [
+      ['click', 3, 2, 2],
+      ['view', 3, 1, 1],
+    ],
+    orderMatters: false,
+    requires: ['select'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## COUNT(*) با COUNT(ستون) یکی نیست!',
+          '- `COUNT(*)`: **همهٔ ردیف‌های گروه**، حتی ردیف‌هایی با NULL.',
+          '- `COUNT(note)`: فقط ردیف‌هایی که مقدارشان NULL **نیست** — NULL شمرده نمی‌شود.',
+          '- `COUNT(DISTINCT col)`: مقادیر یکتای غیرNULL؛ تکراری‌ها و NULL هر دو دور ریخته می‌شوند.',
+          '> ⚠️ این تفاوت در گزارش‌های واقعی مرگبار است: «تعداد کل رویدادها» با `COUNT(*)` و «تعداد رویدادهای دارای یادداشت» با `COUNT(note)` — اگر اشتباه بگیرید، عددی که با دادهٔ خام نمی‌خواند تحویل می‌دهید.',
+        ],
+        en: [
+          '## COUNT(*) is not COUNT(column)!',
+          '- `COUNT(*)`: **every row** of the group, NULLs included.',
+          '- `COUNT(note)`: only rows whose value is **not** NULL — NULLs are never counted.',
+          '- `COUNT(DISTINCT col)`: distinct non-NULL values; duplicates and NULLs are both dropped.',
+          '> ⚠️ This distinction is lethal in real reports: "total events" needs `COUNT(*)`, "events with a note" needs `COUNT(note)` — pick wrong and you ship a number that disagrees with the raw data.',
+        ],
+        de: [
+          '## COUNT(*) ist nicht COUNT(Spalte)!',
+          '- `COUNT(*)`: **jede Zeile** der Gruppe, NULLs inklusive.',
+          '- `COUNT(note)`: nur Zeilen mit **nicht-NULL**-Wert — NULLs werden nie gezählt.',
+          '- `COUNT(DISTINCT col)`: verschiedene Nicht-NULL-Werte; Duplikate und NULLs fallen weg.',
+          '> ⚠️ Dieser Unterschied ist in echten Berichten tödlich: „Alle Ereignisse“ braucht `COUNT(*)`, „Ereignisse mit Notiz“ braucht `COUNT(note)`.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'به‌ازای هر `action` چهار ستون برگردانید: `total` (همهٔ ردیف‌ها)، `noted` (ردیف‌های دارای note)، و `users` (تعداد کاربران یکتا — بدون NULL و تکراری).'],
+        en: ['## Challenge Objective', 'For each `action` return four columns: `total` (all rows), `noted` (rows with a note), and `users` (distinct users — no NULLs, no duplicates).'],
+        de: ['## Ziel der Übung', 'Gib pro `action` vier Spalten zurück: `total` (alle Zeilen), `noted` (Zeilen mit Notiz) und `users` (verschiedene Benutzer — ohne NULL, ohne Duplikate).'],
+      },
+    },
+  ],
+};
+
+/**
+ * Multi-column GROUP BY: one row per distinct combination of the grouping
+ * columns — finer buckets than single-column grouping.
+ */
+export const multiColumnGroup: Level = {
+  id: 'groups-multi',
+  name: {
+    fa: 'گروه‌بندی چندستونه (دو معیار)',
+    en: 'Multi-column GROUP BY (two keys)',
+    de: 'GROUP BY mit mehreren Spalten (zwei Schlüssel)',
+  },
+  hint: {
+    fa: 'هر ترکیب یکتای «مشتری + ماه» یک سطل است: `GROUP BY customer_id, strftime(\'%Y-%m\', order_date)`.',
+    en: 'Each distinct "customer + month" combination is one bucket: `GROUP BY customer_id, strftime(\'%Y-%m\', order_date)`.',
+    de: 'Jede verschiedene Kombination „Kunde + Monat“ ist ein Eimer: `GROUP BY customer_id, strftime(\'%Y-%m\', order_date)`.',
+  },
+  schema: shopSchema,
+  seed: shopSeed,
+  solution: `SELECT customer_id,
+       strftime('%Y-%m', order_date) AS month,
+       COUNT(*) AS n
+FROM orders
+GROUP BY customer_id, strftime('%Y-%m', order_date)
+ORDER BY customer_id, month;`,
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['customer_id', 'month', 'n'],
+    rows: [
+      [1, '2024-01', 1],
+      [1, '2024-02', 1],
+      [1, '2024-05', 1],
+      [2, '2024-02', 1],
+      [2, '2024-05', 1],
+      [3, '2024-03', 2],
+      [4, '2024-04', 1],
+      [4, '2024-06', 1],
+      [5, '2024-04', 1],
+    ],
+    orderMatters: true,
+    requires: ['select'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## سطل‌های ریزتر با چند ستون',
+          '`GROUP BY category` یک سطل per دسته می‌سازد. با دو ستون — `GROUP BY customer_id, month` — سطل‌ها ریزتر می‌شوند: **هر ترکیب یکتا** از دو ستون یک سطل و یک ردیف خروجی.',
+          '> 💡 تعداد ردیف‌های خروجی ≤ حاصل‌ضرب تعداد مقادیر یکتای هر ستون است (و معمولاً کمتر — فقط ترکیب‌های *واقعاً دیده‌شده* سطل می‌شوند). Grace در مارچ دو سفارش دارد: آن دو در **یک** سطل فرو می‌روند (`n = 2`).',
+          '> ⚠️ عبارت `strftime(...)` را در GROUP BY تکرار کنید (نه فقط در SELECT) — SQLite اجازهٔ گروه‌بندی با alias می‌دهد ولی این الگو بین دیالکت‌ها portable نیست.',
+        ],
+        en: [
+          '## Finer buckets with several columns',
+          '`GROUP BY category` makes one bucket per category. With two columns — `GROUP BY customer_id, month` — the buckets get finer: **each distinct combination** of the two columns becomes one bucket and one output row.',
+          '> 💡 Output rows ≤ the product of the distinct values of each column (and usually fewer — only combinations actually *seen* get a bucket). Grace has two March orders: they collapse into **one** bucket (`n = 2`).',
+          '> ⚠️ Repeat the `strftime(...)` expression in GROUP BY (not just in SELECT) — SQLite allows grouping by alias, but this pattern is not portable across dialects.',
+        ],
+        de: [
+          '## Feinere Eimer mit mehreren Spalten',
+          '`GROUP BY category` erzeugt einen Eimer pro Kategorie. Mit zwei Spalten — `GROUP BY customer_id, month` — werden die Eimer feiner: **Jede verschiedene Kombination** der beiden Spalten wird ein Eimer und eine Ausgabenzeile.',
+          '> 💡 Ausgabenzeilen ≤ Produkt der verschiedenen Werte pro Spalte (meist weniger — nur tatsächlich *gesehene* Kombinationen bekommen einen Eimer). Grace hat zwei März-Bestellungen: sie fallen in **einen** Eimer (`n = 2`).',
+          '> ⚠️ Wiederholen Sie den Ausdruck `strftime(...)` in GROUP BY (nicht nur in SELECT) — SQLite erlaubt Gruppieren per Alias, aber dieses Muster ist über Dialekte nicht portabel.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'به‌ازای هر ترکیب «مشتری + ماه» تعداد سفارش‌ها را بشمارید و با `customer_id` و بعد ماه مرتب کنید.'],
+        en: ['## Challenge Objective', 'Count the orders per "customer + month" combination, ordered by `customer_id` then month.'],
+        de: ['## Ziel der Übung', 'Zählen Sie die Bestellungen pro „Kunde + Monat“-Kombination, sortiert nach `customer_id` und dann Monat.'],
+      },
+    },
+  ],
+};
+
+export const groupsLevels: Level[] = [groupBy, havingSum, countNullSemantics, multiColumnGroup];

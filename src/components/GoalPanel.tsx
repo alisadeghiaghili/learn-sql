@@ -34,6 +34,14 @@ function goalPreview(condition: WinCondition) {
       changes: 0,
     };
   }
+  if (condition.type === 'predict') {
+    // Never reveal the answer count — the whole point is predicting it.
+    return {
+      columns: ['rows'],
+      rows: [['?']],
+      changes: 0,
+    };
+  }
   return {
     columns: ['tables'],
     rows: condition.tables.map((name) => [name]),
@@ -86,6 +94,8 @@ export function GoalPanel({
       ? t('goalTypeResult', locale)
       : level.goal.type === 'table'
       ? t('goalTypeTable', locale)
+      : level.goal.type === 'predict'
+      ? t('goalTypePredict', locale)
       : t('goalTypeSchema', locale);
 
   const isMatch = currentMatch && win?.solved;
@@ -106,7 +116,11 @@ export function GoalPanel({
               ? win.reason
               : t('matchGoalMsg', locale)}
         </div>
-        <ResultGrid result={preview} cellMatches={cellMatches} />
+        {level.goal.type === 'predict' ? (
+          <div className="empty-state">{t('predictGoalMsg', locale)}</div>
+        ) : (
+          <ResultGrid result={preview} cellMatches={cellMatches} />
+        )}
       </div>
     </aside>
   );

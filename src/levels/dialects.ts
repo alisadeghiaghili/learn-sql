@@ -1,0 +1,255 @@
+/**
+ * Dialect tour — the same three jobs (string building, date formatting,
+ * auto-increment keys) solved in SQLite, with the MySQL/PostgreSQL/SQL
+ * Server equivalents shown in the dialogs. The goal is portable instinct:
+ * know that these things differ, and know where to look.
+ */
+
+import { shopSchema, shopSeed } from './shopSchema';
+import type { Level } from './types';
+
+/**
+ * D1 — string concatenation: `||` vs CONCAT().
+ */
+export const dialectStrings: Level = {
+  id: 'dialect-strings',
+  name: {
+    fa: 'تور دیالکت ۱: الحاق رشته (|| در برابر CONCAT)',
+    en: 'Dialect tour 1: string concatenation (|| vs CONCAT)',
+    de: 'Dialekt-Tour 1: Verkettung von Zeichen (|| vs CONCAT)',
+  },
+  hint: {
+    fa: 'در SQLite الحاق با `||` انجام می‌شود: `name || \' (\' || city || \')\'`.',
+    en: 'In SQLite, concatenate with `||`: `name || \' (\' || city || \')\'`.',
+    de: 'In SQLite wird mit `||` verkettet: `name || \' (\' || city || \')\'`.',
+  },
+  schema: `
+CREATE TABLE people (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  city TEXT NOT NULL
+);
+`,
+  seed: `
+INSERT INTO people (id, name, city) VALUES
+  (1, 'Ada Lovelace', 'London'),
+  (2, 'Alan Turing', 'Manchester');
+`,
+  solution: `SELECT name || ' (' || city || ')' AS label
+FROM people
+ORDER BY id;`,
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['label'],
+    rows: [['Ada Lovelace (London)'], ['Alan Turing (Manchester)']],
+    orderMatters: true,
+    requires: ['select'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## یک کار، سه نحو',
+          '«نام را با شهر در پرانتز بساز» — در SQLite (و PostgreSQL و Oracle) با اپراتور `||`:',
+          '```sql',
+          "SELECT name || ' (' || city || ')' FROM people;",
+          '```',
+          'در **MySQL** همان کار `CONCAT(name, \' (\', city, \')\')` است و اپراتور `||` به‌صورت پیش‌فرض *یا* عملگر منطقی OR است (مگر با `PIPES_AS_CONCAT`)! در **SQL Server** هم `CONCAT(...)` یا `+` (با مراقبت از NULLها).',
+          '> 💡 درس: اپراتورها و توابع پایه بین دیالکت‌ها یکسان نیستند. کد portable یا از `CONCAT` استفاده می‌کند (که در PostgreSQL از نسخه ۱۴ هم هست) یا لایهٔ سازگاری دارد.',
+        ],
+        en: [
+          '## One job, three syntaxes',
+          '"Build name with city in parentheses" — in SQLite (and PostgreSQL and Oracle) that is the `||` operator:',
+          '```sql',
+          "SELECT name || ' (' || city || ')' FROM people;",
+          '```',
+          'In **MySQL** the same job is `CONCAT(name, \' (\', city, \')\')`, and `||` defaults to the logical OR operator (unless `PIPES_AS_CONCAT` is on)! **SQL Server** uses `CONCAT(...)` or `+` (mind the NULLs).',
+          '> 💡 Lesson: base operators and functions differ across dialects. Portable code either uses `CONCAT` (also in PostgreSQL since 14) or a compatibility layer.',
+        ],
+        de: [
+          '## Eine Aufgabe, drei Syntaxe',
+          '„Name mit Stadt in Klammern bauen“ — in SQLite (und PostgreSQL und Oracle) ist das der `||`-Operator:',
+          '```sql',
+          "SELECT name || ' (' || city || ')' FROM people;",
+          '```',
+          'In **MySQL** ist dieselbe Aufgabe `CONCAT(name, \' (\', city, \')\')`, und `||` ist standardmäßig der logische ODER-Operator (außer bei `PIPES_AS_CONCAT`)! **SQL Server** nutzt `CONCAT(...)` oder `+` (Achtung vor NULL).',
+          '> 💡 Lektion: Basisoperatoren und -funktionen unterscheiden sich zwischen Dialekten. Portabler Code nutzt entweder `CONCAT` (ab PostgreSQL 14 auch dort) oder eine Kompatibilitätsschicht.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'برای هر شخص، برچسب `نام (شهر)` را با اپراتور الحاق SQLite بسازید و در ستون `label` برگردانید.'],
+        en: ['## Challenge Objective', 'For each person build the label `name (city)` with the SQLite concatenation operator and return it in a `label` column.'],
+        de: ['## Ziel der Übung', 'Bauen Sie pro Person das Label `name (stadt)` mit dem SQLite-Verkettungsoperator und geben Sie es in der Spalte `label` zurück.'],
+      },
+    },
+  ],
+};
+
+/**
+ * D2 — date formatting: strftime vs DATE_FORMAT vs to_char vs FORMAT.
+ */
+export const dialectDates: Level = {
+  id: 'dialect-dates',
+  name: {
+    fa: 'تور دیالکت ۲: قالب‌بندی تاریخ',
+    en: 'Dialect tour 2: date formatting',
+    de: 'Dialekt-Tour 2: Datum formatieren',
+  },
+  hint: {
+    fa: 'در SQLite `strftime(\'%Y/%m\', order_date)`؛ ماسک‌های بقیه دیالکت‌ها متفاوت‌اند — در مودال مقایسه‌شان را دیدید.',
+    en: 'In SQLite use `strftime(\'%Y/%m\', order_date)`; the other dialects use different masks — compare them in the modal.',
+    de: 'In SQLite nutzen Sie `strftime(\'%Y/%m\', order_date)`; andere Dialekte haben andere Masken — Vergleich im Modal.',
+  },
+  schema: shopSchema,
+  seed: shopSeed,
+  solution: `SELECT id, strftime('%Y/%m', order_date) AS ym
+FROM orders
+ORDER BY id;`,
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['id', 'ym'],
+    rows: [
+      [1, '2024/01'],
+      [2, '2024/02'],
+      [3, '2024/02'],
+      [4, '2024/03'],
+      [5, '2024/03'],
+      [6, '2024/04'],
+      [7, '2024/04'],
+      [8, '2024/05'],
+      [9, '2024/05'],
+      [10, '2024/06'],
+    ],
+    orderMatters: true,
+    requires: ['select'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## یک تاریخ، چهار ماسک',
+          '«تاریخ را به‌شکل سال/ماه بنویس» در دیالکت‌های مختلف:',
+          '- SQLite: `strftime(\'%Y/%m\', order_date)`',
+          '- MySQL: `DATE_FORMAT(order_date, \'%Y/%m\')`',
+          '- PostgreSQL: `to_char(order_date, \'YYYY/MM\')`',
+          '- SQL Server: `FORMAT(order_date, \'yyyy/MM\')`',
+          '> ⚠️ خطرناک‌ترین بخش: ماسک‌ها **قابل‌تعویض نیستند** — `%m` در MySQL/SQLite یعنی ماه، ولی در PostgreSQL ماه `MM` است و دقیقه `MI`! اگر ماسک را کپی‌پیست کنید بدون اینکه بدانید، خروجی ساکتاً خراب می‌شود.',
+        ],
+        en: [
+          '## One date, four masks',
+          '"Write the date as year/month" across dialects:',
+          '- SQLite: `strftime(\'%Y/%m\', order_date)`',
+          '- MySQL: `DATE_FORMAT(order_date, \'%Y/%m\')`',
+          '- PostgreSQL: `to_char(order_date, \'YYYY/MM\')`',
+          '- SQL Server: `FORMAT(order_date, \'yyyy/MM\')`',
+          '> ⚠️ The dangerous part: the masks are **not interchangeable** — `%m` means month in MySQL/SQLite, but in PostgreSQL the month is `MM` and the minute is `MI`, an easy mix-up! Copy-pasting a mask you do not understand silently corrupts output.',
+        ],
+        de: [
+          '## Ein Datum, vier Masken',
+          '„Datum als Jahr/Monat schreiben“ über Dialekte hinweg:',
+          '- SQLite: `strftime(\'%Y/%m\', order_date)`',
+          '- MySQL: `DATE_FORMAT(order_date, \'%Y/%m\')`',
+          '- PostgreSQL: `to_char(order_date, \'YYYY/MM\')`',
+          '- SQL Server: `FORMAT(order_date, \'yyyy/MM\')`',
+          '> ⚠️ Der gefährliche Teil: die Masken sind **nicht austauschbar** — `%m` heißt in MySQL/SQLite Monat, aber in PostgreSQL ist `MM` der Monat und `MI` die Minute, eine leichte Verwechslung! Wer eine unverstandene Mask kopiert, zerstört still die Ausgabe.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'برای هر سفارش، شناسه و سال/ماه تاریخش (با `/`) را با `strftime` برگردانید.'],
+        en: ['## Challenge Objective', 'For each order return the id and its year/month (with `/`) using `strftime`.'],
+        de: ['## Ziel der Übung', 'Gib pro Bestellung die ID und ihr Jahr/Monat (mit `/`) mit `strftime` zurück.'],
+      },
+    },
+  ],
+};
+
+/**
+ * D3 — auto-increment keys: INTEGER PRIMARY KEY vs AUTO_INCREMENT vs
+ * SERIAL/IDENTITY.
+ */
+export const dialectAutoinc: Level = {
+  id: 'dialect-autoinc',
+  name: {
+    fa: 'تور دیالکت ۳: کلید خودافزا',
+    en: 'Dialect tour 3: auto-increment keys',
+    de: 'Dialekt-Tour 3: Auto-Inkrement-Schlüssel',
+  },
+  hint: {
+    fa: 'در SQLite کافی است `id INTEGER PRIMARY KEY` بنویسید — همان rowid خودافزاست. بعد بدون ذکر id درج کنید.',
+    en: 'In SQLite just write `id INTEGER PRIMARY KEY` — that is the auto-assigned rowid. Then insert without mentioning id.',
+    de: 'In SQLite genügt `id INTEGER PRIMARY KEY` — das ist der automatisch vergebene rowid. Danach ohne Angabe der id einfügen.',
+  },
+  schema: '',
+  seed: '',
+  solution: `CREATE TABLE logs (
+  id INTEGER PRIMARY KEY,
+  msg TEXT NOT NULL
+);
+INSERT INTO logs (msg) VALUES ('a'), ('b');
+SELECT id, msg FROM logs;`,
+  golfPar: 3,
+  goal: {
+    type: 'result',
+    columns: ['id', 'msg'],
+    rows: [
+      [1, 'a'],
+      [2, 'b'],
+    ],
+    orderMatters: false,
+    requires: ['create', 'insert', 'select'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## کلید خودافزا، سه اسم',
+          '«ستونی که خودبه‌خود عدد بعدی را می‌گیرد» در هر دیالکت اسم و نحو خودش را دارد:',
+          '- SQLite: `id INTEGER PRIMARY KEY` — همین! (معادل rowid؛ کلیدواژهٔ `AUTOINCREMENT` فقط جلوگیری از استفادهٔ مجدد شماره‌ها را اضافه می‌کند و معمولاً لازم نیست.)',
+          '- MySQL: `id INT AUTO_INCREMENT PRIMARY KEY`',
+          '- PostgreSQL: `id GENERATED ALWAYS AS IDENTITY` (یا قدیمی‌تر: `SERIAL`)',
+          '- SQL Server: `id INT IDENTITY(1,1)`',
+          '> 💡 در SQLite چون `INTEGER PRIMARY KEY` خودِ rowid است، درج بدون id یعنی «شمارهٔ بعدی را بگیر» — دقیقاً همان چیزی که این مرحله از شما می‌خواهد.',
+        ],
+        en: [
+          '## Auto-increment keys, three names',
+          '"The column that takes the next number by itself" has its own name and syntax in every dialect:',
+          '- SQLite: `id INTEGER PRIMARY KEY` — that is it! (It is the rowid; the `AUTOINCREMENT` keyword only prevents number reuse and is usually unnecessary.)',
+          '- MySQL: `id INT AUTO_INCREMENT PRIMARY KEY`',
+          '- PostgreSQL: `id GENERATED ALWAYS AS IDENTITY` (older: `SERIAL`)',
+          '- SQL Server: `id INT IDENTITY(1,1)`',
+          '> 💡 Because `INTEGER PRIMARY KEY` *is* the rowid in SQLite, inserting without an id means "take the next number" — exactly what this level asks of you.',
+        ],
+        de: [
+          '## Auto-Inkrement-Schlüssel, drei Namen',
+          '„Die Spalte, die selbst die nächste Zahl vergibt“ hat in jedem Dialekt einen eigenen Namen und eine eigene Syntax:',
+          '- SQLite: `id INTEGER PRIMARY KEY` — fertig! (Es ist der rowid; das Schlüsselwort `AUTOINCREMENT` verhindert nur die Wiederverwendung von Nummern und ist meist unnötig.)',
+          '- MySQL: `id INT AUTO_INCREMENT PRIMARY KEY`',
+          '- PostgreSQL: `id GENERATED ALWAYS AS IDENTITY` (älter: `SERIAL`)',
+          '- SQL Server: `id INT IDENTITY(1,1)`',
+          '> 💡 Weil `INTEGER PRIMARY KEY` in SQLite *der rowid ist*, bedeutet Einfügen ohne id „nimm die nächste Nummer“ — genau das fragt dieses Level ab.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'جدول `logs` با کلید خودافزا بسازید (پایگاه خالی است)، دو ردیف بدون ذکر id درج کنید، و `id` و `msg` را برگردانید.'],
+        en: ['## Challenge Objective', 'Create the `logs` table with an auto-increment key (the database is empty), insert two rows without specifying id, and return `id` and `msg`.'],
+        de: ['## Ziel der Übung', 'Erstellen Sie die Tabelle `logs` mit Auto-Inkrement-Schlüssel (die Datenbank ist leer), fügen Sie zwei Zeilen ohne id-Angabe ein und geben Sie `id` und `msg` zurück.'],
+      },
+    },
+  ],
+};
+
+export const dialectLevels: Level[] = [dialectStrings, dialectDates, dialectAutoinc];

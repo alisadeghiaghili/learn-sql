@@ -310,9 +310,104 @@ export const noSelectStar: Level = {
   ],
 };
 
+/** Seed extension: two extra orders so June 2024 has two matching rows. */
+const sargableSeed = `
+${shopSeed}
+INSERT INTO orders (id, customer_id, product_id, quantity, order_date) VALUES
+  (11, 5, 1, 2, '2024-06-15'),
+  (12, 3, 3, 1, '2024-07-01');
+`;
+
+/**
+ * Sargability: don't wrap the indexed column in a function — rewrite the
+ * predicate as a range so the index can seek instead of scanning.
+ */
+export const sargablePredicate: Level = {
+  id: 'perf-sargable',
+  name: {
+    fa: 'قابلیت استفاده از ایندکس (Sargability)',
+    en: 'Sargability: predicates an index can use',
+    de: 'Sargability: Prädikate, die ein Index nutzen kann',
+  },
+  hint: {
+    fa: 'اول ایندکس بسازید، بعد به‌جای تابع روی ستون، بازهٔ مستقیم بنویسید: `order_date >= \'2024-06-01\' AND order_date < \'2024-07-01\'`.',
+    en: 'Create the index first, then replace the function-on-column with a direct range: `order_date >= \'2024-06-01\' AND order_date < \'2024-07-01\'`.',
+    de: 'Erst den Index erstellen, dann die Funktion auf der Spalte durch einen direkten Bereich ersetzen: `order_date >= \'2024-06-01\' AND order_date < \'2024-07-01\'`.',
+  },
+  schema: shopSchema,
+  seed: sargableSeed,
+  solution: `CREATE INDEX idx_orders_date ON orders(order_date);
+SELECT id FROM orders
+WHERE order_date >= '2024-06-01' AND order_date < '2024-07-01'
+ORDER BY id;`,
+  golfPar: 2,
+  goal: {
+    type: 'result',
+    columns: ['id'],
+    rows: [[10], [11]],
+    orderMatters: true,
+    requires: ['create', 'select'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## Sargable یعنی «ایندکس می‌تواند آن را مستقیم بگیرد»',
+          'کوئریِ بدیهیِ «سفارش‌های ژوئن ۲۰۲۴» این است:',
+          '```sql',
+          "WHERE strftime('%Y-%m', order_date) = '2024-06'",
+          '```',
+          'و کار می‌کند — ولی ایندکس `orders(order_date)` **بی‌فایده** است: موتور باید برای **هر ردیف** تابع را اجرا کند تا بفهمد ستون چه می‌گوید. نتیجه: full table scan.',
+          '> 💡 **بازنویسی sargable:** شرط را طوری بنویسید که ستونِ *خالی* (بدون تابع) با مقدار مقایسه شود — بازهٔ نیمه‌باز `>= شروع` و `< ماه‌بعد`. ایندکس می‌تواند مستقیم seek کند:',
+          '```sql',
+          "WHERE order_date >= '2024-06-01' AND order_date < '2024-07-01'",
+          '```',
+          'با `EXPLAIN QUERY PLAN` قبل و بعد را مقایسه کنید: از `SCAN orders` به `SEARCH orders USING INDEX idx_orders_date` تغییر می‌کند.',
+        ],
+        en: [
+          '## Sargable means "an index can take it as an argument"',
+          'The obvious query for "June 2024 orders" is:',
+          '```sql',
+          "WHERE strftime('%Y-%m', order_date) = '2024-06'",
+          '```',
+          'It works — but the `orders(order_date)` index is **useless**: the engine must run the function on **every row** to learn what the column says. Result: full table scan.',
+          '> 💡 **The sargable rewrite:** write the predicate so the *bare* column (no function) is compared to values — a half-open range `>= start` and `< next month`. The index can seek directly:',
+          '```sql',
+          "WHERE order_date >= '2024-06-01' AND order_date < '2024-07-01'",
+          '```',
+          'Compare `EXPLAIN QUERY PLAN` before and after: `SCAN orders` becomes `SEARCH orders USING INDEX idx_orders_date`.',
+        ],
+        de: [
+          '## Sargable heißt „ein Index kann es als Argument nehmen“',
+          'Die naheliegende Abfrage für „Bestellungen im Juni 2024“ ist:',
+          '```sql',
+          "WHERE strftime('%Y-%m', order_date) = '2024-06'",
+          '```',
+          'Sie funktioniert — aber der Index `orders(order_date)` ist **nutzlos**: die Engine muss die Funktion auf **jeder Zeile** ausführen, um herauszufinden, was die Spalte sagt. Ergebnis: full table scan.',
+          '> 💡 **Die sargable Umschreibung:** Schreiben Sie das Prädikat so, dass die *nackte* Spalte (ohne Funktion) mit Werten verglichen wird — ein halboffener Bereich `>= Anfang` und `< nächster Monat`. Der Index kann direkt springen:',
+          '```sql',
+          "WHERE order_date >= '2024-06-01' AND order_date < '2024-07-01'",
+          '```',
+          'Vergleichen Sie `EXPLAIN QUERY PLAN` davor und danach: aus `SCAN orders` wird `SEARCH orders USING INDEX idx_orders_date`.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'ایندکس `idx_orders_date` را روی `orders(order_date)` بسازید، سپس با بازهٔ sargable شناسهٔ سفارش‌های ژوئن ۲۰۲۴ را (به‌ترتیب) برگردانید.'],
+        en: ['## Challenge Objective', 'Create the `idx_orders_date` index on `orders(order_date)`, then return the ids of June 2024 orders (in order) using a sargable range.'],
+        de: ['## Ziel der Übung', 'Erstellen Sie den Index `idx_orders_date` auf `orders(order_date)` und geben Sie dann die IDs der Bestellungen vom Juni 2024 (sortiert) mit einem sargable-Bereich zurück.'],
+      },
+    },
+  ],
+};
+
 export const performanceLevels: Level[] = [
   indexCreate,
   indexExplain,
   compositeIndex,
   noSelectStar,
+  sargablePredicate,
 ];

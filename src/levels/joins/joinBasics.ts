@@ -222,4 +222,241 @@ LEFT JOIN orders ON orders.customer_id = customers.id;`,
   ],
 };
 
-export const joinsLevels: Level[] = [innerJoin, leftJoin];
+/**
+ * Fan-out awareness: JOIN + GROUP BY over orders. The dialog makes the
+ * learner count rows per customer *before* summing, so row multiplication
+ * from joins becomes a visible, predicted quantity instead of a surprise.
+ */
+export const fanoutJoin: Level = {
+  id: 'joins-fanout',
+  name: {
+    fa: 'فرو ریختن با JOIN: مجموع سفارش‌ها به‌ازای مشتری',
+    en: 'Aggregate after JOIN: total units per customer',
+    de: 'Aggregation nach JOIN: Stückzahl pro Kunde',
+  },
+  hint: {
+    fa: 'اول بشمارید هر مشتری چند سفارش دارد (همان تعداد ردیف پس از join)، بعد `SUM(orders.quantity)` را با `GROUP BY` بفشارید.',
+    en: 'First count each customer\u2019s orders (that is the post-join row count), then collapse with `SUM(orders.quantity)` and `GROUP BY`.',
+    de: 'Zähle zuerst die Bestellungen pro Kunde (das ist die Zeilenzahl nach dem Join), dann mit `SUM(orders.quantity)` und `GROUP BY` zusammenfassen.',
+  },
+  schema: shopSchema,
+  seed: shopSeed,
+  solution: `SELECT customers.name, SUM(orders.quantity) AS total_qty
+FROM customers
+JOIN orders ON orders.customer_id = customers.id
+GROUP BY customers.name;`,
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['name', 'total_qty'],
+    rows: [
+      ['Ada Lovelace', 4],
+      ['Alan Turing', 3],
+      ['Grace Hopper', 4],
+      ['Edsger Dijkstra', 3],
+      ['Barbara Liskov', 1],
+    ],
+    orderMatters: false,
+    requires: ['select', 'join'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## fan-out: join چند ردیف می‌سازد؟',
+          `وقتی \`customers\` را به \`orders\` جوین می‌کنید، هر مشتری به‌ازای **هر سفارشش** یک ردیف می‌گیرد: Ada سه ردیف، Alan دو ردیف و الی‌آخر. به این تکثیر «fan-out» می‌گویند.`,
+          '> 💡 **قبل از هر SUM بعد از join بشمارید:** «هر ردیف اصلی چند ردیف می‌سازد؟» اگر join شما دو رابطهٔ مستقل یک‌به‌چند را هم‌زمان داشته باشد، این عدد ضرب می‌شود و SUM ورَم می‌شود — در sequence «عیب‌یابی» یک نمونهٔ خرابش را تعمیر خواهید کرد.',
+          'این join اینجا امن است چون هر سفارش دقیقاً به **یک** مشتری وصل می‌شود؛ پس GROUP BY همان fan-out را برمی‌گرداند.',
+        ],
+        en: [
+          '## Fan-out: how many rows does a join make?',
+          'Joining `customers` to `orders` gives each customer one row **per order**: Ada three rows, Alan two, and so on. This multiplication is called fan-out.',
+          '> 💡 **Count before every SUM-after-join:** "how many rows does each source row become?" If your join links two independent one-to-many relations at once, those numbers multiply and SUM inflates — the debugging sequence has a broken example to repair.',
+          'This join is safe because every order matches exactly **one** customer, so GROUP BY folds the fan-out back correctly.',
+        ],
+        de: [
+          '## Fan-out: wie viele Zeilen erzeugt ein Join?',
+          'Verlinkt `customers` mit `orders`, erhält jeder Kunde eine Zeile **pro Bestellung**: Ada drei, Alan zwei, usw. Diese Vervielfachung heißt Fan-out.',
+          '> 💡 **Zähle vor jedem SUM nach dem Join:** „Wie viele Zeilen wird aus jeder Ausgangszeile?“ Verlinkt ein Join zwei unabhängige Eins-viele-Beziehungen gleichzeitig, multiplizieren sich die Zahlen und SUM bläht sich auf — im Debugging-Sequence gibt es ein kaputtes Beispiel zu reparieren.',
+          'Dieser Join ist sicher, weil jede Bestellung genau **einem** Kunden zugeordnet ist; GROUP BY faltet den Fan-out korrekt zurück.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'مجموع تعداد (`quantity`) سفارش‌های هر مشتری را با یک join و GROUP BY برگردانید.'],
+        en: ['## Challenge Objective', 'Return the total `quantity` ordered per customer with one join and a GROUP BY.'],
+        de: ['## Ziel der Übung', 'Gib die summierte `quantity` pro Kunde mit einem Join und GROUP BY zurück.'],
+      },
+    },
+  ],
+};
+
+/**
+ * Anti-join: the LEFT JOIN + IS NULL pattern for "rows with no match".
+ * The seed adds a sixth customer (Margaret Hamilton) who never ordered, so
+ * the anti-join has a real answer instead of an empty result.
+ */
+const antijoinSeed = `
+${shopSeed}
+INSERT INTO customers (id, name, city, signup_year) VALUES
+  (6, 'Margaret Hamilton', NULL, 2023);
+`;
+
+export const antiJoin: Level = {
+  id: 'joins-antijoin',
+  name: {
+    fa: 'پاد-اتصال: مشتریانی که هرگز سفارش نداده‌اند',
+    en: 'Anti-join: customers who never ordered',
+    de: 'Anti-Join: Kunden, die nie bestellt haben',
+  },
+  hint: {
+    fa: 'با `LEFT JOIN` همه مشتریان را نگه دار، بعد ردیف‌هایی را بردار که ستون کلید سمت راست `NULL` است: `WHERE orders.id IS NULL`. معادل دیگرش `NOT EXISTS` است.',
+    en: 'Keep every customer with a `LEFT JOIN`, then drop rows whose right-side key is `NULL`: `WHERE orders.id IS NULL`. The equivalent pattern is `NOT EXISTS`.',
+    de: 'Halte alle Kunden mit `LEFT JOIN`, dann entferne Zeilen, deren rechtes Schlüsselfeld `NULL` ist: `WHERE orders.id IS NULL`. Das äquivalente Muster ist `NOT EXISTS`.',
+  },
+  schema: shopSchema,
+  seed: antijoinSeed,
+  solution: `SELECT customers.name
+FROM customers
+LEFT JOIN orders ON orders.customer_id = customers.id
+WHERE orders.id IS NULL;`,
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['name'],
+    rows: [['Margaret Hamilton']],
+    orderMatters: false,
+    requires: ['select', 'join'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## پرسش معکوس: چه کسهایی جفت نداشتند؟',
+          'INNER JOIN فقط «جفت‌های موجود» را نشان می‌دهد. اما پرسش‌های واقعی اغلب معکوس‌اند: «کدام مشتری **هرگز** چیزی نخریده؟» به این الگو **anti-join** (پاد-اتصال) می‌گویند.',
+          '> 💡 **دو روش معادل:** (۱) `LEFT JOIN` + `WHERE <ستون کلید سمت راست> IS NULL` — ردیف‌های بی‌جفت، ستون‌های راست را NULL می‌بینند؛ (۲) `NOT EXISTS (subquery)`. نسخهٔ LEFT JOIN را اینجا خودتان بنویسید.',
+        ],
+        en: [
+          '## The inverse question: who had no match?',
+          'INNER JOIN only shows pairs that exist. But real questions are often inverted: "which customer **never** bought anything?" This pattern is called an **anti-join**.',
+          '> 💡 **Two equivalent recipes:** (1) `LEFT JOIN` + `WHERE <right-side key column> IS NULL` — unmatched rows see NULL on the right; (2) `NOT EXISTS (subquery)`. Write the LEFT JOIN version yourself here.',
+        ],
+        de: [
+          '## Die umgekehrte Frage: wer hatte keinen Treffer?',
+          'INNER JOIN zeigt nur existente Paare. Aber echte Fragen sind oft umgekehrt: „Welcher Kunde hat **nie** gekauft?“ Dieses Muster heißt **Anti-Join**.',
+          '> 💡 **Zwei äquivalente Rezepte:** (1) `LEFT JOIN` + `WHERE <rechtes Schlüsselfeld> IS NULL` — Zeilen ohne Treffer sehen rechts NULL; (2) `NOT EXISTS (Unterabfrage)`. Schreibe hier selbst die LEFT-JOIN-Version.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'نام مشتریانی را برگردانید که تاکنون **هیچ سفارشی** ثبت نکرده‌اند.'],
+        en: ['## Challenge Objective', 'Return the names of customers who have placed **no orders at all**.'],
+        de: ['## Ziel der Übung', 'Gib die Namen der Kunden zurück, die **überhaupt keine Bestellung** aufgegeben haben.'],
+      },
+    },
+  ],
+};
+
+/**
+ * Cardinality and junction tables: the orders table is the physical
+ * resolution of the customers ↔ products many-to-many relation.
+ */
+export const cardinalityJunction: Level = {
+  id: 'joins-cardinality',
+  name: {
+    fa: 'کاردینالیتی و جدول واسط (N:M)',
+    en: 'Cardinality & junction tables (N:M)',
+    de: 'Kardinalität & Verknüpfungstabellen (N:M)',
+  },
+  hint: {
+    fa: 'هر سفارش یک «رابطه» بین یک مشتری و یک کالاست؛ جدول `orders` همان جدول واسط (junction) است. آن را به هر دو طرف جوین کنید.',
+    en: 'Each order is one "relationship" between a customer and a product; `orders` is the junction table. Join it to both sides.',
+    de: 'Jede Bestellung ist eine „Beziehung“ zwischen einem Kunden und einem Produkt; `orders` ist die Verknüpfungstabelle. Verlinke sie mit beiden Seiten.',
+  },
+  schema: shopSchema,
+  seed: shopSeed,
+  solution: `SELECT customers.name AS customer, products.name AS product
+FROM orders
+JOIN customers ON customers.id = orders.customer_id
+JOIN products ON products.id = orders.product_id;`,
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['customer', 'product'],
+    rows: [
+      ['Ada Lovelace', 'Keyboard'],
+      ['Ada Lovelace', 'SQL Handbook'],
+      ['Ada Lovelace', 'Monitor'],
+      ['Alan Turing', 'Monitor'],
+      ['Alan Turing', 'Query Tuning'],
+      ['Grace Hopper', 'Mouse'],
+      ['Grace Hopper', 'Query Tuning'],
+      ['Edsger Dijkstra', 'Keyboard'],
+      ['Edsger Dijkstra', 'Mouse'],
+      ['Barbara Liskov', 'SQL Handbook'],
+    ],
+    orderMatters: false,
+    requires: ['select', 'join'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## سه نوع کاردینالیتی',
+          '- **یک‌به‌یک (۱:۱):** هر ردیف A حداکثر یک ردیف B (مثلاً کاربر ↔ پروفایل).',
+          '- **یک‌به‌چند (۱:N):** هر مشتری چند سفارش دارد، اما هر سفارش فقط یک مشتری — همان رابطهٔ `customers`→`orders`.',
+          '- **چندبه‌چند (N:M):** یک مشتری many کالاها میخرد و هر کالا many مشتری دارد. پایگاه دادهٔ رابطه‌ای این را **مستقیم ذخیره نمی‌کند**.',
+        ],
+        en: [
+          '## The three cardinalities',
+          '- **One-to-one (۱:۱):** each row of A matches at most one row of B (user ↔ profile).',
+          '- **One-to-many (۱:N):** a customer has many orders, but each order has exactly one customer — the `customers`→`orders` relation.',
+          '- **Many-to-many (N:M):** a customer buys many products and each product has many customers. Relational databases do **not** store this directly.',
+        ],
+        de: [
+          '## Die drei Kardinalitäten',
+          '- **Eins-zu-eins (۱:۱):** jede Zeile von A passt höchstens zu einer von B (Benutzer ↔ Profil).',
+          '- **Eins-zu-viele (۱:N):** ein Kunde hat viele Bestellungen, jede Bestellung gehört aber zu genau einem Kunden — die Beziehung `customers`→`orders`.',
+          '- **Viele-zu-viele (N:M):** ein Kunde kauft viele Produkte, jedes Produkt hat viele Kunden. Relationale Datenbanken speichern das **nicht direkt**.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## جدول واسط N:M را حل می‌کند',
+          'راه‌حل کلاسیک: یک جدول میانی (junction/bridge) که دو کلید خارجی را با هم جفت می‌کند — اینجا `orders` با `customer_id` و `product_id`. هر ردیفِ آن یعنی «این مشتری، این کالا را خریده است».',
+          '> 💡 با خواندن جدول واسط و جوین آن به دو طرف، **همهٔ جفت‌های ممکنِ رابطهٔ N:M** بازمی‌گردند — همان چیزی که این مرحله از شما می‌خواهد.',
+        ],
+        en: [
+          '## The junction table resolves N:M',
+          'The classic fix: a middle table pairing two foreign keys — here `orders` with `customer_id` and `product_id`. Each of its rows means "this customer bought this product".',
+          '> 💡 Reading the junction table joined to both sides returns **every possible pair of the N:M relation** — exactly what this level asks for.',
+        ],
+        de: [
+          '## Die Verknüpfungstabelle löst N:M',
+          'Die klassische Lösung: eine Mitteltabelle, die zwei Fremdschlüssel paart — hier `orders` mit `customer_id` und `product_id`. Jede Zeile bedeutet „Dieser Kunde kaufte dieses Produkt“.',
+          '> 💡 Liest man die Verknüpfungstabelle, die mit beiden Seiten verbunden ist, erhält man **jedes mögliche Paar der N:M-Beziehung** — genau das fragt dieses Level ab.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'همهٔ جفت‌های «مشتری–کالا» که حداقل یک سفارش داشته‌اند را برگردانید (ستون‌ها را با AS به `customer` و `product` نام‌گذاری کنید).'],
+        en: ['## Challenge Objective', 'Return every "customer–product" pair that has at least one order (name the columns `customer` and `product` with AS).'],
+        de: ['## Ziel der Übung', 'Gib jedes „Kunde–Produkt“-Paar zurück, das mindestens eine Bestellung hat (benenne die Spalten mit AS in `customer` und `product`).'],
+      },
+    },
+  ],
+};
+
+export const joinsLevels: Level[] = [innerJoin, leftJoin, fanoutJoin, antiJoin, cardinalityJunction];

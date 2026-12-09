@@ -366,4 +366,243 @@ export const lagLead: Level = {
   ],
 };
 
-export const windowLevels: Level[] = [ranking, runningTotal, partitionBy, lagLead];
+/**
+ * Moving average with an explicit ROWS frame: the window slides one row at
+ * a time, unlike the UNBOUNDED frame of the running-total level.
+ */
+export const movingAverage: Level = {
+  id: 'win-movavg',
+  name: {
+    fa: 'میانگین متحرک با frame بازه‌ای',
+    en: 'Moving average with a framed window',
+    de: 'Gleitender Durchschnitt mit gerahmtem Fenster',
+  },
+  hint: {
+    fa: 'از `AVG(quantity) OVER (...)` استفاده کنید ولی frame را محدود کنید: `ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING` و نتیجه را با `ROUND(..., 2)` گرد کنید.',
+    en: 'Use `AVG(quantity) OVER (...)` but bound the frame: `ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING`, and round with `ROUND(..., 2)`.',
+    de: 'Verwenden Sie `AVG(quantity) OVER (...)` mit begrenztem Rahmen: `ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING`, und runden Sie mit `ROUND(..., 2)`.',
+  },
+  schema: shopSchema,
+  seed: shopSeed,
+  solution: `SELECT id, quantity,
+       ROUND(AVG(quantity) OVER (
+         ORDER BY id
+         ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING
+       ), 2) AS movavg
+FROM orders
+ORDER BY id;`,
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['id', 'quantity', 'movavg'],
+    rows: [
+      [1, 1, 1.5],
+      [2, 2, 1.33],
+      [3, 1, 2],
+      [4, 3, 1.67],
+      [5, 1, 2],
+      [6, 2, 1.33],
+      [7, 1, 1.67],
+      [8, 2, 1.33],
+      [9, 1, 1.33],
+      [10, 1, 1],
+    ],
+    orderMatters: true,
+    requires: ['select'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## frame: پنجره را باز و بسته کنید',
+          'در level مجموع تجمعی، frame پیش‌فرض `UNBOUNDED PRECEDING AND CURRENT ROW` بود — یعنی «از ابتدا تا اینجا». اما برای **میانگین متحرک** می‌خواهیم فقط چند ردیف اطراف را ببینیم:',
+          '```sql',
+          'ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING',
+          '```',
+          'یعنی «خودم + یکی قبل + یکی بعد». این پنجره با هر ردیف یک step جلو می‌رود — مثل یک ذره‌بین که روی داده سر می‌خورد.',
+          '> 💡 ردیف اول Before هیچ ردیفی ندارد و ردیف آخر After ندارد؛ SQLite به‌صورت پیش‌فرض بازه را کوتاه می‌کند (نه NULL).',
+        ],
+        en: [
+          '## Frames: open and close the window',
+          'In the running-total level the default frame was `UNBOUNDED PRECEDING AND CURRENT ROW` — "from the start up to here". But for a **moving average** we only want the rows around us:',
+          '```sql',
+          'ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING',
+          '```',
+          'That is "myself + one before + one after". The window slides one row at a time — like a magnifier gliding over the data.',
+          '> 💡 The first row has no "before" and the last no "after"; SQLite shrinks the frame by default (instead of returning NULL).',
+        ],
+        de: [
+          '## Rahmen: Fenster öffnen und schließen',
+          'Im Lauflevel betrug der Standardrahmen `UNBOUNDED PRECEDING AND CURRENT ROW` — „vom Anfang bis hier“. Für einen **gleitenden Durchschnitt** wollen wir aber nur die Zeilen um uns herum:',
+          '```sql',
+          'ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING',
+          '```',
+          'Also „ich selbst + eine davor + eine danach“. Das Fenster rutscht Zeile für Zeile weiter — wie eine Lupe, die über die Daten gleitet.',
+          '> 💡 Die erste Zeile hat kein „davor“, die letzte kein „danach“; SQLite verkleinert den Rahmen standardmäßig (statt NULL zurückzugeben).',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'میانگین متحرک ۳ ردیفهٔ `quantity` را با frame بازه‌ای و `ROUND(..., 2)` برای هر سفارش (به‌ترتیب id) برگردانید.'],
+        en: ['## Challenge Objective', 'Return the 3-row moving average of `quantity` for every order, using the framed window and `ROUND(..., 2)`; show results ordered by id.'],
+        de: ['## Ziel der Übung', 'Gib den gleitenden 3-Zeilen-Durchschnitt von `quantity` pro Bestellung (sortiert nach id) mit gerahmtem Fenster und `ROUND(..., 2)` zurück.'],
+      },
+    },
+  ],
+};
+
+/**
+ * NTILE: position-based bucketing — unlike RANK family, ties never matter.
+ */
+export const ntileBuckets: Level = {
+  id: 'win-ntile',
+  name: {
+    fa: 'تقسیم به سطل با NTILE',
+    en: 'Bucketing with NTILE',
+    de: 'Eimerbildung mit NTILE',
+  },
+  hint: {
+    fa: '`NTILE(4) OVER (ORDER BY quantity DESC, id)` ردیف‌ها را به ۴ سطل **از نظر موقعیت** تقسیم می‌کند — به مقدار ربطی ندارد.',
+    en: '`NTILE(4) OVER (ORDER BY quantity DESC, id)` splits the rows into 4 buckets **by position** — values do not matter.',
+    de: '`NTILE(4) OVER (ORDER BY quantity DESC, id)` teilt die Zeilen **nach Position** in 4 Eimer — Werte spielen keine Rolle.',
+  },
+  schema: shopSchema,
+  seed: shopSeed,
+  solution: `SELECT id, quantity,
+       NTILE(4) OVER (ORDER BY quantity DESC, id) AS quartile
+FROM orders
+ORDER BY id;`,
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['id', 'quantity', 'quartile'],
+    rows: [
+      [1, 1, 2],
+      [2, 2, 1],
+      [3, 1, 2],
+      [4, 3, 1],
+      [5, 1, 3],
+      [6, 2, 1],
+      [7, 1, 3],
+      [8, 2, 2],
+      [9, 1, 4],
+      [10, 1, 4],
+    ],
+    orderMatters: true,
+    requires: ['select'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## NTILE: سطل‌ها را با موقعیت پر کن، نه با مقدار',
+          'خانوادهٔ RANK به **مقدار** نگاه می‌کند (مقادیر برابر = رتبهٔ برابر). اما `NTILE(n)` می‌پرسد: «این n سطل را چطور per ردیف پر کنم؟» — فقط موقعیت در ترتیب نهایی مهم است.',
+          '> 💡 ۱۰ ردیف را در ۴ سطل: دو سطل اول ۳ ردیف و دو سطل دوم ۲ ردیف می‌گیرند (ردیف‌های اضافه از چپ پر می‌شوند). دو سفارش با `quantity` برابر ممکن است در سطل‌های متفاوتی بیفتند — این تفاوت اصلی‌اش با RANK است.',
+        ],
+        en: [
+          '## NTILE: fill buckets by position, not by value',
+          'The RANK family looks at **values** (equal values = equal rank). But `NTILE(n)` asks: "how do I fill these n buckets row by row?" — only the position in the final order matters.',
+          '> 💡 10 rows into 4 buckets: the first two buckets get 3 rows and the last two get 2 (extra rows fill from the left). Two orders with equal `quantity` can land in different buckets — that is its key difference from RANK.',
+        ],
+        de: [
+          '## NTILE: Eimer nach Position, nicht nach Wert füllen',
+          'Die RANK-Familie schaut auf **Werte** (gleiche Werte = gleicher Rang). Aber `NTILE(n)` fragt: „Wie fülle ich diese n Eimer Zeile für Zeile?“ — nur die Position in der endgültigen Ordnung zählt.',
+          '> 💡 10 Zeilen in 4 Eimer: die ersten zwei Eimer bekommen 3 Zeilen, die letzten zwei 2 (die übrigen Zeilen füllen von links). Zwei Bestellungen mit gleichem `quantity` können in verschiedene Eimer fallen — der Hauptunterschied zu RANK.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'سفارش‌ها را بر اساس `quantity` نزولی (و در تساوی، id) مرتب‌شده به ۴ چهارک (quartile) با `NTILE(4)` بشکنید و به‌ترتیب id نشان دهید.'],
+        en: ['## Challenge Objective', 'Split the orders into 4 quartiles with `NTILE(4)` after ordering by `quantity` descending (id as tie-break), shown in id order.'],
+        de: ['## Ziel der Übung', 'Teilen Sie die Bestellungen mit `NTILE(4)` in 4 Quartile, nach `quantity` absteigend sortiert (id als Tie-Break), angezeigt in id-Reihenfolge.'],
+      },
+    },
+  ],
+};
+
+/**
+ * FIRST_VALUE over a partition: read another row's value without collapsing
+ * anything — the window keeps every row.
+ */
+export const firstValuePerGroup: Level = {
+  id: 'win-firstvalue',
+  name: {
+    fa: 'FIRST_VALUE: بزرگ‌ترین سفارش هر مشتری',
+    en: 'FIRST_VALUE: biggest order per customer',
+    de: 'FIRST_VALUE: größte Bestellung pro Kunde',
+  },
+  hint: {
+    fa: '`FIRST_VALUE(id) OVER (PARTITION BY customer_id ORDER BY quantity DESC, id)` بزرگ‌ترین سفارش را برای هر ردیف می‌آورد؛ با `DISTINCT` هر مشتری را یک‌بار نشان دهید.',
+    en: '`FIRST_VALUE(id) OVER (PARTITION BY customer_id ORDER BY quantity DESC, id)` brings the biggest order to every row; use `DISTINCT` to show each customer once.',
+    de: '`FIRST_VALUE(id) OVER (PARTITION BY customer_id ORDER BY quantity DESC, id)` bringt die größte Bestellung in jede Zeile; mit `DISTINCT` erscheint jeder Kunde nur einmal.',
+  },
+  schema: shopSchema,
+  seed: shopSeed,
+  solution: `SELECT DISTINCT customer_id,
+       FIRST_VALUE(id) OVER (
+         PARTITION BY customer_id
+         ORDER BY quantity DESC, id
+       ) AS biggest_order_id
+FROM orders;`,
+  golfPar: 1,
+  goal: {
+    type: 'result',
+    columns: ['customer_id', 'biggest_order_id'],
+    rows: [
+      [1, 2],
+      [2, 8],
+      [3, 4],
+      [4, 6],
+      [5, 7],
+    ],
+    orderMatters: false,
+    requires: ['select'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## خواندن ردیف‌های دیگر، بدون فرو ریختن',
+          'GROUP BY ردیف‌ها را فرو می‌ریزد. توابع پنجره‌ای چیز دیگری می‌کنند: **همهٔ ردیف‌ها را نگه می‌دارند** و به هر ردیف، مقداری از ردیف‌های *دیگر* (هم‌پارتیشنی) را نشان می‌دهند.',
+          '- `FIRST_VALUE(col)`: مقدار اولین ردیف پنجره.',
+          '- `LAST_VALUE(col)`: مقدار آخرین ردیف (مراقب frame باشید!).',
+          '- `NTH_VALUE(col, k)`: مقدار ردیف k-um.',
+          'اینجا: «بزرگ‌ترین سفارش هر مشتری» — با `PARTITION BY customer_id ORDER BY quantity DESC` اولین ردیف هر پارتیشن همان بزرگ‌ترین است. `DISTINCT` تکرارهای per-سفارش را به یک ردیف per-مشتری تبدیل می‌کند.',
+        ],
+        en: [
+          '## Reading other rows without collapsing',
+          'GROUP BY collapses rows. Window functions do something else: they **keep every row** and attach to each row a value from *other* rows (in the same partition).',
+          '- `FIRST_VALUE(col)`: the value of the window\u2019s first row.',
+          '- `LAST_VALUE(col)`: the value of the last row (mind the frame!).',
+          '- `NTH_VALUE(col, k)`: the value of the k-th row.',
+          'Here: "each customer\u2019s biggest order" — with `PARTITION BY customer_id ORDER BY quantity DESC` the first row of each partition is exactly the biggest. `DISTINCT` folds the per-order repetition into one row per customer.',
+        ],
+        de: [
+          '## Andere Zeilen lesen, ohne zusammenzufassen',
+          'GROUP BY faltet Zeilen zusammen. Fensterfunktionen etwas anderes: sie **halten jede Zeile** und hängen an jede Zeile einen Wert aus *anderen* Zeilen (derselben Partition).',
+          '- `FIRST_VALUE(col)`: der Wert der ersten Fensterzeile.',
+          '- `LAST_VALUE(col)`: der Wert der letzten Zeile (Vorsicht mit dem Rahmen!).',
+          '- `NTH_VALUE(col, k)`: der Wert der k-ten Zeile.',
+          'Hier: „die größte Bestellung jedes Kunden“ — mit `PARTITION BY customer_id ORDER BY quantity DESC` ist die erste Zeile jeder Partition genau die größte. `DISTINCT` faltet die Wiederholung pro Bestellung auf eine Zeile pro Kunde zusammen.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'برای هر مشتری، شناسهٔ **بزرگ‌ترین** سفارشش (بیشترین quantity؛ در تساوی، کوچک‌ترین id) را با `FIRST_VALUE` و `DISTINCT` برگردانید.'],
+        en: ['## Challenge Objective', 'For each customer, return the id of their **biggest** order (highest quantity; smallest id on ties) using `FIRST_VALUE` and `DISTINCT`.'],
+        de: ['## Ziel der Übung', 'Gib pro Kunden die ID seiner **größten** Bestellung zurück (höchste quantity; kleinste id bei Gleichstand) mit `FIRST_VALUE` und `DISTINCT`.'],
+      },
+    },
+  ],
+};
+
+export const windowLevels: Level[] = [ranking, runningTotal, partitionBy, lagLead, movingAverage, ntileBuckets, firstValuePerGroup];

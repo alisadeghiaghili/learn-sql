@@ -6,6 +6,31 @@ All notable changes to LearnSQL are documented here.
 
 ### Added
 
+- **Curriculum expansion: 62 → 89 levels across 18 sequences** — twenty-seven
+  new levels closing the gaps found in a critical curriculum audit:
+  - **New content in existing sequences:** fan-out-aware join + aggregate
+    (`joins-fanout`), anti-join (`joins-antijoin`), cardinality & junction
+    tables (`joins-cardinality`), `COUNT(*)` vs `COUNT(col)` vs
+    `COUNT(DISTINCT col)` (`groups-count-null`), multi-column `GROUP BY`
+    (`groups-multi`), `OFFSET`/pagination (`intro-offset`), `RETURNING`
+    (`dml-returning`), foreign keys + `PRAGMA foreign_keys` + `CASCADE`
+    (`dml-fk-cascade`), sargable predicates (`perf-sargable`), framed moving
+    averages / `NTILE` / `FIRST_VALUE` (`win-movavg`, `win-ntile`,
+    `win-firstvalue`), and the SELECT-before-mutation habit
+    (`dml-select-first`).
+  - **New sequence 15 — Debugging** (5 levels): broken queries pre-filled via
+    the new `Level.initialSql` field that run but answer wrongly (`= NULL`,
+    LEFT JOIN degraded by `WHERE`, `NOT IN` + NULL, fan-out-inflated `SUM`,
+    `LIMIT` without `ORDER BY`).
+  - **New sequence 16 — Predict the Result** (3 levels): a new `predict` win
+    condition — the query is given, the learner writes `-- predict: <rows>`
+    before running and is scored against the real row count.
+  - **New sequence 17 — Capstone** (3 levels): design the blog schema from a
+    written spec (schema goal), the author/comment report combining LEFT JOIN
+    with NULL-aware `COUNT`, and N:M tag counts from the junction table.
+  - **New sequence 18 — Dialect Tour** (3 levels): string concatenation,
+    date formatting, and auto-increment keys, with MySQL/PostgreSQL/SQL
+    Server equivalents in the lesson dialogs.
 - **The lesson/intro dialog has a Close button** — the multi-step dialog that
   opens when you enter a level (the «مأموریت این مرحله / Challenge Objective /
   Ziel der Übung» intro) can now be dismissed at any step via a **Close** button
