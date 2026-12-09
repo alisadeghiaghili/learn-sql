@@ -1269,8 +1269,12 @@ button:disabled {
   font-size: 11px;
 }
 
-/* Pre-execution syntax warning under the editor (#61). */
+/* Pre-execution syntax warning under the editor (#61): raw engine message
+   plus a localized guidance hint. */
 .syntax-warn {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   padding: 6px 12px;
   background: rgba(231, 111, 81, 0.12);
   border-top: 1px solid var(--danger);
@@ -1279,6 +1283,13 @@ button:disabled {
   font-size: 11px;
   direction: ltr;
   text-align: left;
+}
+
+.syntax-warn-hint {
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 11px;
+  text-align: start;
 }
 
 .tx-open-banner code {
