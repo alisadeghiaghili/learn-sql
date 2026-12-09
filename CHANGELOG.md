@@ -6,6 +6,26 @@ All notable changes to LearnSQL are documented here.
 
 ### Added
 
+- **Curriculum expansion: 89 → 97 levels across 21 sequences** — three new
+  sequences covering the advanced corners a curriculum review found missing:
+  - **New sequence 19 — Reporting Patterns** (4 levels): the four shapes of
+    real-world reports — the conditional-aggregation pivot (`rep-pivot`),
+    `GROUP_CONCAT` string folding with a deterministic order via a correlated
+    subquery (`rep-group-concat`), keep-latest-per-group cleanup with window
+    ranking + `DELETE` (`rep-dedup`), and month-over-month growth with `LAG`
+    over an aggregated CTE (`rep-growth`).
+  - **New sequence 20 — Trigger Automation** (2 levels): `CREATE TRIGGER` with
+    an AFTER INSERT audit log built from `NEW.*` (`trig-audit`) and a derived
+    counter the database keeps in sync (`trig-stock`) — the first levels whose
+    reference solution contains a trigger body.
+  - **New sequence 21 — Data Modeling & Normalization** (2 levels): decomposing
+    a denormalized table into 3NF while naming the update/insert/delete
+    anomalies (`mod-anomaly`, schema goal), and migrating legacy data with
+    `INSERT ... SELECT` name→id lookups (`mod-migrate`).
+  - **Engine: `splitStatements` now keeps trigger bodies whole** — the `;`
+    inside `CREATE TRIGGER ... BEGIN ... END` no longer splits the statement
+    (a standalone `BEGIN` still opens a transaction; `END IF` does not close
+    the body). New `split.test.ts` cases pin both behaviors.
 - **Curriculum expansion: 62 → 89 levels across 18 sequences** — twenty-seven
   new levels closing the gaps found in a critical curriculum audit:
   - **New content in existing sequences:** fan-out-aware join + aggregate

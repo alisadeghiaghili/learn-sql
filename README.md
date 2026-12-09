@@ -57,7 +57,7 @@ Win conditions are `result` (columns + rows, order optional), `table`, or
 
 ## The curriculum
 
-Eighteen guided sequences, **89 levels**, spanning the full SQL syllabus:
+Twenty-one guided sequences, **97 levels**, spanning the full SQL syllabus:
 
 | # | Sequence | Covers | Levels |
 |:-:|---|---|:-:|
@@ -79,6 +79,9 @@ Eighteen guided sequences, **89 levels**, spanning the full SQL syllabus:
 | 16 | Predict the Result | predict the row count of a given query before running it (`-- predict:`) | 3 |
 | 17 | Capstone | design a blog schema from spec, author/comment report, N:M tag counts | 3 |
 | 18 | Dialect Tour | concatenation, date formatting, and auto-increment keys across dialects | 3 |
+| 19 | Reporting Patterns | conditional-aggregation pivots, `GROUP_CONCAT`, keep-latest-per-group dedup, `LAG` month-over-month growth | 4 |
+| 20 | Trigger Automation | `CREATE TRIGGER`, `NEW.*`, audit logs, derived counters maintained by the database | 2 |
+| 21 | Data Modeling & Normalization | 3NF decomposition, update/insert/delete anomalies, `INSERT ... SELECT` migration | 2 |
 
 ## Features
 

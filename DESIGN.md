@@ -118,21 +118,28 @@ Win conditions:
 - Dialect: SQLite
 - No backend, no network required after asset load
 
-## Sequences (14, 57 levels)
+## Sequences (21, 97 levels)
 
-1. `intro` — SELECT, columns, WHERE, ORDER BY, LIMIT
-2. `filters` — AND/OR, IN, BETWEEN, LIKE, NULL (three-valued logic)
-3. `joins` — INNER, LEFT
-4. `groups` — aggregates, GROUP BY, HAVING
-5. `functions` — string / math / date, CASE, COALESCE, CAST
+1. `intro` — SELECT, columns, WHERE, ORDER BY, LIMIT, OFFSET/pagination
+2. `filters` — AND/OR, IN, BETWEEN, LIKE, NOT LIKE, DISTINCT, NULL (three-valued logic)
+3. `joins` — INNER, LEFT, fan-out, anti-join, cardinality & junction tables
+4. `groups` — aggregates, GROUP BY, HAVING, COUNT variants
+5. `functions` — string / math / date, CASE, COALESCE/IFNULL, CAST
 6. `advanced-joins` — CROSS, SELF, RIGHT, FULL OUTER
 7. `subqueries` — scalar, IN, EXISTS, derived tables, CTEs, recursive
-8. `window` — ROW_NUMBER/RANK/DENSE_RANK, running totals, PARTITION BY, LAG/LEAD
+8. `window` — ROW_NUMBER/RANK/DENSE_RANK, running totals, PARTITION BY, LAG/LEAD, frames, NTILE, FIRST_VALUE
 9. `ddl` — CREATE/ALTER/DROP, storage classes, constraints
-10. `dml` — INSERT, UPDATE, DELETE, UPSERT
+10. `dml` — INSERT, UPDATE, DELETE, UPSERT, RETURNING, FK + CASCADE, SELECT-first habit
 11. `set-ops` — UNION, UNION ALL, INTERSECT, EXCEPT
 12. `views` — CREATE VIEW, complex views, materialized-view pattern
-13. `performance` — CREATE INDEX, EXPLAIN QUERY PLAN, composite, covering
+13. `performance` — CREATE INDEX, EXPLAIN QUERY PLAN, composite, sargable
 14. `transactions` — BEGIN/COMMIT/ROLLBACK, atomicity, ACID
+15. `debug` — five broken-but-running queries to repair (`initialSql` prefill)
+16. `predict` — predict the row count of a given query (`-- predict:`)
+17. `capstone` — design the blog schema, author report, N:M tag counts
+18. `dialects` — concat / date format / auto-increment across dialects
+19. `reporting` — conditional-aggregation pivot, GROUP_CONCAT, keep-latest-per-group, LAG growth
+20. `triggers` — AFTER INSERT audit log, derived counter (first trigger-body levels)
+21. `modeling` — 3NF decomposition, anomalies, INSERT ... SELECT migration
 
 Plus the sandbox (free play on the shop schema) and meta commands.
