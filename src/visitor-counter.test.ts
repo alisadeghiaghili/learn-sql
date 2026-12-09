@@ -6,6 +6,7 @@ import {
   loadVisitorCount,
   parseCountText,
   readCachedCount,
+  SEED_COUNT,
 } from './visitor-counter';
 
 const STORAGE_KEY = 'learn-sql:visitors:v1';
@@ -67,8 +68,8 @@ function markCounted(): void {
   storage.setItem(COUNTED_FLAG_KEY, new Date().toISOString());
 }
 
-function stubPage(): void {
-  vi.stubGlobal('location', new URL(PAGE));
+function stubPage(url = PAGE): void {
+  vi.stubGlobal('location', new URL(url));
 }
 
 beforeEach(() => {
@@ -117,28 +118,28 @@ describe('loadVisitorCount', () => {
     markCounted();
     mockServer((url) => (url === GET_URL ? json({ value: 500 }) : json({ value: 501 })));
 
-    await expect(loadVisitorCount()).resolves.toBe(500);
+    await expect(loadVisitorCount()).resolves.toBe(SEED_COUNT + 500);
     expect(callsTo(GET_URL)).toBe(1);
     expect(callsTo(HIT_URL)).toBe(0);
-    expect(readCachedCount()).toBe(500);
+    expect(readCachedCount()).toBe(SEED_COUNT + 500);
   });
 
-  it('first-ever visit: GET then one HIT, displays the hit value', async () => {
-    mockServer((url) => (url === GET_URL ? json({ value: 500 }) : json({ value: 501 })));
+  it('first-ever visit: HITs directly in one request and offsets by SEED_COUNT', async () => {
+    mockServer((url) => (url === HIT_URL ? json({ value: 1 }) : json({ value: 0 })));
 
-    await expect(loadVisitorCount()).resolves.toBe(501);
-    expect(callOrder()).toEqual([GET_URL, HIT_URL]);
+    await expect(loadVisitorCount()).resolves.toBe(SEED_COUNT + 1);
+    expect(callOrder()).toEqual([HIT_URL]);
     expect(storage.getItem(COUNTED_FLAG_KEY)).not.toBeNull();
   });
 
   it('does not double-bump on a fast reload', async () => {
-    mockServer((url) => (url === GET_URL ? json({ value: 10 }) : json({ value: 11 })));
+    mockServer((url) => (url === HIT_URL ? json({ value: 11 }) : json({ value: 11 })));
 
     await loadVisitorCount(); // first visit → one HIT
     await loadVisitorCount(); // flag present → GET only
 
     expect(callsTo(HIT_URL)).toBe(1);
-    expect(callsTo(GET_URL)).toBe(2);
+    expect(callsTo(GET_URL)).toBe(1);
   });
 
   it('hit failure clears the counted flag and falls back to the GET value', async () => {
@@ -147,7 +148,8 @@ describe('loadVisitorCount', () => {
       return json({ value: 500 });
     });
 
-    await expect(loadVisitorCount()).resolves.toBe(500);
+    await expect(loadVisitorCount()).resolves.toBe(SEED_COUNT + 500);
+    expect(callOrder()).toEqual([HIT_URL, GET_URL]);
     expect(storage.getItem(COUNTED_FLAG_KEY)).toBeNull();
   });
 
@@ -183,14 +185,14 @@ describe('loadVisitorCount', () => {
       throw new Error('offline');
     });
 
-    await expect(loadVisitorCount()).resolves.toBe(33);
+    await expect(loadVisitorCount()).resolves.toBe(SEED_COUNT);
   });
 
-  it('clamps a live count below the seed up to the seed', async () => {
+  it('adds SEED_COUNT as an offset so early hits move past 33 immediately', async () => {
     markCounted();
     mockServer((url) => (url === GET_URL ? json({ value: 5 }) : json({ value: 6 })));
 
-    await expect(loadVisitorCount()).resolves.toBe(33);
+    await expect(loadVisitorCount()).resolves.toBe(SEED_COUNT + 5);
   });
 
   it('treats a 404 GET as zero, not as a failure', async () => {
@@ -201,9 +203,9 @@ describe('loadVisitorCount', () => {
       return json({ count: 999 }); // baked: must NOT be consulted
     });
 
-    // Live "success" (404 → 0) beats the seed clamp; the baked file would
-    // have produced 999 if the 404 were misread as unreachable.
-    await expect(loadVisitorCount()).resolves.toBe(33);
+    // Live "success" (404 → 0) yields SEED_COUNT + 0; the baked file would
+    // have produced 999 + SEED_COUNT if the 404 were misread as unreachable.
+    await expect(loadVisitorCount()).resolves.toBe(SEED_COUNT);
     expect(callsTo(BAKED_URL)).toBe(0);
   });
 
@@ -211,7 +213,7 @@ describe('loadVisitorCount', () => {
     markCounted();
     mockServer((url) => (url === GET_URL ? textResponse('75') : textResponse('76')));
 
-    await expect(loadVisitorCount()).resolves.toBe(75);
+    await expect(loadVisitorCount()).resolves.toBe(SEED_COUNT + 75);
   });
 });
 
@@ -223,7 +225,7 @@ describe('baked counter.json fallback', () => {
       throw new Error('offline');
     });
 
-    await expect(loadVisitorCount()).resolves.toBe(42);
+    await expect(loadVisitorCount()).resolves.toBe(SEED_COUNT + 42);
     expect(callsTo(BAKED_URL)).toBe(1);
   });
 
@@ -232,9 +234,7 @@ describe('baked counter.json fallback', () => {
     markCounted();
     mockServer((url) => (url === GET_URL ? json({ value: 7 }) : json({ count: 999 })));
 
-    // Live value 7 is below the seed, so the display clamps up to 33 —
-    // but the baked file must not be consulted while the live path works.
-    await expect(loadVisitorCount()).resolves.toBe(33);
+    await expect(loadVisitorCount()).resolves.toBe(SEED_COUNT + 7);
     expect(callsTo(BAKED_URL)).toBe(0);
   });
 
@@ -265,13 +265,23 @@ describe('baked counter.json fallback', () => {
       throw new Error('offline');
     });
 
-    await expect(loadVisitorCount()).resolves.toBe(33);
+    await expect(loadVisitorCount()).resolves.toBe(SEED_COUNT);
   });
 });
 
 describe('bakedCountUrl', () => {
   it('resolves counter.json against the current page URL', () => {
-    vi.stubGlobal('location', new URL('https://example.test/learn-sql/'));
+    stubPage('https://example.test/learn-sql/');
+    expect(bakedCountUrl()).toBe('https://example.test/learn-sql/counter.json');
+  });
+
+  it('normalizes a directory URL without a trailing slash', () => {
+    stubPage('https://example.test/learn-sql');
+    expect(bakedCountUrl()).toBe('https://example.test/learn-sql/counter.json');
+  });
+
+  it('resolves counter.json next to an HTML file path', () => {
+    stubPage('https://example.test/learn-sql/index.html');
     expect(bakedCountUrl()).toBe('https://example.test/learn-sql/counter.json');
   });
 
