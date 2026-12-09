@@ -124,6 +124,22 @@ export function LevelCompleteModal({
             <strong>{statsText}</strong>
           </div>
 
+          {level.altSolutions && level.altSolutions.length > 0 && (
+            <div className="celebrate-alts">
+              <div className="alts-title">{t('altSolutionsTitle', locale)}</div>
+              {level.altSolutions.map((alt, i) => (
+                <div key={i} className="alt-item">
+                  <div className="alt-note">
+                    {isolateLatinParentheticals(localize(alt.note, locale))}
+                  </div>
+                  <pre className="alt-sql" dir="ltr">
+                    {alt.sql}
+                  </pre>
+                </div>
+              ))}
+            </div>
+          )}
+
           <div className="celebrate-progress">
             <div className="prog-track">
               <div className="prog-fill" style={{ width: `${percent}%` }}></div>

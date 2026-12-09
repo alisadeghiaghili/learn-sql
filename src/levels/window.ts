@@ -131,6 +131,16 @@ export const runningTotal: Level = {
     orderMatters: true,
     requires: ['select'],
   },
+  altSolutions: [
+    {
+      note: {
+        fa: 'مجموع تجمعی با زیرکوئری همبسته — همان کاری را می‌کند که `SUM(...) OVER (...)` یک‌خطی انجام می‌دهد، با روشی که پیش از توابع پنجره رایج بود: برای هر ردیف، مجموع همهٔ ردیف‌های تا همان ردیف. روی دادهٔ بزرگ کند است (O(n²))، ولی مکانیزم را کاملاً شفاف می‌کند.',
+        en: 'Running total with a correlated subquery — the same job `SUM(...) OVER (...)` does in one line, with the method that was common before window functions: for each row, sum every row up to that one. Slow on big data (O(n²)), but it makes the mechanism completely explicit.',
+        de: 'Laufende Summe mit einer korrelierten Subquery — dieselbe Arbeit, die `SUM(...) OVER (...)` in einer Zeile leistet, mit der Methode, die vor Fensterfunktionen üblich war: für jede Zeile die Summe aller Zeilen bis zu dieser. Auf großen Daten langsam (O(n²)), aber der Mechanismus wird vollständig sichtbar.',
+      },
+      sql: 'SELECT o1.id, o1.quantity,\n       (SELECT SUM(o2.quantity) FROM orders o2 WHERE o2.id <= o1.id) AS running\nFROM orders o1\nORDER BY o1.id;',
+    },
+  ],
   startDialog: [
     {
       type: 'modal',
