@@ -151,12 +151,19 @@ describe('loadVisitorCount', () => {
     await expect(loadVisitorCount()).resolves.toBe(250);
   });
 
-  it('returns null (stays hidden) when unreachable and no floor exists', async () => {
+  it('seeds at 33 when unreachable and nothing is cached (never hidden)', async () => {
     mockServer(() => {
       throw new Error('offline');
     });
 
-    await expect(loadVisitorCount()).resolves.toBeNull();
+    await expect(loadVisitorCount()).resolves.toBe(33);
+  });
+
+  it('clamps a live count below the seed up to the seed', async () => {
+    storage.setItem(LAST_VISIT_KEY, today);
+    mockServer((url) => (url === GET_URL ? json({ value: 5 }) : json({ value: 6 })));
+
+    await expect(loadVisitorCount()).resolves.toBe(33);
   });
 
   it('tolerates a bare-number GET response', async () => {
@@ -191,7 +198,9 @@ describe('baked counter.json fallback', () => {
     storage.setItem(LAST_VISIT_KEY, new Date().toISOString().slice(0, 10));
     mockServer((url) => (url === GET_URL ? json({ value: 7 }) : json({ count: 999 })));
 
-    await expect(loadVisitorCount()).resolves.toBe(7);
+    // Live value 7 is below the seed, so the display clamps up to 33 —
+    // but the baked file must not be consulted while the live path works.
+    await expect(loadVisitorCount()).resolves.toBe(33);
     expect(callsTo(BAKED_URL)).toBe(0);
   });
 
@@ -216,13 +225,13 @@ describe('baked counter.json fallback', () => {
     await expect(loadVisitorCount()).resolves.toBe(80);
   });
 
-  it('stays hidden when both fail and no floor exists', async () => {
+  it('seeds at 33 when both the live service and the baked file fail', async () => {
     stubPage();
     mockServer(() => {
       throw new Error('offline');
     });
 
-    await expect(loadVisitorCount()).resolves.toBeNull();
+    await expect(loadVisitorCount()).resolves.toBe(33);
   });
 });
 

@@ -15,10 +15,19 @@
  * filtering). The deploy workflow bakes the last known count into
  * `counter.json` next to the app (same origin, always reachable); when the
  * live service fails we read that file instead, so the stat still shows.
+ *
+ * Seed: as of 2026-12 visitorbadge.io is unreachable worldwide (verified
+ * from both client networks and GitHub CI), so no live source exists. Per
+ * product decision the displayed count never drops below SEED_COUNT — the
+ * stat starts at 33 and only shows a higher figure once a real count
+ * surpasses it.
  */
 
 const STORAGE_KEY = 'learn-sql:visitors:v1';
 const LAST_VISIT_KEY = 'learn-sql:last-visit-date';
+
+/** Product decision (2026-12): the counter starts at 33. */
+export const SEED_COUNT = 33;
 
 const COUNTER_PATH = 'learn-sql';
 const GET_URL = `https://api.visitorbadge.io/api/get?path=${COUNTER_PATH}`; // read-only
@@ -137,10 +146,10 @@ function isNewDailyVisit(storage: Storage): boolean {
 }
 
 /**
- * Returns the visitor count to display, or `null` when nothing is known yet
- * (a first visit with the counter unreachable) so the UI can stay hidden.
+ * Returns the visitor count to display. Never `null`: the value is clamped
+ * to at least SEED_COUNT, so the toolbar stat always shows a number.
  */
-export async function loadVisitorCount(): Promise<number | null> {
+export async function loadVisitorCount(): Promise<number> {
   const storage = getStorage();
   const floor = readCachedCount();
 
@@ -164,13 +173,14 @@ export async function loadVisitorCount(): Promise<number | null> {
     if (bakedUrl) value = await fetchCount(bakedUrl);
   }
 
-  // 4. Never show less than the last value we already displayed.
+  // 4. Never show less than the last value we already displayed, nor less
+  //    than the seed.
   if (value !== null) {
-    const total = Math.max(value, floor ?? 0);
+    const total = Math.max(value, floor ?? 0, SEED_COUNT);
     writeCachedCount(total);
     return total;
   }
 
-  // 5. Nothing reachable: hold the floor for returning browsers, else hide.
-  return floor;
+  // 5. Nothing reachable: hold the floor (seeded) so the stat still shows.
+  return Math.max(floor ?? 0, SEED_COUNT);
 }

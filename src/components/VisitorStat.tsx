@@ -1,23 +1,22 @@
 import { useEffect, useState } from 'react';
 import { t, type Locale } from '../i18n';
-import { loadVisitorCount, readCachedCount } from '../visitor-counter';
+import { loadVisitorCount, readCachedCount, SEED_COUNT } from '../visitor-counter';
 
-/** Unique-visitor count shown in the toolbar; hidden until a value is known. */
+/** Unique-visitor count shown in the toolbar; seeds at the floor immediately. */
 export function VisitorStat({ locale }: { locale: Locale }) {
-  // Paint the last-known count (a "never drop" floor) right away, then refresh.
-  const [count, setCount] = useState<number | null>(() => readCachedCount());
+  // Paint the last-known count (a "never drop" floor) right away — or the
+  // seed when nothing is cached yet — then refresh from the counter source.
+  const [count, setCount] = useState<number>(() => readCachedCount() ?? SEED_COUNT);
 
   useEffect(() => {
     let alive = true;
     void loadVisitorCount().then((value) => {
-      if (alive && value !== null) setCount(value);
+      if (alive) setCount(value);
     });
     return () => {
       alive = false;
     };
   }, []);
-
-  if (count === null) return null;
 
   return (
     <span
