@@ -3,6 +3,10 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  schedule:
+    # Daily 04:37 UTC (~08:07 Tehran): refresh the baked visitor count even
+    # without a code push, so the fallback number stays fresh.
+    - cron: '37 4 * * *'
   workflow_dispatch:
 
 permissions:
@@ -39,6 +43,30 @@ jobs:
 
       - name: Harden build output (BLA Counter-REA)
         run: npx --yes bla-agents@3.8.0 harden . --apply --intensity bankrupt --weave-decoys
+
+      - name: Bake visitor count into dist
+        run: |
+          set -u
+          body=""
+          if body=$(curl -fsS --max-time 25 'https://api.visitorbadge.io/api/get?path=learn-sql' 2>/dev/null); then
+            echo "visitorbadge.io responded: ${body:0:120}"
+          else
+            echo "::warning::visitorbadge.io unreachable from CI; shipping without a fresh count"
+          fi
+          compact=$(printf '%s' "$body" | tr -d '[:space:]')
+          count=""
+          if printf '%s' "$compact" | grep -Eq '^[0-9]+$'; then
+            count="$compact"
+          elif printf '%s' "$compact" | grep -Eq '"value"[[:space:]]*:[[:space:]]*[0-9]+'; then
+            count=$(printf '%s' "$compact" | sed -E 's/.*"value"[[:space:]]*:[[:space:]]*([0-9]+).*/\1/')
+          fi
+          if [ -n "$count" ]; then
+            printf '{"count":%s,"source":"visitorbadge.io","bakedAt":"%s"}\n' \
+              "$count" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > dist/counter.json
+            echo "Baked visitor count: $count"
+          else
+            echo "::warning::no usable count in visitorbadge.io payload; dist/counter.json not written"
+          fi
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
