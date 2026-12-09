@@ -97,6 +97,23 @@ ORDER BY month;`,
     orderMatters: true,
     requires: ['select'],
   },
+  altSolutions: [
+    {
+      note: {
+        fa: 'SQLite جدیدتر (۳.۳۰+) کلوزِ `FILTER` را دارد: شرط به‌جای CASE داخل تابع تجمیع می‌نشیند — خواندنش کوتاه‌تر است، اما این نحو بین همهٔ دیالکت‌ها نیست؛ الگوی CASE همه‌جا کار می‌کند.',
+        en: 'Newer SQLite (3.30+) has the `FILTER` clause: the condition sits outside the aggregate instead of inside a CASE — shorter to read, but not as portable across dialects; the CASE pattern works everywhere.',
+        de: 'Neueres SQLite (3.30+) kennt die `FILTER`-Klausel: die Bedingung steht außerhalb des Aggregats statt in einem CASE — kürzer lesbar, aber nicht so dialectübergreifend; das CASE-Muster funktioniert überall.',
+      },
+      sql: `SELECT
+  strftime('%Y-%m', order_date) AS month,
+  COUNT(*) FILTER (WHERE status = 'paid') AS paid_count,
+  COUNT(*) FILTER (WHERE status = 'pending') AS pending_count,
+  COUNT(*) FILTER (WHERE status = 'cancelled') AS cancelled_count
+FROM orders
+GROUP BY strftime('%Y-%m', order_date)
+ORDER BY month;`,
+    },
+  ],
   startDialog: [
     {
       type: 'modal',
@@ -199,6 +216,21 @@ ORDER BY c.id;`,
     orderMatters: true,
     requires: ['select'],
   },
+  altSolutions: [
+    {
+      note: {
+        fa: 'نسخهٔ جوین مستقیم: به‌جای زیرکوئری همبسته، جدول‌ها را جوین کنید و با `GROUP BY` گروه بسازید — ساده‌تر است، اما ترتیب داخل `group_concat` در آن تضمین نمی‌شود.',
+        en: 'The direct-join version: join the tables and group with `GROUP BY` instead of a correlated subquery — simpler, but the order inside `group_concat` is not guaranteed here.',
+        de: 'Die direkte Join-Version: Tabellen verlinken und per `GROUP BY` gruppieren statt einer korrelierten Subquery — einfacher, aber die Reihenfolge in `group_concat` ist hier nicht garantiert.',
+      },
+      sql: `SELECT c.name, group_concat(p.name, ', ') AS products
+FROM customers c
+JOIN orders o ON o.customer_id = c.id
+JOIN products p ON p.id = o.product_id
+GROUP BY c.id, c.name
+ORDER BY c.id;`,
+    },
+  ],
   startDialog: [
     {
       type: 'modal',
@@ -309,6 +341,23 @@ SELECT id, customer_id, status FROM orders ORDER BY id;`,
     orderMatters: false,
     requires: ['delete'],
   },
+  altSolutions: [
+    {
+      note: {
+        fa: 'حذف همبسته بدون تابع پنجره: برای هر سفارش، یک زیرکوئری «آخرین سفارشِ همان مشتری» را با `ORDER BY ... LIMIT 1` پیدا می‌کند و هر چیزی غیر از آن حذف می‌شود — روشی که پیش از آمدن توابع پنجره برای این کار استفاده می‌شد.',
+        en: 'A correlated delete without window functions: for each order, a subquery finds the customer\u2019s latest order via `ORDER BY ... LIMIT 1`, and everything else is deleted — the method used before window functions existed.',
+        de: 'Ein korrelierter Delete ohne Fensterfunktionen: für jede Bestellung findet eine Subquery über `ORDER BY ... LIMIT 1` die neueste Bestellung desselben Kunden, alles andere wird gelöscht — die Methode, die vor den Fensterfunktionen verwendet wurde.',
+      },
+      sql: `DELETE FROM orders
+WHERE id NOT IN (
+  SELECT id FROM orders o2
+   WHERE o2.customer_id = orders.customer_id
+   ORDER BY o2.order_date DESC, o2.id DESC
+   LIMIT 1
+);
+SELECT id, customer_id, status FROM orders ORDER BY id;`,
+    },
+  ],
   startDialog: [
     {
       type: 'modal',

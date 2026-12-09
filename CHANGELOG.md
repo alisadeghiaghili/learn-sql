@@ -6,6 +6,16 @@ All notable changes to LearnSQL are documented here.
 
 ### Added
 
+- **Alternative solutions in the level-complete modal** — clearing a level can
+  reveal 1–2 other valid solutions, each with a trilingual note on how it
+  differs from the reference (`Level.altSolutions`). First batch covers
+  `rep-pivot` (`COUNT(*) FILTER` vs `SUM(CASE)`), `rep-group-concat` (direct
+  join), `rep-dedup` (correlated delete without window functions),
+  `win-running` (correlated-subquery running total — the pre-window era
+  technique), `capstone-report` (correlated `COUNT` instead of LEFT JOIN), and
+  `mod-migrate` (`ROW_NUMBER()` id assignment). New
+  `altSolutions.test.ts` replays every alternative through the engine against
+  its goal and pins the content rules (trilingual notes, no duplicates).
 - **Terminal-style boot splash** — while the page loads, a self-contained
   boot sequence (staggered log lines, shimmer progress bar, blinking cursor,
   the SQL logo with its glow) paints from `index.html` before the JS bundle,

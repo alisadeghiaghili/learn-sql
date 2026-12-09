@@ -195,6 +195,19 @@ GROUP BY posts.id, posts.title, users.name;`,
     orderMatters: false,
     requires: ['select'],
   },
+  altSolutions: [
+    {
+      note: {
+        fa: 'شمارش نظرات با زیرکوئری همبسته به‌جای LEFT JOIN: هر پست شمارش نظراتش را جداگانه می‌گیرد — پست بدون نظر خودبه‌خود صفر می‌شود و تلهٔ `COUNT(*)` در برابر NULL این‌جا اصلاً مطرح نیست.',
+        en: 'Counting comments with a correlated subquery instead of a LEFT JOIN: each post fetches its own comment count — zero-comment posts naturally score 0, and the `COUNT(*)` vs NULL trap simply does not arise here.',
+        de: 'Kommentarzahlung per korrelierter Subquery statt per LEFT JOIN: jeder Beitrag holt seine eigene Kommentarzahl — Beiträge ohne Kommentar ergeben natürlich 0, und die `COUNT(*)`/NULL-Falle entsteht hier einfach nicht.',
+      },
+      sql: `SELECT posts.title, users.name AS author,
+       (SELECT COUNT(*) FROM comments c WHERE c.post_id = posts.id) AS comments
+FROM posts
+JOIN users ON users.id = posts.user_id;`,
+    },
+  ],
   startDialog: [
     {
       type: 'modal',

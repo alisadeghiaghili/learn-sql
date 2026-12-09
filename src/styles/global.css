@@ -2449,6 +2449,49 @@ code {
   color: var(--goal);
 }
 
+/* Alternative solutions revealed after clearing a level. */
+.celebrate-alts {
+  margin: 0 auto 14px;
+  max-width: 480px;
+  text-align: start;
+}
+
+.alts-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.alt-item {
+  border: 1px solid var(--border);
+  background: var(--raised);
+  border-radius: 8px;
+  padding: 9px 12px;
+  margin-bottom: 8px;
+}
+
+.alt-note {
+  font-size: 12.5px;
+  color: var(--ink);
+  margin-bottom: 7px;
+}
+
+.alt-sql {
+  margin: 0;
+  padding: 8px 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--accent);
+  white-space: pre;
+  overflow-x: auto;
+  text-align: left;
+}
+
 .celebrate-progress {
   margin: 0 auto 14px;
   max-width: 320px;

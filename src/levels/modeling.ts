@@ -215,6 +215,31 @@ SELECT id, customer_id, product_id, quantity FROM orders ORDER BY id;`,
     orderMatters: false,
     requires: ['insert', 'select'],
   },
+  altSolutions: [
+    {
+      note: {
+        fa: 'ids را دستی نمی‌نویسید: `ROW_NUMBER() OVER (ORDER BY MIN(id))` روی گروه‌های DISTINCT، به هر مشتری و هر محصول یک شمارهٔ یکتا می‌دهد — همان الگویی که مهاجرت‌های واقعی با دادهٔ زیاد به آن نیاز دارند.',
+        en: 'Instead of hand-writing ids: `ROW_NUMBER() OVER (ORDER BY MIN(id))` over the DISTINCT groups assigns every customer and product a unique number — the pattern real migrations with lots of data need.',
+        de: 'Statt ids von Hand zu schreiben: `ROW_NUMBER() OVER (ORDER BY MIN(id))` über die DISTINCT-Gruppen verleiht jedem Kunden und Produkt eine eindeutige Nummer — das Muster, das echte Migrationen mit vielen Daten brauchen.',
+      },
+      sql: `INSERT INTO customers (id, name, city)
+SELECT ROW_NUMBER() OVER (ORDER BY MIN(id)), customer_name, customer_city
+FROM legacy_orders GROUP BY customer_name, customer_city;
+
+INSERT INTO products (id, name, price)
+SELECT ROW_NUMBER() OVER (ORDER BY MIN(id)), product_name, product_price
+FROM legacy_orders GROUP BY product_name, product_price;
+
+INSERT INTO orders (id, customer_id, product_id, quantity)
+SELECT id,
+       (SELECT id FROM customers WHERE name = customer_name),
+       (SELECT id FROM products WHERE name = product_name),
+       quantity
+FROM legacy_orders;
+
+SELECT id, customer_id, product_id, quantity FROM orders ORDER BY id;`,
+    },
+  ],
   startDialog: [
     {
       type: 'modal',

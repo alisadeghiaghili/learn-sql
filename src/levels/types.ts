@@ -30,6 +30,19 @@ export interface DialogStep {
   diagram?: string;
 }
 
+/**
+ * A display-only alternate solution, shown in the level-complete modal so
+ * learners see that one goal rarely has exactly one query. Every alternative
+ * is replayed against the goal by the test suite (altSolutions.test.ts), so
+ * a broken alternative fails CI the same way a broken hint would.
+ */
+export interface AltSolution {
+  /** One-line teaching note: how this solution differs (fa/en/de). */
+  note: Localized;
+  /** The alternative SQL — must satisfy the level's goal. */
+  sql: string;
+}
+
 export interface Level {
   /** Stable id used in URLs and progress. */
   id: string;
@@ -55,6 +68,8 @@ export interface Level {
   golfPar?: number;
   /** Level difficulty (1 to 5 dots), matching learn-dvc standard. */
   difficulty?: 1 | 2 | 3 | 4 | 5;
+  /** Other valid solutions for this level, revealed after clearing it. */
+  altSolutions?: AltSolution[];
 }
 
 export interface SequenceInfo {
