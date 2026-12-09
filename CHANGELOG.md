@@ -6,6 +6,15 @@ All notable changes to LearnSQL are documented here.
 
 ### Added
 
+- **Terminal-style boot splash** — while the page loads, a self-contained
+  boot sequence (staggered log lines, shimmer progress bar, blinking cursor,
+  the SQL logo with its glow) paints from `index.html` before the JS bundle,
+  fonts, and wasm arrive, so there is never a blank flash. It localizes
+  fa/en/de from the saved language preference before first paint (default
+  fa, matching the app), and fades out once the SQL engine is live
+  (`src/boot.ts`, with a minimum visible time so fast loads do not flicker);
+  a fallback timer guarantees a failed engine load can never wedge the page
+  behind the splash. Honors `prefers-reduced-motion`.
 - **Per-stage row counts in the query pipeline** — after a successful run,
   every row-changing stage (FROM, JOIN, WHERE, GROUP, HAVING, DISTINCT) shows
   a badge with the number of rows flowing out of it, making fan-out, filtering,

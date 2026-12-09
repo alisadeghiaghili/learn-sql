@@ -10,8 +10,398 @@
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>LearnSQL</title>
+    <style>
+      /* ── Boot splash ──────────────────────────────────────────────
+         Self-contained on purpose: it paints from index.html before
+         the JS bundle, fonts, and wasm arrive, so there is never a
+         blank flash. Palette mirrors the DESIGN.md tokens. The app
+         dismisses it (src/boot.ts) once the SQL engine is live. */
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background:
+          radial-gradient(900px 520px at 50% 30%, rgba(46, 196, 182, 0.07), transparent 65%),
+          repeating-linear-gradient(0deg, rgba(215, 224, 234, 0.025) 0 1px, transparent 1px 44px),
+          repeating-linear-gradient(90deg, rgba(215, 224, 234, 0.025) 0 1px, transparent 1px 44px),
+          #0b0f14;
+        transition:
+          opacity 0.45s ease,
+          visibility 0.45s;
+      }
+      #boot-splash.bs-done {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .bs-term {
+        width: min(540px, 100%);
+        background: #121820;
+        border: 1px solid #243041;
+        border-radius: 10px;
+        box-shadow:
+          0 30px 90px rgba(0, 0, 0, 0.6),
+          0 0 140px rgba(46, 196, 182, 0.08);
+        overflow: hidden;
+        animation: bs-rise 0.4s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+      }
+      @keyframes bs-rise {
+        from {
+          opacity: 0;
+          transform: translateY(10px) scale(0.985);
+        }
+      }
+
+      .bs-titlebar {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 10px 14px;
+        background: #1a2330;
+        border-bottom: 1px solid #243041;
+        font-family: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+      }
+      .bs-dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        opacity: 0.9;
+      }
+      .bs-titlebar-text {
+        margin-inline-start: 8px;
+        font-size: 11.5px;
+        font-weight: 500;
+        color: #7a8794;
+        letter-spacing: 0.04em;
+      }
+      .bs-version {
+        margin-inline-start: auto;
+        font-size: 11px;
+        color: #5c6875;
+      }
+
+      .bs-screen {
+        padding: 22px 24px 20px;
+        font-family: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+      }
+
+      .bs-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+      .bs-logo {
+        width: 38px;
+        height: 38px;
+        flex: none;
+        filter: drop-shadow(0 0 14px rgba(61, 184, 255, 0.35));
+      }
+      .bs-brand-name {
+        display: block;
+        font:
+          600 19px/1.2 'IBM Plex Sans',
+          system-ui,
+          sans-serif;
+        color: #d7e0ea;
+      }
+      .bs-tagline {
+        display: block;
+        margin-top: 3px;
+        font:
+          400 11.5px/1.4 'IBM Plex Sans',
+          system-ui,
+          sans-serif;
+        color: #7a8794;
+      }
+
+      .bs-log {
+        display: grid;
+        gap: 7px;
+        margin-bottom: 18px;
+      }
+      .bs-line {
+        display: flex;
+        gap: 9px;
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: #d7e0ea;
+        opacity: 0;
+        animation: bs-in 0.3s ease forwards;
+      }
+      .bs-line:nth-child(1) {
+        animation-delay: 0.15s;
+      }
+      .bs-line:nth-child(2) {
+        animation-delay: 0.45s;
+      }
+      .bs-line:nth-child(3) {
+        animation-delay: 0.75s;
+      }
+      .bs-line:nth-child(4) {
+        animation-delay: 1.05s;
+      }
+      .bs-line:nth-child(5) {
+        animation-delay: 1.35s;
+      }
+      .bs-line:nth-child(6) {
+        animation-delay: 1.65s;
+      }
+      @keyframes bs-in {
+        from {
+          opacity: 0;
+          transform: translateY(3px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .bs-mark {
+        color: #2ec4b6;
+      }
+      .bs-cmd {
+        color: #7a8794;
+      }
+      .bs-cmd .bs-mark {
+        color: #7a8794;
+      }
+      .bs-fun {
+        color: #3db8ff;
+      }
+
+      .bs-progress {
+        height: 4px;
+        border-radius: 99px;
+        background: #1a2330;
+        overflow: hidden;
+        margin-bottom: 14px;
+      }
+      .bs-progress-fill {
+        position: relative;
+        height: 100%;
+        width: 12%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #2ec4b6, #3db8ff);
+        animation: bs-fill 8s cubic-bezier(0.3, 0.5, 0.4, 1) forwards;
+      }
+      .bs-progress-fill::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+        transform: translateX(-100%);
+        animation: bs-shimmer 1.4s ease-in-out infinite;
+      }
+      @keyframes bs-fill {
+        45% {
+          width: 48%;
+        }
+        75% {
+          width: 68%;
+        }
+        100% {
+          width: 82%;
+        }
+      }
+      @keyframes bs-shimmer {
+        to {
+          transform: translateX(100%);
+        }
+      }
+
+      .bs-status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12.5px;
+        color: #7a8794;
+      }
+      .bs-prompt {
+        color: #2ec4b6;
+        font-weight: 600;
+      }
+      .bs-cursor {
+        width: 8px;
+        height: 15px;
+        border-radius: 1px;
+        background: #2ec4b6;
+        animation: bs-blink 1.1s infinite;
+      }
+      @keyframes bs-blink {
+        0%,
+        55% {
+          opacity: 1;
+        }
+        56%,
+        100% {
+          opacity: 0;
+        }
+      }
+      .bs-noscript {
+        margin-top: 12px;
+        font-size: 12px;
+        color: #e76f51;
+      }
+
+      @media (max-width: 480px) {
+        .bs-screen {
+          padding: 18px 16px 16px;
+        }
+        .bs-line,
+        .bs-status {
+          font-size: 12px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot-splash {
+          transition: none;
+        }
+        .bs-term,
+        .bs-line,
+        .bs-progress-fill,
+        .bs-progress-fill::after,
+        .bs-cursor {
+          animation: none;
+        }
+        .bs-line {
+          opacity: 1;
+        }
+        .bs-progress-fill {
+          width: 45%;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="boot-splash" role="status">
+      <div class="bs-term">
+        <div class="bs-titlebar" aria-hidden="true">
+          <span class="bs-dot" style="background: #e76f51"></span>
+          <span class="bs-dot" style="background: #f4a261"></span>
+          <span class="bs-dot" style="background: #2ec4b6"></span>
+          <span class="bs-titlebar-text">learnsql — boot</span>
+          <span class="bs-version">v0.1.0</span>
+        </div>
+        <div class="bs-screen">
+          <div class="bs-brand">
+            <svg class="bs-logo" viewBox="0 0 64 64" aria-hidden="true">
+              <rect width="64" height="64" rx="14" fill="#0F3D4C" />
+              <ellipse
+                cx="32"
+                cy="20"
+                rx="16"
+                ry="6"
+                fill="none"
+                stroke="#3DB8FF"
+                stroke-width="2.5"
+              />
+              <path
+                d="M16 20v12c0 3.3 7.2 6 16 6s16-2.7 16-6V20"
+                fill="none"
+                stroke="#3DB8FF"
+                stroke-width="2.5"
+              />
+              <path
+                d="M16 32v12c0 3.3 7.2 6 16 6s16-2.7 16-6V32"
+                fill="none"
+                stroke="#3DB8FF"
+                stroke-width="2.5"
+              />
+            </svg>
+            <div>
+              <span class="bs-brand-name">LearnSQL</span>
+              <span class="bs-tagline" data-bs="tagline">interactive SQL dojo</span>
+            </div>
+          </div>
+          <div class="bs-log">
+            <span class="bs-line bs-cmd"
+              ><span class="bs-mark">&gt;</span
+              ><span>init learnsql --engine sqlite-wasm</span></span
+            >
+            <span class="bs-line"
+              ><span class="bs-mark">✓</span
+              ><span data-bs="l2">SQLite/WASM engine ready</span></span
+            >
+            <span class="bs-line"
+              ><span class="bs-mark">✓</span
+              ><span data-bs="l3">database shop created</span></span
+            >
+            <span class="bs-line"
+              ><span class="bs-mark">✓</span
+              ><span data-bs="l4">seed rows inserted</span></span
+            >
+            <span class="bs-line bs-cmd"
+              ><span class="bs-mark">&gt;</span
+              ><span data-bs="l5">warming query planner</span></span
+            >
+            <span class="bs-line bs-fun"
+              >&gt; SELECT 'enjoy the query' AS vibe;</span
+            >
+          </div>
+          <div class="bs-progress" aria-hidden="true"><div class="bs-progress-fill"></div></div>
+          <div class="bs-status">
+            <span class="bs-prompt" aria-hidden="true">$</span>
+            <span data-bs="status">opening interactive console</span>
+            <span class="bs-cursor" aria-hidden="true"></span>
+          </div>
+          <noscript>
+            <div class="bs-noscript">LearnSQL needs JavaScript — please enable it and reload.</div>
+          </noscript>
+        </div>
+      </div>
+    </div>
+    <script>
+      // Localize the boot splash before first paint. The default matches the
+      // app default (fa); a saved choice in localStorage wins. Also stamps
+      // the splash start time so boot.ts can enforce a minimum visible time.
+      (function () {
+        window.__bsT0 = Date.now();
+        var D = {
+          fa: {
+            tagline: 'میدان آموزش تعاملی SQL',
+            l2: 'موتور SQLite/WASM آماده است',
+            l3: 'پایگاه‌داده shop ساخته شد',
+            l4: 'ردیف‌های اولیه درج شدند',
+            l5: 'گرم‌کردن برنامه‌ریز کوئری',
+            status: 'باز کردن کنسول تعاملی…',
+          },
+          en: {
+            tagline: 'interactive SQL dojo',
+            l2: 'SQLite/WASM engine ready',
+            l3: 'database shop created',
+            l4: 'seed rows inserted',
+            l5: 'warming query planner',
+            status: 'opening interactive console',
+          },
+          de: {
+            tagline: 'interaktives SQL-Dojo',
+            l2: 'SQLite/WASM-Modul bereit',
+            l3: 'Datenbank shop erstellt',
+            l4: 'Datensätze eingefügt',
+            l5: 'Query-Planner wird vorgewärmt',
+            status: 'interaktive Konsole wird geöffnet…',
+          },
+        };
+        var lang = 'fa';
+        try {
+          var s = localStorage.getItem('learnsql.lang');
+          if (s === 'fa' || s === 'en' || s === 'de') lang = s;
+        } catch (e) {
+          // localStorage blocked — keep the default locale.
+        }
+        var d = D[lang];
+        var els = document.querySelectorAll('[data-bs]');
+        for (var i = 0; i < els.length; i++) {
+          var k = els[i].getAttribute('data-bs');
+          if (d[k] != null) els[i].textContent = d[k];
+        }
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

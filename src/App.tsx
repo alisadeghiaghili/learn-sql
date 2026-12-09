@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createDatabase, restoreDatabase, type LearnSqlDb } from './engine/db';
+import { hideBootSplash } from './boot';
 import { checkWin } from './engine/compare';
 import { computeStageRowCounts } from './engine/stageCounts';
 import { explainSqlError, type SqlHint } from './engine/syntaxHelp';
@@ -353,6 +354,12 @@ export function App() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Dismiss the boot splash (index.html) the moment the engine is live, so
+  // the first query the learner runs always reaches a ready database.
+  useEffect(() => {
+    if (db) hideBootSplash();
+  }, [db]);
 
   const enterLevel = useCallback(
     async (level: Level, withIntro: boolean) => {
