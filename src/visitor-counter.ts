@@ -5,25 +5,24 @@
  * The counting backend is abacus.jasoncameron.dev — the same service
  * learn-python uses: one shared counter per namespace/key with explicit
  * `get` (read-only) and `hit` (increment) endpoints, verified reachable from
- * GitHub CI with `access-control-allow-origin: *`. (visitorbadge.io, the
- * previous backend, sits behind a Cloudflare gate that answers 403 to
- * datacenter clients and is unreachable from several networks, so it could
- * never serve or grow the counter.)
+ * GitHub CI with `access-control-allow-origin: *`.
  *
  * Uniqueness: each browser is counted exactly once, ever. A localStorage
- * flag decides between `hit` (count this browser) and `get` (read only);
- * the flag is removed again if the increment fails so it can be retried.
+ * flag decides between `hit` (count this browser in one request) and `get`
+ * (read only); the flag is removed again if the increment fails so it can
+ * be retried.
  *
  * Fallbacks when the live service is unreachable (e.g. regional filtering):
- * the deploy workflow bakes the last known count into `counter.json` next
- * to the app (same origin, always reachable). Per product decision the
- * displayed value never drops below SEED_COUNT.
+ * the deploy workflow bakes the last known raw count into `counter.json`
+ * next to the app (same origin, always reachable). Per product decision the
+ * counter starts at SEED_COUNT (added as an offset to the raw backend count,
+ * so the very first Abacus hit moves the display from 33 to 34).
  */
 
 const STORAGE_KEY = 'learn-sql:visitors:v1';
 const COUNTED_FLAG_KEY = 'learn-sql:visitor-counted:v1';
 
-/** Product decision (2026-12): the counter starts at 33. */
+/** Product decision (2026-12): the counter starts at 33 (offset above raw Abacus count). */
 export const SEED_COUNT = 33;
 
 const COUNTER_API = 'https://abacus.jasoncameron.dev';
@@ -33,7 +32,7 @@ const COUNTER_KEY = 'learn-sql-unique-visitors';
 export const GET_URL = `${COUNTER_API}/get/${COUNTER_NAMESPACE}/${COUNTER_KEY}`;
 export const HIT_URL = `${COUNTER_API}/hit/${COUNTER_NAMESPACE}/${COUNTER_KEY}`;
 
-const REQUEST_TIMEOUT_MS = 3500;
+const REQUEST_TIMEOUT_MS = 5000;
 
 export interface CachedCount {
   count: number;
@@ -53,8 +52,8 @@ function isCount(v: unknown): v is number {
 }
 
 /**
- * Last known count, used as a first-paint value and a "never drop" floor.
- * Returns `null` when this browser has never recorded a count yet.
+ * Last known displayed count, used as a first-paint value and a "never drop"
+ * floor. Returns `null` when this browser has never recorded a count yet.
  */
 export function readCachedCount(): number | null {
   const storage = getStorage();
@@ -111,7 +110,6 @@ async function fetchCount(url: string, notFoundValue: number | null = null): Pro
     const res = await fetch(url, {
       cache: 'no-store',
       signal: controller.signal,
-      headers: { Accept: 'application/json, text/plain, */*' },
     });
     if (res.status === 404) return notFoundValue;
     if (!res.ok) return null;
@@ -126,35 +124,41 @@ async function fetchCount(url: string, notFoundValue: number | null = null): Pro
 
 /**
  * The build-time baked counter shipped next to the app (same origin).
- * `null` when there is no page URL to resolve it against (e.g. unit tests).
+ * Normalizes directory paths without a trailing slash (e.g. `/learn-sql`)
+ * so `counter.json` resolves inside the app directory rather than the root.
+ * Returns `null` when there is no page URL (e.g. unit tests).
  */
 export function bakedCountUrl(): string | null {
   try {
     const href = globalThis.location?.href;
-    return href ? new URL('counter.json', href).href : null;
+    if (!href) return null;
+    const pageUrl = new URL(href);
+    const hasTrailingSlashOrFile = /\/$|\/[^/]+\.[^/]+$/.test(pageUrl.pathname);
+    if (!hasTrailingSlashOrFile) {
+      pageUrl.pathname = `${pageUrl.pathname}/`;
+    }
+    return new URL('counter.json', pageUrl).href;
   } catch {
     return null;
   }
 }
 
 /**
- * Returns the visitor count to display. Never `null`: the value is clamped
- * to at least SEED_COUNT, so the toolbar stat always shows a number.
+ * Returns the visitor count to display. Never `null`: the raw backend count
+ * is offset by SEED_COUNT and clamped against the local floor, so the first
+ * Abacus hit moves the display from 33 to 34 immediately.
  *
- * Flow: read the shared counter → increment once if this browser was never
- * counted → fall back to the baked file when unreachable → clamp against
- * the local floor and the seed.
+ * Flow: hit directly on first visit (or get if already counted) → fall back
+ * to get if hit failed → fall back to the baked file when unreachable →
+ * add SEED_COUNT offset and hold at least the local floor.
  */
 export async function loadVisitorCount(): Promise<number> {
   const storage = getStorage();
   const floor = readCachedCount();
 
-  // 1. Read the shared counter (abacus: 404 means "never counted" = 0).
-  let value = await fetchCount(GET_URL, 0);
-
-  // 2. First visit ever from this browser → increment exactly once. The
-  //    flag is set before the request so a fast reload cannot double-bump;
-  //    it is released when the increment cannot be performed or fails.
+  // 1. First visit ever from this browser → increment directly in one request.
+  //    The flag is set before the request so a fast reload cannot double-bump;
+  //    it is released if the increment fails so it can be retried.
   let shouldHit = false;
   if (storage) {
     try {
@@ -166,39 +170,36 @@ export async function loadVisitorCount(): Promise<number> {
       shouldHit = false;
     }
   }
+
+  let value: number | null = null;
   if (shouldHit) {
+    value = await fetchCount(HIT_URL, null);
     if (value === null) {
-      // Counter unreachable: do not consume the "counted" flag.
       try {
         storage?.removeItem(COUNTED_FLAG_KEY);
       } catch {
         // storage became unavailable; nothing to undo
       }
-    } else {
-      const hit = await fetchCount(HIT_URL, 0);
-      if (hit !== null) {
-        value = hit;
-      } else {
-        try {
-          storage?.removeItem(COUNTED_FLAG_KEY);
-        } catch {
-          // ignore
-        }
-      }
     }
   }
 
+  // 2. Already counted (or hit failed) → read the shared counter
+  //    (abacus: 404 means "never counted" = 0).
+  if (value === null) {
+    value = await fetchCount(GET_URL, 0);
+  }
+
   // 3. Live service unreachable (filtered network, outage, adblock) → fall
-  //    back to the count baked into the deployed site at build time.
+  //    back to the raw count baked into the deployed site at build time.
   if (value === null) {
     const bakedUrl = bakedCountUrl();
     if (bakedUrl) value = await fetchCount(bakedUrl);
   }
 
-  // 4. Never show less than the last value we already displayed, nor less
-  //    than the seed.
+  // 4. Offset by SEED_COUNT and never show less than the last value we
+  //    already displayed.
   if (value !== null) {
-    const total = Math.max(value, floor ?? 0, SEED_COUNT);
+    const total = Math.max(SEED_COUNT + value, floor ?? 0);
     writeCachedCount(total);
     return total;
   }
