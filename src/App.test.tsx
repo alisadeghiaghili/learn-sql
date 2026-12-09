@@ -234,3 +234,71 @@ describe('Sandbox statement panels (#77)', () => {
     expect(document.querySelectorAll('.statement-panel').length).toBe(0);
   }, 15000);
 });
+
+describe('History management (#78)', () => {
+  it('numbers entries, deletes individually, and clears all with confirmation', async () => {
+    render(<App />);
+    await waitFor(() => {
+      expect(document.querySelectorAll('.table-card').length).toBeGreaterThan(0);
+    });
+    const ta = screen.getByLabelText('SQL editor') as HTMLTextAreaElement;
+    fireEvent.change(ta, { target: { value: 'SELECT 1 AS a;' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run SQL' }));
+    fireEvent.change(ta, { target: { value: 'SELECT 2 AS b;' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run SQL' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'History' }));
+    // Newest first, numbered by execution order.
+    const nums = Array.from(
+      document.querySelectorAll('.editor-history-num'),
+    ).map((n) => n.textContent);
+    expect(nums).toEqual(['2', '1']);
+
+    // Delete the newest entry (the menu's first delete button).
+    const dels = screen.getAllByRole('button', { name: 'Delete this query' });
+    expect(dels).toHaveLength(2);
+    fireEvent.click(dels[0]);
+    await waitFor(() => {
+      expect(screen.getAllByRole('menuitem')).toHaveLength(1);
+    });
+    expect(screen.getAllByRole('menuitem')[0].textContent).toBe('SELECT 1 AS a;');
+
+    // Clear all asks for confirmation (mocked to true in beforeEach)…
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    await waitFor(() => {
+      expect(screen.queryAllByRole('menuitem')).toHaveLength(0);
+    });
+    expect(
+      screen.getByText('No queries yet — run one to build your history.'),
+    ).toBeTruthy();
+    // …and the deletion persists.
+    expect(JSON.parse(localStorage.getItem('learnsql.history') ?? 'null')).toEqual([]);
+  }, 15000);
+
+  it('persists deletions across reloads', async () => {
+    const first = render(<App />);
+    await waitFor(() => {
+      expect(document.querySelectorAll('.table-card').length).toBeGreaterThan(0);
+    });
+    const ta = screen.getByLabelText('SQL editor') as HTMLTextAreaElement;
+    fireEvent.change(ta, { target: { value: 'SELECT 1 AS a;' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run SQL' }));
+    fireEvent.change(ta, { target: { value: 'SELECT 2 AS b;' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run SQL' }));
+    fireEvent.click(screen.getByRole('button', { name: 'History' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete this query' })[0]);
+    await waitFor(() => {
+      expect(screen.getAllByRole('menuitem')).toHaveLength(1);
+    });
+    first.unmount();
+
+    // "Reload": only the surviving entry comes back.
+    render(<App />);
+    await waitFor(() => {
+      expect(document.querySelectorAll('.table-card').length).toBeGreaterThan(0);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'History' }));
+    expect(screen.getAllByRole('menuitem')).toHaveLength(1);
+    expect(screen.getAllByRole('menuitem')[0].textContent).toBe('SELECT 1 AS a;');
+  }, 15000);
+});
