@@ -37,4 +37,34 @@ describe('splitStatements correctness', () => {
     const r = splitStatements('SELECT 5 - 10; SELECT 2;');
     expect(r).toEqual(['SELECT 5 - 10', 'SELECT 2']);
   });
+
+  it('keeps a multi-statement trigger body (BEGIN ... END) as one statement', () => {
+    const sol =
+      "CREATE TRIGGER audit AFTER INSERT ON orders BEGIN INSERT INTO log(a) VALUES (NEW.id); INSERT INTO log(b) VALUES (2); END; INSERT INTO orders (id) VALUES (1);";
+    expect(splitStatements(sol)).toEqual([
+      'CREATE TRIGGER audit AFTER INSERT ON orders BEGIN INSERT INTO log(a) VALUES (NEW.id); INSERT INTO log(b) VALUES (2); END;',
+      'INSERT INTO orders (id) VALUES (1)',
+    ]);
+  });
+
+  it('keeps END IF inside a trigger body together', () => {
+    const sol =
+      "CREATE TRIGGER guard BEFORE INSERT ON t BEGIN IF NEW.a < 0 THEN SELECT RAISE(ABORT, 'bad'); END IF; END; SELECT 2;";
+    expect(splitStatements(sol)).toEqual([
+      "CREATE TRIGGER guard BEFORE INSERT ON t BEGIN IF NEW.a < 0 THEN SELECT RAISE(ABORT, 'bad'); END IF; END;",
+      'SELECT 2',
+    ]);
+  });
+
+  it('splits a transaction BEGIN normally and a trigger without trailing semicolon', () => {
+    expect(splitStatements('BEGIN; SELECT 1; COMMIT;')).toEqual([
+      'BEGIN',
+      'SELECT 1',
+      'COMMIT',
+    ]);
+    const r = splitStatements(
+      'CREATE TRIGGER t AFTER INSERT ON x BEGIN UPDATE y SET z = 1; END',
+    );
+    expect(r).toEqual(['CREATE TRIGGER t AFTER INSERT ON x BEGIN UPDATE y SET z = 1; END']);
+  });
 });

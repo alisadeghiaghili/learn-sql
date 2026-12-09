@@ -77,6 +77,14 @@ const TOPICS: Record<string, string[]> = {
     'dialect-dates',
     'dialect-autoinc',
   ],
+  'Reporting: conditional-aggregation pivot': ['rep-pivot'],
+  'Reporting: GROUP_CONCAT string aggregation': ['rep-group-concat'],
+  'Reporting: keep-latest-per-group dedup (window + DELETE)': ['rep-dedup'],
+  'Reporting: LAG growth over an aggregate (CTE + window)': ['rep-growth'],
+  'Triggers: AFTER INSERT audit log (CREATE TRIGGER, NEW.*)': ['trig-audit'],
+  'Triggers: derived counter maintained by a trigger': ['trig-stock'],
+  'Modeling: 3NF decomposition of a denormalized table': ['mod-anomaly'],
+  'Modeling: data migration with INSERT ... SELECT lookups': ['mod-migrate'],
   'Functions & CASE': [
     'fn-string',
     'fn-concat',
@@ -114,12 +122,12 @@ describe('syllabus coverage', () => {
     expect(missing, `Uncovered/unknown: ${missing.join(', ')}`).toEqual([]);
   });
 
-  it('teaches exactly 89 levels across the full syllabus', () => {
+  it('teaches exactly 97 levels across the full syllabus', () => {
     // B3: pin the exact count so the README number cannot silently drift.
-    // 18 sequences: intro 5, filters 5, joins 5, groups 4, functions 10,
+    // 21 sequences: intro 5, filters 5, joins 5, groups 4, functions 10,
     // advanced-joins 4, subqueries 6, window 7, ddl 5, dml 8, set-ops 4,
     // views 3, performance 5, transactions 4, debug 5, predict 3,
-    // capstone 3, dialects 3 = 89.
-    expect(allLevels.length).toBe(89);
+    // capstone 3, dialects 3, reporting 4, triggers 2, modeling 2 = 97.
+    expect(allLevels.length).toBe(97);
   });
 });

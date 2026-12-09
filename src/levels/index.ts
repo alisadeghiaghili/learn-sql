@@ -21,6 +21,9 @@ import { debugLevels } from './debug';
 import { predictLevels } from './predict';
 import { capstoneLevels } from './capstone';
 import { dialectLevels } from './dialects';
+import { reportingLevels } from './reporting';
+import { triggerLevels } from './triggers';
+import { modelingLevels } from './modeling';
 import { shopSchema, shopSeed } from './shopSchema';
 
 export const sequences: SequenceInfo[] = [
@@ -275,6 +278,48 @@ export const sequences: SequenceInfo[] = [
       de: 'Alltägliche Aufgaben, drei Syntaxe: Verkettung (|| vs CONCAT), Datumsformatierung (strftime vs DATE_FORMAT/to_char/FORMAT) und Auto-Inkrement-Schlüssel.',
     },
     levels: dialectLevels,
+  },
+  {
+    id: 'reporting',
+    displayName: {
+      fa: '۱۹. الگوهای گزارش‌سازی (Reporting Patterns)',
+      en: '19. Reporting Patterns',
+      de: '19. Berichtsmuster (Reporting Patterns)',
+    },
+    about: {
+      fa: 'چهار شکل پرتکرارترین گزارش‌های واقعی: پیوت با تجمیع شرطی، تجمیع رشته‌ای با GROUP_CONCAT، پاک‌سازی با نگه‌داشتن آخرین رکورد هر گروه، و رشد ماهانه با LAG روی نتیجهٔ تجمیع.',
+      en: 'The four shapes of the most common real reports: conditional-aggregation pivots, GROUP_CONCAT string folding, keep-latest-per-group cleanup, and LAG-based month-over-month growth.',
+      de: 'Die vier Formen der gängigsten echten Berichte: bedingte Aggregation (Pivots), GROUP_CONCAT-Textfaltung, Behalten-des-neuesten-pro-Gruppe und LAG-basiertes monatliches Wachstum.',
+    },
+    levels: reportingLevels,
+  },
+  {
+    id: 'triggers',
+    displayName: {
+      fa: '۲۰. خودکارسازی با Triggerها',
+      en: '20. Trigger Automation',
+      de: '20. Trigger-Automatisierung',
+    },
+    about: {
+      fa: 'کدی که پایگاه‌داده خودش اجرا می‌کند: trigger AFTER INSERT برای دفتر وقایع (audit log) و نگهداری شمارندهٔ مشتق‌شده در جدول جداگانه.',
+      en: 'Code the database runs by itself: an AFTER INSERT trigger for an audit log, and one maintaining a derived counter in a separate table.',
+      de: 'Code, den die Datenbank selbst ausführt: ein AFTER-INSERT-Trigger für ein Audit-Log und einer, der einen abgeleiteten Zähler in einer eigenen Tabelle pflegt.',
+    },
+    levels: triggerLevels,
+  },
+  {
+    id: 'modeling',
+    displayName: {
+      fa: '۲۱. مدل‌سازی داده و نرمال‌سازی',
+      en: '21. Data Modeling & Normalization',
+      de: '21. Datenmodellierung & Normalisierung',
+    },
+    about: {
+      fa: 'از جدول «همه‌چیز در یک جدول» تا 3NF: شناسایی آنومی‌های به‌روزرسانی/درج/حذف، شکستن جدول به customers/products/orders، و مهاجرت واقعی داده با INSERT ... SELECT.',
+      en: 'From the one-table-fits-all design to 3NF: spotting update/insert/delete anomalies, splitting into customers/products/orders, and migrating real data with INSERT ... SELECT.',
+      de: 'Vom One-Table-fits-all-Design zu 3NF: Update-/Insert-/Delete-Anomalien erkennen, Aufteilung in customers/products/orders und echte Daten mit INSERT ... SELECT migrieren.',
+    },
+    levels: modelingLevels,
   },
 ];
 

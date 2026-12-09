@@ -46,6 +46,12 @@ async function loadSqlJs(): Promise<SqlJsStatic> {
  * Split a script into statements at top-level semicolons only: a `;` inside a
  * string literal, a `--` line comment, or a `/* ... *\/` block comment is
  * data, not a separator. (Backtick identifiers too, for completeness.)
+ *
+ * Trigger bodies are kept whole: inside `CREATE TRIGGER ... BEGIN ... END`
+ * the `;` separators belong to the body, not to the statement splitter, and
+ * the statement closes at the `;` after the body's final `END`. A standalone
+ * `BEGIN` (empty buffer so far) is a transaction start and splits as usual;
+ * `END IF` inside an IF block does not close the body.
  */
 export function splitStatements(sql: string): string[] {
   const out: string[] = [];
@@ -55,6 +61,8 @@ export function splitStatements(sql: string): string[] {
   let inLine = false;
   let inBlock = false;
   let quote: '' | "'" | '"' | '`' = '';
+  let inTriggerBody = false;
+  let triggerBodyEnded = false;
 
   const push = () => {
     const s = buf.trim();
@@ -116,7 +124,41 @@ export function splitStatements(sql: string): string[] {
       i++;
       continue;
     }
+    // Keyword tracking for trigger bodies (word boundary required).
+    if (/[A-Za-z]/.test(c) && (i === 0 || !/[\w$]/.test(sql[i - 1]))) {
+      const word = (/^[A-Za-z]+/.exec(sql.slice(i, i + 12))?.[0] ?? '').toLowerCase();
+      if (
+        word === 'begin' &&
+        !inTriggerBody &&
+        /create\s+(?:temp\s+|temporary\s+)?trigger\b/i.test(buf)
+      ) {
+        // The `BEGIN` that opens a trigger body: everything from here until
+        // the body's `END` is one statement.
+        inTriggerBody = true;
+      } else if (word === 'end' && inTriggerBody && !triggerBodyEnded) {
+        // `END IF` closes an IF block, not the trigger body; a bare `END`
+        // does.
+        if (!/^\s*if\b/i.test(sql.slice(i + 3, i + 8))) {
+          triggerBodyEnded = true;
+        }
+      }
+    }
     if (c === ';') {
+      if (inTriggerBody && !triggerBodyEnded) {
+        // Body separator: data, not a split point.
+        buf += c;
+        i++;
+        continue;
+      }
+      if (triggerBodyEnded) {
+        // The `;` after the body's `END` closes the CREATE TRIGGER statement.
+        buf += c;
+        push();
+        inTriggerBody = false;
+        triggerBodyEnded = false;
+        i++;
+        continue;
+      }
       push();
       i++;
       continue;
