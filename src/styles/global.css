@@ -13,6 +13,10 @@
   --sans: 'IBM Plex Sans', 'Vazirmatn', system-ui, sans-serif;
   --mono: 'IBM Plex Mono', 'Vazirmatn', ui-monospace, monospace;
   --radius: 5px;
+  /* Uniform height for every toolbar control (buttons, language menu,
+     visitor stat, GitHub/support links). Overridden to 40px on touch
+     layouts below. */
+  --tb-ctl-h: 36px;
 }
 
 *,
@@ -206,7 +210,7 @@ button:disabled {
 
 .lang-btn {
   min-width: 3.2rem;
-  min-height: 36px;
+  min-height: var(--tb-ctl-h);
   padding: 6px 10px;
   font-size: 12px;
   letter-spacing: 0.04em;
@@ -287,8 +291,8 @@ button:disabled {
 /* Nav toggle & drawer matching learn-dvc */
 .nav-toggle {
   display: none;
-  width: 40px;
-  height: 40px;
+  width: var(--tb-ctl-h);
+  height: var(--tb-ctl-h);
   border: 1px solid var(--border);
   border-radius: 8px;
   background: transparent;
@@ -331,11 +335,17 @@ button:disabled {
   gap: 8px;
 }
 
+/* Every drawer button shares the toolbar control height so the row of
+   controls lines up with the language menu, visitor stat and links. */
+.nav-drawer > button {
+  min-height: var(--tb-ctl-h);
+}
+
 .help-btn {
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  min-height: 36px;
+  width: var(--tb-ctl-h);
+  height: var(--tb-ctl-h);
+  min-width: var(--tb-ctl-h);
+  min-height: var(--tb-ctl-h);
   padding: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -360,7 +370,7 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: var(--tb-ctl-h);
   padding: 6px 12px;
   border-radius: 8px;
   border: 1px solid var(--border);
@@ -380,9 +390,9 @@ button:disabled {
 .tb-link.gh {
   gap: 0;
   justify-content: center;
-  width: 36px;
-  min-width: 36px;
-  height: 36px;
+  width: var(--tb-ctl-h);
+  min-width: var(--tb-ctl-h);
+  height: var(--tb-ctl-h);
   padding: 0;
 }
 
@@ -461,6 +471,11 @@ button:disabled {
 }
 
 @media (max-width: 1080px) {
+  /* Touch layouts get a larger uniform control height. */
+  .toolbar {
+    --tb-ctl-h: 40px;
+  }
+
   .nav-toggle {
     display: inline-flex;
   }
@@ -491,7 +506,12 @@ button:disabled {
   .nav-drawer > button {
     width: 100%;
     justify-content: flex-start;
-    min-height: 40px;
+  }
+
+  /* The visitor stat is a span, not a button: keep it content-sized in the
+     column drawer instead of stretching it full width. */
+  .nav-drawer > .tb-stat.visitors {
+    align-self: flex-start;
   }
 
   .drawer-meta-links {
@@ -509,7 +529,6 @@ button:disabled {
   .drawer-meta-links .support-menu .tb-link.support {
     width: 100%;
     justify-content: center;
-    min-height: 38px;
   }
 
   /* Inside the scrollable drawer, open the dropdown upward so its options
@@ -2485,7 +2504,7 @@ code {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: var(--tb-ctl-h);
   padding: 6px 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
