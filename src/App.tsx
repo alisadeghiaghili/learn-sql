@@ -810,7 +810,6 @@ export function App() {
             </button>
 
             <div className="drawer-meta-links">
-              <VisitorStat locale={locale} />
               <a
                 className="tb-link gh"
                 href={GITHUB_URL}
@@ -875,6 +874,9 @@ export function App() {
               </div>
             </div>
           </div>
+          {/* Visitor stat lives outside the nav drawer so it stays visible on
+              mobile, matching learn-dvc / learn-python toolbars. */}
+          <VisitorStat locale={locale} />
         </div>
       </header>
 
