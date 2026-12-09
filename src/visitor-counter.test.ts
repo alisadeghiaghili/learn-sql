@@ -1,15 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   bakedCountUrl,
+  GET_URL,
+  HIT_URL,
   loadVisitorCount,
   parseCountText,
   readCachedCount,
 } from './visitor-counter';
 
 const STORAGE_KEY = 'learn-sql:visitors:v1';
-const LAST_VISIT_KEY = 'learn-sql:last-visit-date';
-const GET_URL = 'https://api.visitorbadge.io/api/get?path=learn-sql';
-const HIT_URL = 'https://api.visitorbadge.io/api/hit?path=learn-sql';
+const COUNTED_FLAG_KEY = 'learn-sql:visitor-counted:v1';
+const PAGE = 'https://alisadeghiaghili.github.io/learn-sql/';
+const BAKED_URL = 'https://alisadeghiaghili.github.io/learn-sql/counter.json';
 
 function memoryStorage(): Storage {
   const data = new Map<string, string>();
@@ -61,6 +63,14 @@ function seedCache(count: number): void {
   storage.setItem(STORAGE_KEY, JSON.stringify({ count, at: 0 }));
 }
 
+function markCounted(): void {
+  storage.setItem(COUNTED_FLAG_KEY, new Date().toISOString());
+}
+
+function stubPage(): void {
+  vi.stubGlobal('location', new URL(PAGE));
+}
+
 beforeEach(() => {
   storage = memoryStorage();
   vi.stubGlobal('localStorage', storage);
@@ -103,10 +113,8 @@ describe('readCachedCount', () => {
 });
 
 describe('loadVisitorCount', () => {
-  const today = new Date().toISOString().slice(0, 10);
-
-  it('returning visit: reads via GET only (read-only), no HIT', async () => {
-    storage.setItem(LAST_VISIT_KEY, today);
+  it('counted browser: reads via GET only, never HITs again', async () => {
+    markCounted();
     mockServer((url) => (url === GET_URL ? json({ value: 500 }) : json({ value: 501 })));
 
     await expect(loadVisitorCount()).resolves.toBe(500);
@@ -115,27 +123,46 @@ describe('loadVisitorCount', () => {
     expect(readCachedCount()).toBe(500);
   });
 
-  it('first visit of the day: GET then one HIT, returns value + 1', async () => {
+  it('first-ever visit: GET then one HIT, displays the hit value', async () => {
     mockServer((url) => (url === GET_URL ? json({ value: 500 }) : json({ value: 501 })));
 
     await expect(loadVisitorCount()).resolves.toBe(501);
     expect(callOrder()).toEqual([GET_URL, HIT_URL]);
-    expect(storage.getItem(LAST_VISIT_KEY)).toBe(today);
+    expect(storage.getItem(COUNTED_FLAG_KEY)).not.toBeNull();
   });
 
-  it('does not double-bump on a fast same-day reload', async () => {
+  it('does not double-bump on a fast reload', async () => {
     mockServer((url) => (url === GET_URL ? json({ value: 10 }) : json({ value: 11 })));
 
-    await loadVisitorCount(); // first visit → 1 HIT
-    await loadVisitorCount(); // same day → no HIT
+    await loadVisitorCount(); // first visit → one HIT
+    await loadVisitorCount(); // flag present → GET only
 
     expect(callsTo(HIT_URL)).toBe(1);
     expect(callsTo(GET_URL)).toBe(2);
   });
 
+  it('hit failure clears the counted flag and falls back to the GET value', async () => {
+    mockServer((url) => {
+      if (url === HIT_URL) throw new Error('hit failed');
+      return json({ value: 500 });
+    });
+
+    await expect(loadVisitorCount()).resolves.toBe(500);
+    expect(storage.getItem(COUNTED_FLAG_KEY)).toBeNull();
+  });
+
+  it('unreachable counter: does not consume the counted flag', async () => {
+    mockServer(() => {
+      throw new Error('offline');
+    });
+
+    await loadVisitorCount();
+    expect(storage.getItem(COUNTED_FLAG_KEY)).toBeNull();
+  });
+
   it('never shows less than the last-seen value (floor)', async () => {
+    markCounted();
     seedCache(900);
-    storage.setItem(LAST_VISIT_KEY, today); // returning, so no HIT
     mockServer((url) => (url === GET_URL ? json({ value: 100 }) : json({ value: 101 })));
 
     await expect(loadVisitorCount()).resolves.toBe(900);
@@ -160,14 +187,28 @@ describe('loadVisitorCount', () => {
   });
 
   it('clamps a live count below the seed up to the seed', async () => {
-    storage.setItem(LAST_VISIT_KEY, today);
+    markCounted();
     mockServer((url) => (url === GET_URL ? json({ value: 5 }) : json({ value: 6 })));
 
     await expect(loadVisitorCount()).resolves.toBe(33);
   });
 
+  it('treats a 404 GET as zero, not as a failure', async () => {
+    stubPage();
+    markCounted();
+    mockServer((url) => {
+      if (url === GET_URL) return json({ error: 'Key not found' }, 404);
+      return json({ count: 999 }); // baked: must NOT be consulted
+    });
+
+    // Live "success" (404 → 0) beats the seed clamp; the baked file would
+    // have produced 999 if the 404 were misread as unreachable.
+    await expect(loadVisitorCount()).resolves.toBe(33);
+    expect(callsTo(BAKED_URL)).toBe(0);
+  });
+
   it('tolerates a bare-number GET response', async () => {
-    storage.setItem(LAST_VISIT_KEY, today);
+    markCounted();
     mockServer((url) => (url === GET_URL ? textResponse('75') : textResponse('76')));
 
     await expect(loadVisitorCount()).resolves.toBe(75);
@@ -175,17 +216,10 @@ describe('loadVisitorCount', () => {
 });
 
 describe('baked counter.json fallback', () => {
-  const PAGE = 'https://alisadeghiaghili.github.io/learn-sql/';
-  const BAKED_URL = 'https://alisadeghiaghili.github.io/learn-sql/counter.json';
-
-  function stubPage(): void {
-    vi.stubGlobal('location', new URL(PAGE));
-  }
-
   it('falls back to the baked file when the live service is unreachable', async () => {
     stubPage();
     mockServer((url) => {
-      if (url === BAKED_URL) return json({ count: 42, source: 'visitorbadge.io' });
+      if (url === BAKED_URL) return json({ count: 42, source: 'abacus.jasoncameron.dev' });
       throw new Error('offline');
     });
 
@@ -195,7 +229,7 @@ describe('baked counter.json fallback', () => {
 
   it('prefers the live count and never fetches the baked file when it works', async () => {
     stubPage();
-    storage.setItem(LAST_VISIT_KEY, new Date().toISOString().slice(0, 10));
+    markCounted();
     mockServer((url) => (url === GET_URL ? json({ value: 7 }) : json({ count: 999 })));
 
     // Live value 7 is below the seed, so the display clamps up to 33 —

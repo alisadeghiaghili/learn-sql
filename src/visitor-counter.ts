@@ -1,37 +1,38 @@
 /**
  * Unique-visitor counter for the toolbar.
  *
- * Presentation mirrors learn-dvc (a small person-icon + count in the toolbar,
- * hidden until a value is known). The counting mechanism mirrors aghili-labs:
- * the number lives on visitorbadge.io at `path=learn-sql` — a single shared
- * value on their server, so every browser reads the same number. We read it
- * with the read-only `/api/get` endpoint (which never increments) and bump it
- * via `/api/hit` only once per browser per UTC day. This keeps one stable
- * number that grows with genuine new visitors instead of inflating on every
- * page load. A small local cache doubles as a "never drop" floor so a
- * returning browser never sees its number fall.
+ * Presentation mirrors learn-dvc (a small person-icon + count in the toolbar).
+ * The counting backend is abacus.jasoncameron.dev — the same service
+ * learn-python uses: one shared counter per namespace/key with explicit
+ * `get` (read-only) and `hit` (increment) endpoints, verified reachable from
+ * GitHub CI with `access-control-allow-origin: *`. (visitorbadge.io, the
+ * previous backend, sits behind a Cloudflare gate that answers 403 to
+ * datacenter clients and is unreachable from several networks, so it could
+ * never serve or grow the counter.)
  *
- * Fallback: visitorbadge.io is unreachable from some networks (regional
- * filtering). The deploy workflow bakes the last known count into
- * `counter.json` next to the app (same origin, always reachable); when the
- * live service fails we read that file instead, so the stat still shows.
+ * Uniqueness: each browser is counted exactly once, ever. A localStorage
+ * flag decides between `hit` (count this browser) and `get` (read only);
+ * the flag is removed again if the increment fails so it can be retried.
  *
- * Seed: as of 2026-12 visitorbadge.io is unreachable worldwide (verified
- * from both client networks and GitHub CI), so no live source exists. Per
- * product decision the displayed count never drops below SEED_COUNT — the
- * stat starts at 33 and only shows a higher figure once a real count
- * surpasses it.
+ * Fallbacks when the live service is unreachable (e.g. regional filtering):
+ * the deploy workflow bakes the last known count into `counter.json` next
+ * to the app (same origin, always reachable). Per product decision the
+ * displayed value never drops below SEED_COUNT.
  */
 
 const STORAGE_KEY = 'learn-sql:visitors:v1';
-const LAST_VISIT_KEY = 'learn-sql:last-visit-date';
+const COUNTED_FLAG_KEY = 'learn-sql:visitor-counted:v1';
 
 /** Product decision (2026-12): the counter starts at 33. */
 export const SEED_COUNT = 33;
 
-const COUNTER_PATH = 'learn-sql';
-const GET_URL = `https://api.visitorbadge.io/api/get?path=${COUNTER_PATH}`; // read-only
-const HIT_URL = `https://api.visitorbadge.io/api/hit?path=${COUNTER_PATH}`; // +1
+const COUNTER_API = 'https://abacus.jasoncameron.dev';
+const COUNTER_NAMESPACE = 'alisadeghiaghili.github.io';
+const COUNTER_KEY = 'learn-sql-unique-visitors';
+
+export const GET_URL = `${COUNTER_API}/get/${COUNTER_NAMESPACE}/${COUNTER_KEY}`;
+export const HIT_URL = `${COUNTER_API}/hit/${COUNTER_NAMESPACE}/${COUNTER_KEY}`;
+
 const REQUEST_TIMEOUT_MS = 3500;
 
 export interface CachedCount {
@@ -98,7 +99,12 @@ export function parseCountText(text: string): number | null {
   return isCount(n) ? n : null;
 }
 
-async function fetchCount(url: string): Promise<number | null> {
+/**
+ * GET a counter URL. A 404 resolves to `notFoundValue` (abacus answers 404
+ * for a key that was never set; the baked-file caller passes `null` so a
+ * missing file stays "unknown"). Any other failure resolves to `null`.
+ */
+async function fetchCount(url: string, notFoundValue: number | null = null): Promise<number | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
@@ -107,6 +113,7 @@ async function fetchCount(url: string): Promise<number | null> {
       signal: controller.signal,
       headers: { Accept: 'application/json, text/plain, */*' },
     });
+    if (res.status === 404) return notFoundValue;
     if (!res.ok) return null;
     const text = await res.text();
     return parseCountText(text);
@@ -131,39 +138,54 @@ export function bakedCountUrl(): string | null {
 }
 
 /**
- * True (and records) when this is the browser's first visit of the current UTC
- * day. The flag is set up front so a fast reload can never double-bump.
- */
-function isNewDailyVisit(storage: Storage): boolean {
-  try {
-    const today = new Date().toISOString().slice(0, 10);
-    if (storage.getItem(LAST_VISIT_KEY) === today) return false;
-    storage.setItem(LAST_VISIT_KEY, today);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
  * Returns the visitor count to display. Never `null`: the value is clamped
  * to at least SEED_COUNT, so the toolbar stat always shows a number.
+ *
+ * Flow: read the shared counter → increment once if this browser was never
+ * counted → fall back to the baked file when unreachable → clamp against
+ * the local floor and the seed.
  */
 export async function loadVisitorCount(): Promise<number> {
   const storage = getStorage();
   const floor = readCachedCount();
 
-  // 1. Read the shared counter without incrementing.
-  let value = await fetchCount(GET_URL);
+  // 1. Read the shared counter (abacus: 404 means "never counted" = 0).
+  let value = await fetchCount(GET_URL, 0);
 
-  // 2. Genuinely new (daily) visit → bump the shared counter exactly once.
-  if (storage && isNewDailyVisit(storage)) {
+  // 2. First visit ever from this browser → increment exactly once. The
+  //    flag is set before the request so a fast reload cannot double-bump;
+  //    it is released when the increment cannot be performed or fails.
+  let shouldHit = false;
+  if (storage) {
     try {
-      await fetch(HIT_URL, { cache: 'no-store' });
+      if (storage.getItem(COUNTED_FLAG_KEY) === null) {
+        storage.setItem(COUNTED_FLAG_KEY, new Date().toISOString());
+        shouldHit = true;
+      }
     } catch {
-      // ignore network / adblocker failures
+      shouldHit = false;
     }
-    if (value !== null) value = value + 1;
+  }
+  if (shouldHit) {
+    if (value === null) {
+      // Counter unreachable: do not consume the "counted" flag.
+      try {
+        storage?.removeItem(COUNTED_FLAG_KEY);
+      } catch {
+        // storage became unavailable; nothing to undo
+      }
+    } else {
+      const hit = await fetchCount(HIT_URL, 0);
+      if (hit !== null) {
+        value = hit;
+      } else {
+        try {
+          storage?.removeItem(COUNTED_FLAG_KEY);
+        } catch {
+          // ignore
+        }
+      }
+    }
   }
 
   // 3. Live service unreachable (filtered network, outage, adblock) → fall
