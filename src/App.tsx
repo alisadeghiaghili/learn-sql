@@ -1077,8 +1077,9 @@ export function App() {
               >
                 {t('solution', locale)}
               </button>
-              {/* Query history (#60): visible list of executed queries;
-                  click an entry to insert it at the caret. The Up/Down
+              {/* Query history (#60, #78): numbered list of executed queries;
+                  click an entry to insert it at the caret, × deletes one,
+                  Clear all (with confirmation) empties the list. The Up/Down
                   arrow keys walk the same list inside the editor. */}
               <div className="editor-history" ref={historyMenuRef}>
                 <button
@@ -1098,23 +1099,59 @@ export function App() {
                   {history.length === 0 ? (
                     <div className="editor-history-empty">{t('historyEmpty', locale)}</div>
                   ) : (
-                    [...history]
-                      .reverse()
-                      .map((entry, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          role="menuitem"
-                          className="editor-history-item"
-                          title={entry}
-                          onClick={() => {
-                            sqlEditorRef.current?.insertText(entry, { smartSpace: true });
-                            setShowHistory(false);
-                          }}
-                        >
-                          {entry}
-                        </button>
-                      ))
+                    <>
+                      {[...history]
+                        .reverse()
+                        .map((entry, idx) => {
+                          // Execution-order number (oldest kept = 1); the
+                          // list itself stays newest-first.
+                          const num = history.length - idx;
+                          const historyIdx = history.length - 1 - idx;
+                          return (
+                            <div className="editor-history-item" key={historyIdx}>
+                              <span className="editor-history-num">{num}</span>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="editor-history-sql"
+                                title={entry}
+                                onClick={() => {
+                                  sqlEditorRef.current?.insertText(entry, {
+                                    smartSpace: true,
+                                  });
+                                  setShowHistory(false);
+                                }}
+                              >
+                                {entry}
+                              </button>
+                              <button
+                                type="button"
+                                className="editor-history-del"
+                                aria-label={t('deleteHistoryEntry', locale)}
+                                title={t('deleteHistoryEntry', locale)}
+                                onClick={() =>
+                                  setHistory((prev) =>
+                                    prev.filter((_, j) => j !== historyIdx),
+                                  )
+                                }
+                              >
+                                ×
+                              </button>
+                            </div>
+                          );
+                        })}
+                      <button
+                        type="button"
+                        className="editor-history-clear"
+                        onClick={() => {
+                          if (window.confirm(t('confirmClearHistory', locale))) {
+                            setHistory([]);
+                          }
+                        }}
+                      >
+                        {t('clearHistory', locale)}
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
