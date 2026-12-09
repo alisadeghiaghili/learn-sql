@@ -20,6 +20,7 @@ import '@fontsource/vazirmatn/700.css';
 import '@fontsource/cookie/400.css';
 
 import './styles/global.css';
+import './styles/toolbar-mobile.css';
 
 const rootEl = document.getElementById('root');
 if (!rootEl) {
