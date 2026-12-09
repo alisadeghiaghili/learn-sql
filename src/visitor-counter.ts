@@ -10,6 +10,11 @@
  * number that grows with genuine new visitors instead of inflating on every
  * page load. A small local cache doubles as a "never drop" floor so a
  * returning browser never sees its number fall.
+ *
+ * Fallback: visitorbadge.io is unreachable from some networks (regional
+ * filtering). The deploy workflow bakes the last known count into
+ * `counter.json` next to the app (same origin, always reachable); when the
+ * live service fails we read that file instead, so the stat still shows.
  */
 
 const STORAGE_KEY = 'learn-sql:visitors:v1';
@@ -104,6 +109,19 @@ async function fetchCount(url: string): Promise<number | null> {
 }
 
 /**
+ * The build-time baked counter shipped next to the app (same origin).
+ * `null` when there is no page URL to resolve it against (e.g. unit tests).
+ */
+export function bakedCountUrl(): string | null {
+  try {
+    const href = globalThis.location?.href;
+    return href ? new URL('counter.json', href).href : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * True (and records) when this is the browser's first visit of the current UTC
  * day. The flag is set up front so a fast reload can never double-bump.
  */
@@ -139,13 +157,20 @@ export async function loadVisitorCount(): Promise<number | null> {
     if (value !== null) value = value + 1;
   }
 
-  // 3. Never show less than the last value we already displayed.
+  // 3. Live service unreachable (filtered network, outage, adblock) → fall
+  //    back to the count baked into the deployed site at build time.
+  if (value === null) {
+    const bakedUrl = bakedCountUrl();
+    if (bakedUrl) value = await fetchCount(bakedUrl);
+  }
+
+  // 4. Never show less than the last value we already displayed.
   if (value !== null) {
     const total = Math.max(value, floor ?? 0);
     writeCachedCount(total);
     return total;
   }
 
-  // 4. Counter unreachable: hold the floor for returning browsers, else hide.
+  // 5. Nothing reachable: hold the floor for returning browsers, else hide.
   return floor;
 }

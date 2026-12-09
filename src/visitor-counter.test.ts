@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  bakedCountUrl,
   loadVisitorCount,
   parseCountText,
   readCachedCount,
@@ -163,5 +164,75 @@ describe('loadVisitorCount', () => {
     mockServer((url) => (url === GET_URL ? textResponse('75') : textResponse('76')));
 
     await expect(loadVisitorCount()).resolves.toBe(75);
+  });
+});
+
+describe('baked counter.json fallback', () => {
+  const PAGE = 'https://alisadeghiaghili.github.io/learn-sql/';
+  const BAKED_URL = 'https://alisadeghiaghili.github.io/learn-sql/counter.json';
+
+  function stubPage(): void {
+    vi.stubGlobal('location', new URL(PAGE));
+  }
+
+  it('falls back to the baked file when the live service is unreachable', async () => {
+    stubPage();
+    mockServer((url) => {
+      if (url === BAKED_URL) return json({ count: 42, source: 'visitorbadge.io' });
+      throw new Error('offline');
+    });
+
+    await expect(loadVisitorCount()).resolves.toBe(42);
+    expect(callsTo(BAKED_URL)).toBe(1);
+  });
+
+  it('prefers the live count and never fetches the baked file when it works', async () => {
+    stubPage();
+    storage.setItem(LAST_VISIT_KEY, new Date().toISOString().slice(0, 10));
+    mockServer((url) => (url === GET_URL ? json({ value: 7 }) : json({ count: 999 })));
+
+    await expect(loadVisitorCount()).resolves.toBe(7);
+    expect(callsTo(BAKED_URL)).toBe(0);
+  });
+
+  it('never drops below the floor when the baked count is lower', async () => {
+    stubPage();
+    seedCache(300);
+    mockServer((url) => {
+      if (url === BAKED_URL) return json({ count: 12 });
+      throw new Error('offline');
+    });
+
+    await expect(loadVisitorCount()).resolves.toBe(300);
+  });
+
+  it('holds the floor when both the live service and the baked file fail', async () => {
+    stubPage();
+    seedCache(80);
+    mockServer(() => {
+      throw new Error('offline');
+    });
+
+    await expect(loadVisitorCount()).resolves.toBe(80);
+  });
+
+  it('stays hidden when both fail and no floor exists', async () => {
+    stubPage();
+    mockServer(() => {
+      throw new Error('offline');
+    });
+
+    await expect(loadVisitorCount()).resolves.toBeNull();
+  });
+});
+
+describe('bakedCountUrl', () => {
+  it('resolves counter.json against the current page URL', () => {
+    vi.stubGlobal('location', new URL('https://example.test/learn-sql/'));
+    expect(bakedCountUrl()).toBe('https://example.test/learn-sql/counter.json');
+  });
+
+  it('returns null without a page URL (e.g. unit-test environment)', () => {
+    expect(bakedCountUrl()).toBeNull();
   });
 });
