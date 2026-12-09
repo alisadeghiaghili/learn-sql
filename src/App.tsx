@@ -157,6 +157,7 @@ export function App() {
   const [syntaxError, setSyntaxError] = useState<string | null>(null);
   const [showGoal, setShowGoal] = useState(true);
   const [showLevels, setShowLevels] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const [complete, setComplete] = useState<{ level: Level; next: Level | null } | null>(null);
   const [solvedIds, setSolvedIds] = useState<Set<string>>(() => loadSolved());
   const [golf, setGolf] = useState<Record<string, number>>(() => loadGolf());
@@ -240,12 +241,13 @@ export function App() {
   const sqlEditorRef = useRef<SqlEditorHandle | null>(null);
   const langMenuRef = useRef<HTMLDivElement | null>(null);
   const supportMenuRef = useRef<HTMLDivElement | null>(null);
+  const historyMenuRef = useRef<HTMLDivElement | null>(null);
   const navDrawerRef = useRef<HTMLDivElement | null>(null);
   const navToggleRef = useRef<HTMLButtonElement | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!isLangOpen && !isSupportOpen && !isNavOpen) return;
+    if (!isLangOpen && !isSupportOpen && !isNavOpen && !showHistory) return;
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as Node;
       if (isLangOpen && langMenuRef.current && !langMenuRef.current.contains(target)) {
@@ -253,6 +255,9 @@ export function App() {
       }
       if (isSupportOpen && supportMenuRef.current && !supportMenuRef.current.contains(target)) {
         setIsSupportOpen(false);
+      }
+      if (showHistory && historyMenuRef.current && !historyMenuRef.current.contains(target)) {
+        setShowHistory(false);
       }
       if (
         isNavOpen &&
@@ -269,6 +274,7 @@ export function App() {
         setIsLangOpen(false);
         setIsSupportOpen(false);
         setIsNavOpen(false);
+        setShowHistory(false);
       }
     };
     document.addEventListener('pointerdown', onPointerDown);
@@ -277,7 +283,7 @@ export function App() {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [isLangOpen, isSupportOpen, isNavOpen]);
+  }, [isLangOpen, isSupportOpen, isNavOpen, showHistory]);
 
   const refreshSchema = useCallback((database: LearnSqlDb) => {
     try {
@@ -1024,6 +1030,47 @@ export function App() {
               >
                 {t('solution', locale)}
               </button>
+              {/* Query history (#60): visible list of executed queries;
+                  click an entry to insert it at the caret. The Up/Down
+                  arrow keys walk the same list inside the editor. */}
+              <div className="editor-history" ref={historyMenuRef}>
+                <button
+                  type="button"
+                  className="ghost"
+                  aria-haspopup="menu"
+                  aria-expanded={showHistory}
+                  onClick={() => setShowHistory((o) => !o)}
+                >
+                  {t('editorHistory', locale)}
+                </button>
+                <div
+                  className={`editor-history-menu${showHistory ? ' is-open' : ''}`}
+                  role="menu"
+                  hidden={!showHistory}
+                >
+                  {history.length === 0 ? (
+                    <div className="editor-history-empty">{t('historyEmpty', locale)}</div>
+                  ) : (
+                    [...history]
+                      .reverse()
+                      .map((entry, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          role="menuitem"
+                          className="editor-history-item"
+                          title={entry}
+                          onClick={() => {
+                            sqlEditorRef.current?.insertText(entry, { smartSpace: true });
+                            setShowHistory(false);
+                          }}
+                        >
+                          {entry}
+                        </button>
+                      ))
+                  )}
+                </div>
+              </div>
               <span className="hint-text">
                 {t('shortcutHint', locale)}
               </span>

@@ -166,4 +166,30 @@ describe('Draft and history persistence (#60)', () => {
     const ta2 = screen.getByLabelText('SQL editor') as HTMLTextAreaElement;
     expect(ta2.value).toBe('SELECT COUNT(*) FROM customers;');
   }, 15000);
+
+  it('lists executed queries in the History menu and inserts on click (#60)', async () => {
+    render(<App />);
+    await waitFor(() => {
+      expect(document.querySelectorAll('.table-card').length).toBeGreaterThan(0);
+    });
+    const ta = screen.getByLabelText('SQL editor') as HTMLTextAreaElement;
+    fireEvent.change(ta, { target: { value: 'SELECT COUNT(*) FROM customers;' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run SQL' }));
+    await waitFor(() => {
+      expect(
+        JSON.parse(localStorage.getItem('learnsql.history') ?? '[]'),
+      ).toContain('SELECT COUNT(*) FROM customers;');
+    });
+
+    // The History button reveals the executed queries; clicking one inserts it.
+    fireEvent.click(screen.getByRole('button', { name: 'History' }));
+    const item = await screen.findByRole('menuitem', {
+      name: 'SELECT COUNT(*) FROM customers;',
+    });
+    fireEvent.click(item);
+    await waitFor(() => {
+      const hits = ta.value.match(/SELECT COUNT\(\*\) FROM customers;/g) ?? [];
+      expect(hits.length).toBeGreaterThanOrEqual(2);
+    });
+  }, 15000);
 });
