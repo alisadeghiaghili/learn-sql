@@ -10,7 +10,7 @@
  * earlier statements — the platform never silently rolls those back).
  */
 
-import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js';
+import initSqlJs, { type Database, type SqlJsStatic, type Statement } from 'sql.js';
 import type { QueryResult, RunReport, TableInfo } from './types';
 import { SqlError } from './types';
 
@@ -192,6 +192,31 @@ export class LearnSqlDb {
       const msg = err instanceof Error ? err.message : String(err);
       throw new SqlError(msg, { failedAt: succeeded + 1, succeeded, executed: statements.length });
     }
+  }
+
+  /**
+   * Compile-only syntax check (#61): prepares every statement without
+   * executing it, so clause-order and syntax errors surface before Run —
+   * against the same engine that will run the query, so no false alarms.
+   *
+   * @returns The first error message, or null when everything compiles.
+   *   "Incomplete input" counts as OK: a half-typed query is not an error.
+   */
+  validate(sql: string): string | null {
+    const trimmed = sql.trim();
+    if (!trimmed) return null;
+    for (const stmt of splitStatements(trimmed)) {
+      let prepared: Statement | undefined;
+      try {
+        prepared = this.db.prepare(stmt);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        return /incomplete input/i.test(msg) ? null : msg;
+      } finally {
+        prepared?.free();
+      }
+    }
+    return null;
   }
 
   /**

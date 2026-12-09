@@ -1194,6 +1194,18 @@ button:disabled {
   font-size: 11px;
 }
 
+/* Pre-execution syntax warning under the editor (#61). */
+.syntax-warn {
+  padding: 6px 12px;
+  background: rgba(231, 111, 81, 0.12);
+  border-top: 1px solid var(--danger);
+  color: var(--danger);
+  font-family: var(--mono);
+  font-size: 11px;
+  direction: ltr;
+  text-align: left;
+}
+
 .tx-open-banner code {
   color: var(--ink);
 }

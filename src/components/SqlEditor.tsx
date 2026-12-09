@@ -39,6 +39,8 @@ interface SqlEditorProps {
   placeholder?: string;
   className?: string;
   locale?: Locale;
+  /** Executed queries for up/down-arrow history navigation (#60). */
+  history?: string[];
 }
 
 const QUICK_CHIPS: {
@@ -74,6 +76,7 @@ export const SqlEditor = forwardRef<SqlEditorHandle, SqlEditorProps>(function Sq
     placeholder,
     className = '',
     locale = 'fa',
+    history,
   },
   ref,
 ) {
@@ -83,6 +86,9 @@ export const SqlEditor = forwardRef<SqlEditorHandle, SqlEditorProps>(function Sq
     start: value.length,
     end: value.length,
   });
+  // Query-history navigation state (#60): -1 = not browsing history.
+  const histIdxRef = useRef(-1);
+  const draftBeforeHistRef = useRef<string | null>(null);
 
   // IntelliSense state
   const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(0);
@@ -352,6 +358,44 @@ export const SqlEditor = forwardRef<SqlEditorHandle, SqlEditorProps>(function Sq
       }
     }
 
+    // Query-history navigation (#60): Up on the first line / Down on the
+    // last line walks the executed queries; typing or leaving the edge
+    // restores the in-progress draft.
+    if (history && history.length > 0 && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      const ta = e.currentTarget;
+      const up = e.key === 'ArrowUp';
+      const caret = up ? (ta.selectionStart ?? 0) : (ta.selectionEnd ?? value.length);
+      const onEdge = up
+        ? !value.slice(0, caret).includes('\n')
+        : !value.slice(caret).includes('\n');
+      if (onEdge) {
+        e.preventDefault();
+        if (up) {
+          if (histIdxRef.current === -1) {
+            draftBeforeHistRef.current = value;
+            histIdxRef.current = history.length - 1;
+          } else if (histIdxRef.current > 0) {
+            histIdxRef.current -= 1;
+          }
+        } else {
+          if (histIdxRef.current === -1) return;
+          histIdxRef.current += 1;
+        }
+        const idx = histIdxRef.current;
+        const entry = idx < history.length ? (history[idx] ?? '') : (draftBeforeHistRef.current ?? '');
+        if (idx >= history.length) histIdxRef.current = -1;
+        onChange(entry);
+        setTimeout(() => {
+          const el = textareaRef.current;
+          if (el) {
+            el.focus();
+            el.setSelectionRange(entry.length, entry.length);
+          }
+        }, 0);
+        return;
+      }
+    }
+
     // 3. Fallback Tab-key completion if popup is not active
     if (e.key === 'Tab') {
       e.preventDefault();
@@ -384,6 +428,7 @@ export const SqlEditor = forwardRef<SqlEditorHandle, SqlEditorProps>(function Sq
     const nextVal = e.target.value;
     const cursor = e.target.selectionStart;
     lastSelectionRef.current = { start: cursor, end: cursor };
+    histIdxRef.current = -1; // typing ends history browsing (#60)
     onChange(nextVal);
     updatePopup(nextVal, cursor);
   };

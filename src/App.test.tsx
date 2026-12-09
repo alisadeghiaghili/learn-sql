@@ -141,3 +141,29 @@ describe('Solution gate', () => {
     );
   }, 15000);
 });
+
+describe('Draft and history persistence (#60)', () => {
+  it('restores the sandbox draft and keeps query history across reloads', async () => {
+    const first = render(<App />);
+    await waitFor(() => {
+      expect(document.querySelectorAll('.table-card').length).toBeGreaterThan(0);
+    });
+    const ta = screen.getByLabelText('SQL editor') as HTMLTextAreaElement;
+    fireEvent.change(ta, { target: { value: 'SELECT COUNT(*) FROM customers;' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run SQL' }));
+    await waitFor(() => {
+      expect(
+        JSON.parse(localStorage.getItem('learnsql.history') ?? '[]'),
+      ).toContain('SELECT COUNT(*) FROM customers;');
+    });
+    first.unmount();
+
+    // "Reload": a fresh App mount must restore the draft from storage.
+    render(<App />);
+    await waitFor(() => {
+      expect(document.querySelectorAll('.table-card').length).toBeGreaterThan(0);
+    });
+    const ta2 = screen.getByLabelText('SQL editor') as HTMLTextAreaElement;
+    expect(ta2.value).toBe('SELECT COUNT(*) FROM customers;');
+  }, 15000);
+});
