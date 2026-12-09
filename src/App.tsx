@@ -879,6 +879,9 @@ export function App() {
             >
               {t('sandboxBtn', locale)}
             </button>
+            {/* Visitor count sits between Sandbox and Help, per product
+                request — same toolbar grouping as the nav buttons. */}
+            <VisitorStat locale={locale} />
             <button
               type="button"
               className="help-btn"
@@ -957,9 +960,6 @@ export function App() {
               </div>
             </div>
           </div>
-          {/* Visitor stat lives outside the nav drawer so it stays visible on
-              mobile, matching learn-dvc / learn-python toolbars. */}
-          <VisitorStat locale={locale} />
         </div>
       </header>
 
