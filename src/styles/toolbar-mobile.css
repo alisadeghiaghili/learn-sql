@@ -1,0 +1,12 @@
+/* Mobile nav-drawer alignment overrides for the Help button and visitor stat. */
+@media (max-width: 1080px) {
+  .nav-drawer > button.help-btn {
+    justify-content: center;
+  }
+
+  .nav-drawer > .tb-stat.visitors {
+    width: 100%;
+    align-self: stretch;
+    justify-content: center;
+  }
+}
