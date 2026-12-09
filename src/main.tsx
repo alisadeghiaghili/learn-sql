@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { hideBootSplash } from './boot';
 
 // Self-hosted fonts (no Google Fonts / no runtime network for type).
 // Latin UI + SQL: IBM Plex Sans / Mono. Persian: Vazirmatn. BMC button: Cookie.
@@ -30,3 +31,8 @@ createRoot(rootEl).render(
     <App />
   </StrictMode>,
 );
+
+// Safety net: the boot splash is dismissed by App once the SQL engine is
+// live; if the engine never loads (blocked wasm, cache miss) the page must
+// never stay wedged behind the splash.
+window.setTimeout(hideBootSplash, 25_000);

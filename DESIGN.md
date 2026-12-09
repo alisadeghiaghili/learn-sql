@@ -77,6 +77,10 @@ on inputs only; panels stay mostly square to feel like a workbench.
    offers the next level.
 4. **Open-transaction banner**: a `BEGIN` left open after an error is flagged
    with the `ROLLBACK`/`COMMIT` escape.
+5. **Boot splash**: a self-contained terminal-style boot sequence in
+   `index.html` (staggered log lines, shimmer progress bar, blinking cursor)
+   that paints before the bundle/wasm arrive and fades out once the SQL
+   engine is live (`src/boot.ts`); localized fa/en/de before first paint.
 
 ## Level shape (TypeScript)
 
