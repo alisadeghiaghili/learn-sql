@@ -6,6 +6,17 @@ All notable changes to LearnSQL are documented here.
 
 ### Added
 
+- **Per-stage row counts in the query pipeline** — after a successful run,
+  every row-changing stage (FROM, JOIN, WHERE, GROUP, HAVING, DISTINCT) shows
+  a badge with the number of rows flowing out of it, making fan-out, filtering,
+  and grouping visible as numbers. The counters wrap each stage's prefix of
+  the query in `SELECT COUNT(*)` and run it on the same database
+  (`engine/stageCounts.ts`); depth-0 clause scanning ignores subquery/CTE
+  bodies, comments, and string literals, top-level `UNION` queries and
+  non-SELECT statements gracefully get no badges, and a prefix that fails on
+  its own is skipped. Badges clear on failed runs, reset, undo, and level
+  changes. New `stageCounts.test.ts` (scanner/builder units + shop-schema
+  integration + a no-throw replay of every level solution).
 - **Curriculum expansion: 89 → 97 levels across 21 sequences** — three new
   sequences covering the advanced corners a curriculum review found missing:
   - **New sequence 19 — Reporting Patterns** (4 levels): the four shapes of

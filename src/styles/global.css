@@ -835,6 +835,33 @@ button:disabled {
   font-weight: 700;
 }
 
+/* Row-count badge inside a lit pipeline stage (rows flowing out of it). */
+.pipe-count {
+  display: inline-block;
+  margin-inline-start: 6px;
+  padding: 0 5px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+  vertical-align: 1px;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+
+.pipe-stage.active .pipe-count {
+  color: var(--accent);
+  background: #0b0f14;
+  border-color: rgba(11, 15, 20, 0.6);
+}
+
+.pipe-stage.matched .pipe-count {
+  color: var(--goal);
+  background: #0b0f14;
+  border-color: rgba(11, 15, 20, 0.6);
+}
+
 .pipe-arrow {
   color: var(--border);
   padding: 0 6px;

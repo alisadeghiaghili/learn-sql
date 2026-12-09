@@ -69,7 +69,9 @@ on inputs only; panels stay mostly square to feel like a workbench.
 ## Signature moments
 
 1. **Query pipeline** lights the clause stages the query actually uses (comments
-   and string literals are ignored, a failed run clears the bar).
+   and string literals are ignored, a failed run clears the bar) and badges each
+   row-changing stage with the number of rows flowing out of it (stage row
+   counts), so fan-out and filtering become visible numbers.
 2. **Goal lock**: matching result cells dim to goal color; mismatches stay ink.
 3. **Solved celebration**: confetti + fanfare + a "Level cleared" modal that
    offers the next level.

@@ -25,6 +25,9 @@ const STAGES: { id: PipeStage; label: string }[] = [
 
 interface PipelineBarProps {
   active: Set<PipeStage>;
+  /** Rows flowing out of each stage (from the last successful run); badges
+   *  only render for stages that have a count. */
+  counts?: Partial<Record<PipeStage, number>> | null;
   highlightIndex?: number | null;
   solved?: boolean;
   locale?: Locale;
@@ -35,6 +38,7 @@ interface PipelineBarProps {
  */
 export function PipelineBar({
   active,
+  counts,
   highlightIndex,
   solved,
   locale = 'fa',
@@ -83,6 +87,8 @@ export function PipelineBar({
             litStages[i - 1] &&
             litStages.slice(i).some(Boolean);
 
+          const rowCount = counts?.[stage.id];
+
           return (
             <span key={stage.id} style={{ display: 'contents' }}>
               {i > 0 && (
@@ -92,6 +98,14 @@ export function PipelineBar({
               )}
               <span className={cls} title={stageTooltips[stage.id]}>
                 {stage.label}
+                {isLit && rowCount != null && (
+                  <span
+                    className="pipe-count"
+                    title={t('stageRowCount', locale).replace('{n}', String(rowCount))}
+                  >
+                    {rowCount}
+                  </span>
+                )}
               </span>
             </span>
           );
