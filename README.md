@@ -89,6 +89,7 @@ Twenty-one guided sequences, **97 levels**, spanning the full SQL syllabus:
 - **Leveled challenges** — the 18 sequences above, each with a hint, a goal, and a reference solution.
 - **Goal compare** — result sets diffed cell-by-cell; matching cells highlight green.
 - **Query pipeline** — clause stages (FROM, JOIN, WHERE, GROUP, HAVING, SELECT, DISTINCT, ORDER, LIMIT, plus WITH/UNION) light from your actual SQL; comments and string literals are ignored, and a failed run clears the bar.
+- **Stage row counts** — after a successful run, each row-changing pipeline stage (FROM, JOIN, WHERE, GROUP, HAVING, DISTINCT) shows a badge with the number of rows flowing out of it, so fan-out, filtering, and grouping become visible numbers.
 - **Meta commands** — `levels`, `hint`, `show goal`, `show solution`, `reset`, `sandbox`, `undo`, `help`.
 - **Real undo** — each Run snapshots the database; Undo pops the last run (Reset returns to the seed).
 - **Query golf** — counts executed *statements* (not Run-button clicks) vs par, tracked in `localStorage`.

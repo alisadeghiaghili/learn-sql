@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createDatabase, restoreDatabase, type LearnSqlDb } from './engine/db';
 import { checkWin } from './engine/compare';
+import { computeStageRowCounts } from './engine/stageCounts';
 import { explainSqlError, type SqlHint } from './engine/syntaxHelp';
 import type { QueryResult, TableInfo, WinCheck } from './engine/types';
 import { SqlError, type RunReport } from './engine/types';
@@ -163,6 +164,7 @@ export function App() {
   const [solvedIds, setSolvedIds] = useState<Set<string>>(() => loadSolved());
   const [golf, setGolf] = useState<Record<string, number>>(() => loadGolf());
   const [pipeActive, setPipeActive] = useState<Set<PipeStage>>(new Set());
+  const [pipeCounts, setPipeCounts] = useState<Partial<Record<PipeStage, number>> | null>(null);
   const [statementsIssued, setStatementsIssued] = useState(0);
   const statementsRef = useRef(0);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
@@ -315,6 +317,8 @@ export function App() {
       setDb(next);
       refreshSchema(next);
       setResult(null);
+      setPipeActive(new Set());
+      setPipeCounts(null);
       setError(null);
       setErrorDetail(null);
       setCellMatches(undefined);
@@ -358,6 +362,7 @@ export function App() {
       setShowGoal(true);
       setMobileTab('code');
       setPipeActive(new Set());
+      setPipeCounts(null);
       // Seed the editor with the level's task/mission as a comment (the prose
       // challenge, not the solution query); fall back to the level name.
       // Debugging levels may also pre-fill a broken query via `initialSql`.
@@ -415,6 +420,7 @@ export function App() {
         setWin(null);
         setCurrentMatch(false);
         setPipeActive(new Set());
+        setPipeCounts(null);
         // Refresh the schema anyway: earlier statements in the script may
         // have applied before the failing one.
         refreshSchema(db);
@@ -424,6 +430,14 @@ export function App() {
 
       const res = report.result;
       setResult(res);
+      // Per-stage row counts for the pipeline badges: the prefixes of the
+      // last statement are counted on the same database right after the run.
+      // Never fatal — an unusual shape just means fewer badges.
+      try {
+        setPipeCounts(computeStageRowCounts(db, sql));
+      } catch {
+        setPipeCounts(null);
+      }
       setError(null);
       setErrorDetail(null);
       statementsRef.current += report.succeeded;
@@ -595,6 +609,8 @@ export function App() {
             setDb(restored);
             refreshSchema(restored);
             setResult(null);
+            setPipeActive(new Set());
+            setPipeCounts(null);
             setError(null);
             setErrorDetail(null);
             setCellMatches(undefined);
@@ -1012,6 +1028,7 @@ export function App() {
         <section className="workbench">
           <PipelineBar
             active={pipeActive}
+            counts={pipeCounts}
             solved={solved}
             locale={locale}
           />
