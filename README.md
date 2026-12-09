@@ -180,6 +180,10 @@ A big thank you to everyone who opened issues and helped make LearnSQL better:
   extraordinary batch of deep, reproducible bug reports — from engine behavior
   and level design to the Persian RTL editor experience — each one written up
   with steps to reproduce and a suggested fix.
+- [**Mohammad Salehi**](https://github.com/MSN68) for proposals that improved
+  the learner's day-to-day workflow — keeping editor drafts and query history
+  across reloads, and surfacing syntax mistakes before the Run button is ever
+  pressed, so errors appear while typing instead of after a failed query.
 
 Every report is read, and the ones fixed are acknowledged in the
 [CHANGELOG](./CHANGELOG.md). Thank you!
