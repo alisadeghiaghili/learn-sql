@@ -58,6 +58,42 @@ interface Snapshot {
 
 const SOLVED_KEY = 'learnsql.solved';
 const GOLF_KEY = 'learnsql.golf';
+const DRAFT_KEY = 'learnsql.drafts';
+const HISTORY_KEY = 'learnsql.history';
+const HISTORY_MAX = 50;
+
+/** localStorage key for a mode's editor draft (#60). */
+function draftKey(m: Mode): string {
+  return m.kind === 'level' ? `level:${m.level.id}` : 'sandbox';
+}
+
+function loadJSON<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveJSON(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // storage blocked (private mode / quota) — the value stays in memory
+  }
+}
+
+/** Remember the in-progress editor text for one context (#60). */
+function saveDraft(key: string, text: string): void {
+  const drafts = loadJSON<Record<string, string>>(DRAFT_KEY, {});
+  drafts[key] = text;
+  saveJSON(DRAFT_KEY, drafts);
+}
+
+function loadDraft(key: string): string | null {
+  return loadJSON<Record<string, string>>(DRAFT_KEY, {})[key] ?? null;
+}
 
 function loadSolved(): Set<string> {
   try {
@@ -112,7 +148,13 @@ export function App() {
     }
     return 'fa';
   });
-  const [editor, setEditor] = useState(() => `${t('editorPlaceholder', locale)}SELECT * FROM customers;\n`);
+  const [editor, setEditor] = useState(() => {
+    // Restore the sandbox draft across reloads (#60); first visit gets the example.
+    const draft = loadDraft('sandbox');
+    return draft ?? `${t('editorPlaceholder', locale)}SELECT * FROM customers;\n`;
+  });
+  const [history, setHistory] = useState<string[]>(() => loadJSON(HISTORY_KEY, [] as string[]));
+  const [syntaxError, setSyntaxError] = useState<string | null>(null);
   const [showGoal, setShowGoal] = useState(true);
   const [showLevels, setShowLevels] = useState(false);
   const [complete, setComplete] = useState<{ level: Level; next: Level | null } | null>(null);
@@ -148,6 +190,29 @@ export function App() {
     document.documentElement.dir = locale === 'fa' ? 'rtl' : 'ltr';
   }, [locale]);
 
+  // Persist the executed-query history so it survives reloads (#60).
+  useEffect(() => {
+    saveJSON(HISTORY_KEY, history);
+  }, [history]);
+
+  // Persist the in-progress draft when the tab is closed or reloaded (#60).
+  useEffect(() => {
+    const onPageHide = () => saveDraft(draftKey(modeRef.current), editorRef.current);
+    window.addEventListener('pagehide', onPageHide);
+    return () => window.removeEventListener('pagehide', onPageHide);
+  }, []);
+
+  // Pre-execution syntax check (#61/#62): after a short typing pause, compile
+  // the draft against the live engine without running it.
+  useEffect(() => {
+    if (!db) return;
+    const id = window.setTimeout(() => {
+      const { sql, sqlHasCode } = parseConsoleLines(editor);
+      setSyntaxError(sqlHasCode ? db.validate(sql) : null);
+    }, 500);
+    return () => window.clearTimeout(id);
+  }, [editor, db]);
+
   const [isLangOpen, setIsLangOpen] = useState(false);
   const [isSupportOpen, setIsSupportOpen] = useState(false);
   const [isNavOpen, setIsNavOpen] = useState(false);
@@ -166,6 +231,8 @@ export function App() {
   const undoStack = useRef<Snapshot[]>([]);
   const modeRef = useRef(mode);
   modeRef.current = mode;
+  const editorRef = useRef(editor);
+  editorRef.current = editor;
   const failedOnceRef = useRef(false);
   failedOnceRef.current = failedOnce;
   const dbRef = useRef<LearnSqlDb | null>(null);
@@ -286,7 +353,9 @@ export function App() {
       // Debugging levels may also pre-fill a broken query via `initialSql`.
       const task = getLevelTask(level, locale);
       const prefill = level.initialSql?.trim() ? `${level.initialSql.trimEnd()}\n` : '';
-      setEditor('-- ' + (task ?? localize(level.name, locale)) + '\n' + prefill);
+      // A saved draft from a previous visit wins over the fresh seed (#60).
+      const seeded = '-- ' + (task ?? localize(level.name, locale)) + '\n' + prefill;
+      setEditor(loadDraft(`level:${level.id}`) ?? seeded);
     },
     [applySeed, locale],
   );
@@ -295,7 +364,9 @@ export function App() {
     await applySeed(shopSchema, shopSeed);
     setMode({ kind: 'sandbox' });
     setMobileTab((prev) => (prev === 'goal' ? 'code' : prev));
-    setEditor(`${t('editorPlaceholder', locale)}SELECT * FROM customers;\n`);
+    // Restore the sandbox draft across visits (#60); first visit gets the example.
+    const draft = loadDraft('sandbox');
+    setEditor(draft ?? `${t('editorPlaceholder', locale)}SELECT * FROM customers;\n`);
   }, [applySeed, locale]);
 
   const runSql = useCallback(
@@ -347,6 +418,16 @@ export function App() {
       setErrorDetail(null);
       statementsRef.current += report.succeeded;
       setStatementsIssued(statementsRef.current);
+
+      // Remember the query for the up/down-arrow history (#60).
+      const trimmed = sql.trim();
+      if (trimmed) {
+        setHistory((prev) =>
+          prev[prev.length - 1] === trimmed
+            ? prev
+            : [...prev, trimmed].slice(-HISTORY_MAX),
+        );
+      }
 
       refreshSchema(db);
       setTxOpen(db.isInTransaction());
@@ -545,6 +626,8 @@ export function App() {
   // own lines, so they keep working while the editor also holds seeded
   // content (the level's mission comment, the sandbox example query).
   const runEditor = useCallback(() => {
+    // Keep the draft so a reload never loses what the learner typed (#60).
+    saveDraft(draftKey(modeRef.current), editor);
     const { metas, sql, sqlHasCode } = parseConsoleLines(editor);
     if (metas.length === 0) {
       void runSql(sql);
@@ -953,7 +1036,13 @@ export function App() {
               tables={tables}
               placeholder={t('editorPlaceholder', locale)}
               locale={locale}
+              history={history}
             />
+            {syntaxError && (
+              <div className="syntax-warn" role="status">
+                ⚠ {syntaxError}
+              </div>
+            )}
           </div>
           <ResultGrid
             result={result}

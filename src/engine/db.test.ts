@@ -24,6 +24,33 @@ describe('LearnSqlDb', () => {
   });
 });
 
+describe('validate (pre-execution syntax check, #61)', () => {
+  it('returns null for valid SQL, empty input, and half-typed queries', async () => {
+    const db = await createDatabase(shopSchema, shopSeed);
+    expect(db.validate('SELECT * FROM customers;')).toBeNull();
+    expect(db.validate('   ')).toBeNull();
+    // "incomplete input" is mid-typing, not an error.
+    expect(db.validate('SELECT * FROM')).toBeNull();
+    db.close();
+  });
+
+  it('flags wrong clause order before execution', async () => {
+    const db = await createDatabase(shopSchema, shopSeed);
+    const err = db.validate(
+      "SELECT * FROM customers ORDER BY name WHERE city = 'Tehran';",
+    );
+    expect(err).toMatch(/syntax error/i);
+    db.close();
+  });
+
+  it('checks every statement of a multi-statement script', async () => {
+    const db = await createDatabase(shopSchema, shopSeed);
+    expect(db.validate('SELECT 1; SELEC 2')).toMatch(/syntax error/i);
+    expect(db.validate('SELECT 1; SELECT 2;')).toBeNull();
+    db.close();
+  });
+});
+
 describe('level solutions satisfy goals', () => {
   for (const level of allLevels) {
     it(level.id, async () => {
