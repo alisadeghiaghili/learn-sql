@@ -356,49 +356,15 @@
       </div>
     </div>
     <script>
-      // Localize the boot splash before first paint. The default matches the
-      // app default (fa); a saved choice in localStorage wins. Also stamps
-      // the splash start time so boot.ts can enforce a minimum visible time.
+      // Always start each session in English (learners can switch languages
+      // afterward from the toolbar). Also stamp the splash start time so
+      // boot.ts can enforce a minimum visible time.
       (function () {
         window.__bsT0 = Date.now();
-        var D = {
-          fa: {
-            tagline: 'میدان آموزش تعاملی SQL',
-            l2: 'موتور SQLite/WASM آماده است',
-            l3: 'پایگاه‌داده shop ساخته شد',
-            l4: 'ردیف‌های اولیه درج شدند',
-            l5: 'گرم‌کردن برنامه‌ریز کوئری',
-            status: 'باز کردن کنسول تعاملی…',
-          },
-          en: {
-            tagline: 'interactive SQL dojo',
-            l2: 'SQLite/WASM engine ready',
-            l3: 'database shop created',
-            l4: 'seed rows inserted',
-            l5: 'warming query planner',
-            status: 'opening interactive console',
-          },
-          de: {
-            tagline: 'interaktives SQL-Dojo',
-            l2: 'SQLite/WASM-Modul bereit',
-            l3: 'Datenbank shop erstellt',
-            l4: 'Datensätze eingefügt',
-            l5: 'Query-Planner wird vorgewärmt',
-            status: 'interaktive Konsole wird geöffnet…',
-          },
-        };
-        var lang = 'fa';
         try {
-          var s = localStorage.getItem('learnsql.lang');
-          if (s === 'fa' || s === 'en' || s === 'de') lang = s;
+          localStorage.setItem('learnsql.lang', 'en');
         } catch (e) {
-          // localStorage blocked — keep the default locale.
-        }
-        var d = D[lang];
-        var els = document.querySelectorAll('[data-bs]');
-        for (var i = 0; i < els.length; i++) {
-          var k = els[i].getAttribute('data-bs');
-          if (d[k] != null) els[i].textContent = d[k];
+          // localStorage blocked — keep the static English splash.
         }
       })();
     </script>

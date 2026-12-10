@@ -118,6 +118,10 @@ All notable changes to LearnSQL are documented here.
 
 ### Changed
 
+- **Always opens in English** — each page load starts in English (both the boot
+  splash and the app UI) instead of defaulting to Persian or restoring a
+  previous session's language; learners can still switch to Persian or German
+  at any time from the toolbar.
 - **Entering a level seeds the editor with the level's task** — instead of just
   the level name as a comment, the editor now opens with the level's
   **mission/challenge**: the prose from the intro dialog's «مأموریت این مرحله /

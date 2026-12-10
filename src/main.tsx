@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { hideBootSplash } from './boot';
+import { applyDefaultLocale } from './defaultLocale';
 
 // Self-hosted fonts (no Google Fonts / no runtime network for type).
 // Latin UI + SQL: IBM Plex Sans / Mono. Persian: Vazirmatn. BMC button: Cookie.
@@ -21,6 +22,9 @@ import '@fontsource/cookie/400.css';
 
 import './styles/global.css';
 import './styles/toolbar-mobile.css';
+
+// Always open in English; learners can switch languages from the toolbar.
+applyDefaultLocale();
 
 const rootEl = document.getElementById('root');
 if (!rootEl) {
