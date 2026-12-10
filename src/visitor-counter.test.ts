@@ -7,6 +7,7 @@ import {
   parseCountText,
   readCachedCount,
   SEED_COUNT,
+  todayKey,
 } from './visitor-counter';
 
 const STORAGE_KEY = 'learn-sql:visitors:v1';
@@ -64,8 +65,8 @@ function seedCache(count: number): void {
   storage.setItem(STORAGE_KEY, JSON.stringify({ count, at: 0 }));
 }
 
-function markCounted(): void {
-  storage.setItem(COUNTED_FLAG_KEY, new Date().toISOString());
+function markCounted(day = todayKey()): void {
+  storage.setItem(COUNTED_FLAG_KEY, day);
 }
 
 function stubPage(url = PAGE): void {
@@ -114,7 +115,7 @@ describe('readCachedCount', () => {
 });
 
 describe('loadVisitorCount', () => {
-  it('counted browser: reads via GET only, never HITs again', async () => {
+  it('counted today: reads via GET only, never HITs again the same day', async () => {
     markCounted();
     mockServer((url) => (url === GET_URL ? json({ value: 500 }) : json({ value: 501 })));
 
@@ -124,12 +125,42 @@ describe('loadVisitorCount', () => {
     expect(readCachedCount()).toBe(SEED_COUNT + 500);
   });
 
-  it('first-ever visit: HITs directly in one request and offsets by SEED_COUNT', async () => {
+  it('first visit today: HITs directly in one request and offsets by SEED_COUNT', async () => {
     mockServer((url) => (url === HIT_URL ? json({ value: 1 }) : json({ value: 0 })));
 
     await expect(loadVisitorCount()).resolves.toBe(SEED_COUNT + 1);
     expect(callOrder()).toEqual([HIT_URL]);
-    expect(storage.getItem(COUNTED_FLAG_KEY)).not.toBeNull();
+    expect(storage.getItem(COUNTED_FLAG_KEY)).toBe(todayKey());
+  });
+
+  it('counts again on a new day (previous-day stamp → HIT)', async () => {
+    markCounted('2020-01-01');
+    mockServer((url) => (url === HIT_URL ? json({ value: 501 }) : json({ value: 500 })));
+
+    await expect(loadVisitorCount()).resolves.toBe(SEED_COUNT + 501);
+    expect(callOrder()).toEqual([HIT_URL]);
+    expect(storage.getItem(COUNTED_FLAG_KEY)).toBe(todayKey());
+  });
+
+  it('legacy ISO timestamp triggers a fresh HIT and normalizes to YYYY-MM-DD', async () => {
+    markCounted('2026-10-20T12:00:00.000Z');
+    mockServer((url) => (url === HIT_URL ? json({ value: 42 }) : json({ value: 41 })));
+
+    await expect(loadVisitorCount()).resolves.toBe(SEED_COUNT + 42);
+    expect(callOrder()).toEqual([HIT_URL]);
+    expect(storage.getItem(COUNTED_FLAG_KEY)).toBe(todayKey());
+  });
+
+  it('hit failure on a new day restores the previous stamp so it can retry today', async () => {
+    markCounted('2020-01-01');
+    mockServer((url) => {
+      if (url === HIT_URL) throw new Error('hit failed');
+      return json({ value: 500 });
+    });
+
+    await expect(loadVisitorCount()).resolves.toBe(SEED_COUNT + 500);
+    expect(callOrder()).toEqual([HIT_URL, GET_URL]);
+    expect(storage.getItem(COUNTED_FLAG_KEY)).toBe('2020-01-01');
   });
 
   it('does not double-bump on a fast reload', async () => {
