@@ -7,10 +7,10 @@
  * `get` (read-only) and `hit` (increment) endpoints, verified reachable from
  * GitHub CI with `access-control-allow-origin: *`.
  *
- * Uniqueness: each browser is counted exactly once, ever. A localStorage
- * flag decides between `hit` (count this browser in one request) and `get`
- * (read only); the flag is removed again if the increment fails so it can
- * be retried.
+ * Uniqueness: each browser is counted once per local calendar day (`YYYY-MM-DD`).
+ * A localStorage date stamp decides between `hit` (first visit today, one
+ * request) and `get` (already counted today, read-only); if the increment
+ * fails, the previous stamp is restored so it can be retried later today.
  *
  * Fallbacks when the live service is unreachable (e.g. regional filtering):
  * the deploy workflow bakes the last known raw count into `counter.json`
@@ -49,6 +49,14 @@ function getStorage(): Storage | null {
 
 function isCount(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0;
+}
+
+/** Local calendar day stamp (`YYYY-MM-DD`) used to count once per browser per day. */
+export function todayKey(now: Date = new Date()): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 /**
@@ -148,22 +156,26 @@ export function bakedCountUrl(): string | null {
  * is offset by SEED_COUNT and clamped against the local floor, so the first
  * Abacus hit moves the display from 33 to 34 immediately.
  *
- * Flow: hit directly on first visit (or get if already counted) → fall back
- * to get if hit failed → fall back to the baked file when unreachable →
- * add SEED_COUNT offset and hold at least the local floor.
+ * Flow: hit directly on the first visit today (or get if already counted
+ * today) → fall back to get if hit failed → fall back to the baked file when
+ * unreachable → add SEED_COUNT offset and hold at least the local floor.
  */
 export async function loadVisitorCount(): Promise<number> {
   const storage = getStorage();
   const floor = readCachedCount();
+  const today = todayKey();
 
-  // 1. First visit ever from this browser → increment directly in one request.
-  //    The flag is set before the request so a fast reload cannot double-bump;
-  //    it is released if the increment fails so it can be retried.
+  // 1. First visit today from this browser → increment directly in one request.
+  //    Today's date stamp is written before the request so a fast reload
+  //    cannot double-bump; if the increment fails, the previous stamp is
+  //    restored so it can be retried later today.
   let shouldHit = false;
+  let prevFlag: string | null = null;
   if (storage) {
     try {
-      if (storage.getItem(COUNTED_FLAG_KEY) === null) {
-        storage.setItem(COUNTED_FLAG_KEY, new Date().toISOString());
+      prevFlag = storage.getItem(COUNTED_FLAG_KEY);
+      if (prevFlag !== today) {
+        storage.setItem(COUNTED_FLAG_KEY, today);
         shouldHit = true;
       }
     } catch {
@@ -176,14 +188,18 @@ export async function loadVisitorCount(): Promise<number> {
     value = await fetchCount(HIT_URL, null);
     if (value === null) {
       try {
-        storage?.removeItem(COUNTED_FLAG_KEY);
+        if (prevFlag === null) {
+          storage?.removeItem(COUNTED_FLAG_KEY);
+        } else {
+          storage?.setItem(COUNTED_FLAG_KEY, prevFlag);
+        }
       } catch {
         // storage became unavailable; nothing to undo
       }
     }
   }
 
-  // 2. Already counted (or hit failed) → read the shared counter
+  // 2. Already counted today (or hit failed) → read the shared counter
   //    (abacus: 404 means "never counted" = 0).
   if (value === null) {
     value = await fetchCount(GET_URL, 0);

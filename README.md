@@ -22,12 +22,14 @@ the optional unique-visitor counter described below; the tutorial itself works
 fully offline once the assets have loaded.
 
 > **Privacy note — unique-visitor counter.** The toolbar shows a course visitor
-> count backed by the third-party [visitorbadge.io](https://visitorbadge.io)
-> service (`path=learn-sql`). On load the app reads that shared number with a
-> read-only `GET`, and bumps it once per browser per day with a `HIT`. No
-> personal data is collected or stored by LearnSQL, and the counter degrades
-> gracefully (it simply stays hidden) if the request is blocked — e.g. by an
-> ad-blocker or when offline.
+> count backed by the third-party [abacus.jasoncameron.dev](https://abacus.jasoncameron.dev)
+> service (`alisadeghiaghili.github.io/learn-sql-unique-visitors`). On the first
+> visit from a browser each day, the app bumps the counter once with a `HIT`;
+> subsequent loads on the same day read the shared number with a read-only
+> `GET`. No personal data is collected or stored by LearnSQL, and if the live
+> service is blocked or unreachable (e.g. by an ad-blocker or when offline),
+> the counter degrades gracefully to a build-time snapshot (`counter.json`) and
+> the locally cached count.
 
 ## Why this exists
 
