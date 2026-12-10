@@ -163,6 +163,15 @@ All notable changes to LearnSQL are documented here.
 
 ### Fixed
 
+- **Mobile navigation drawer alignment** — the `?` help button is centered, and
+  the visitor count fills the drawer's width with its icon and number centered.
+  ([#86](https://github.com/alisadeghiaghili/learn-sql/pull/86))
+- **Visitor counter no longer appears stuck at 33** — the displayed count adds
+  the 33-visitor baseline to the Abacus count instead of treating 33 as a
+  minimum. The first daily visit tries `HIT` directly and falls back to `GET`
+  if that fails. The bundled `counter.json` fallback resolves under the app
+  path even without a trailing slash.
+  ([#85](https://github.com/alisadeghiaghili/learn-sql/pull/85))
 - **The execution-order bar is now called by its real name everywhere** — the
   sandbox workspace guide labelled the strip above the editor «پایپ‌لاین /
   Pipeline / Pipeline», and the UI-guide tour called it «نوار پایپ‌لاین /
@@ -309,10 +318,8 @@ All notable changes to LearnSQL are documented here.
   Functions sequence round out the date topic: `fn-datetime` covers full
   timestamps with `datetime(d)` and month/year intervals, and `fn-julianday`
   covers computing the day difference between two dates with `julianday`.
-- **Unique-visitor counter** — the toolbar shows the course's visitor count
-  (visitorbadge.io, `path=learn-sql`). It reads the shared value with the
-  read-only `GET` endpoint and bumps it once per browser per day via `HIT`, with a
-  local "never drop" floor so a returning visitor's number never falls.
+- **Unique-visitor counter** — the toolbar gained a daily unique-visitor count,
+  with a locally cached value to keep the displayed count from dropping.
 - **Tab-key autocomplete in the SQL editor** — pressing `Tab` completes the
   current token using live table names, live column names, and a curated set of
   SQL/SQLite keywords. The shortest matching candidate is chosen (first-seen on
