@@ -4,6 +4,8 @@ All notable changes to LearnSQL are documented here.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-12
+
 ### Added
 
 - **Post-harden smoke gate in the deploy workflow** — CI hardens the bundle
@@ -124,6 +126,29 @@ All notable changes to LearnSQL are documented here.
   views/indexes/constraints (#31), the markdown fixes (#37), the goal panel's
   current-run solved state (#33), and an LTR-grid check for Persian mode. An
   `App.tsx` integration test remains a follow-up.
+- **Regression tests** — `split.test.ts` (statement splitter), `pipeline.test.ts`
+  (`detectStages` ignores comments/strings), `requires.test.ts` (the statement
+  gate blocks constants and accepts reference solutions), and per-level solution
+  replay in `hints.test.ts`.
+- **Support menu** — the toolbar's two support links collapse into a single
+  "Support" dropdown (Buy Me a Coffee + CoffeeBede).
+- **Date & time levels (`fn-datetime`, `fn-julianday`)** — two new levels in the
+  Functions sequence round out the date topic: `fn-datetime` covers full
+  timestamps with `datetime(d)` and month/year intervals, and `fn-julianday`
+  covers computing the day difference between two dates with `julianday`.
+- **Unique-visitor counter** — the toolbar gained a daily unique-visitor count,
+  with a locally cached value to keep the displayed count from dropping.
+- **Tab-key autocomplete in the SQL editor** — pressing `Tab` completes the
+  current token using live table names, live column names, and a curated set of
+  SQL/SQLite keywords. The shortest matching candidate is chosen (first-seen on
+  a length tie). ([#1](https://github.com/alisadeghiaghili/learn-sql/issues/1),
+  closed in [`9da4612`](https://github.com/alisadeghiaghili/learn-sql/commit/9da46126d492227054ab23df7d08303d36f38895))
+- **"Level complete" modal with next-level redirect** — when a level is solved, a
+  modal now appears confirming the win and offering a **Next** button that
+  advances into the next level (previously the app only logged to the console
+  and stayed put). The final level shows an "end of curriculum" variant with a
+  browse option instead. ([#2](https://github.com/alisadeghiaghili/learn-sql/issues/2),
+  closed in [`9da4612`](https://github.com/alisadeghiaghili/learn-sql/commit/9da46126d492227054ab23df7d08303d36f38895))
 
 ### Changed
 
@@ -328,38 +353,6 @@ All notable changes to LearnSQL are documented here.
   markdown now renders single-asterisk emphasis and inline code inside bold,
   and the German `idealCmds` placeholder bug is removed (the parity test no
   longer ignores it).
-
-### Added
-
-- **Regression tests** — `split.test.ts` (statement splitter), `pipeline.test.ts`
-  (`detectStages` ignores comments/strings), `requires.test.ts` (the statement
-  gate blocks constants and accepts reference solutions), and per-level solution
-  replay in `hints.test.ts`.
-- **Support menu** — the toolbar's two support links collapse into a single
-  "Support" dropdown (Buy Me a Coffee + CoffeeBede).
-
-### Added
-
-- **Date & time levels (`fn-datetime`, `fn-julianday`)** — two new levels in the
-  Functions sequence round out the date topic: `fn-datetime` covers full
-  timestamps with `datetime(d)` and month/year intervals, and `fn-julianday`
-  covers computing the day difference between two dates with `julianday`.
-- **Unique-visitor counter** — the toolbar gained a daily unique-visitor count,
-  with a locally cached value to keep the displayed count from dropping.
-- **Tab-key autocomplete in the SQL editor** — pressing `Tab` completes the
-  current token using live table names, live column names, and a curated set of
-  SQL/SQLite keywords. The shortest matching candidate is chosen (first-seen on
-  a length tie). ([#1](https://github.com/alisadeghiaghili/learn-sql/issues/1),
-  closed in [`9da4612`](https://github.com/alisadeghiaghili/learn-sql/commit/9da46126d492227054ab23df7d08303d36f38895))
-- **"Level complete" modal with next-level redirect** — when a level is solved, a
-  modal now appears confirming the win and offering a **Next** button that
-  advances into the next level (previously the app only logged to the console
-  and stayed put). The final level shows an "end of curriculum" variant with a
-  browse option instead. ([#2](https://github.com/alisadeghiaghili/learn-sql/issues/2),
-  closed in [`9da4612`](https://github.com/alisadeghiaghili/learn-sql/commit/9da46126d492227054ab23df7d08303d36f38895))
-
-### Fixed
-
 - **String Functions level (`fn-string`)** — the hint was unsolvable: it produced
   raw-expression column names (`UPPER(name)`, `LENGTH(name)`) while the goal
   requires the aliased names `upper_name` and `len`. The hint now carries the
