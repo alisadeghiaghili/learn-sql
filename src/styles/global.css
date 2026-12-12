@@ -1954,7 +1954,9 @@ code {
   width: 120px;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: var(--raised);
+  /* Match the page background, like the template cards above — a raised
+     field here read as a mismatched patch around the caret. */
+  background: var(--base);
   color: var(--ink);
   font-family: var(--mono);
   font-size: 13px;
