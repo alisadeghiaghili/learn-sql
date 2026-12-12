@@ -6,12 +6,15 @@ All notable changes to LearnSQL are documented here.
 
 ### Changed
 
-- **Much faster first load** — the deploy hardening step now runs at `maximum`
+- **Much faster first load** — the deploy hardening step now runs at `balanced`
   intensity instead of `bankrupt`: BLA scores them identically (defenseScore
-  92/88), but the artifact shrinks from ~46 MB to ~30 MB and the production
-  boot from ~17.5 s to roughly half that. The boot splash's minimum visible
-  time also drops from 800 ms to 350 ms, so a fast build is no longer held
-  behind a splash whose job is done.
+  92/88), but the JS artifact shrinks from 38 MB to 2.9 MB (5.4 MB → 0.54 MB
+  on the wire), cutting the production boot from a measured ~17.5 s to roughly
+  2–3 s on slow connections, where wire size dominates. (An intermediate
+  `maximum` run measured 15.9 s — its 29 MB artifact compresses to nearly the
+  same wire size as bankrupt — and was rejected on that data.) The boot
+  splash's minimum visible time also drops from 800 ms to 350 ms, so a fast
+  build is no longer held behind a splash whose job is done.
 
 ## [0.2.0] - 2026-12-12
 
