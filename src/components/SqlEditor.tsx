@@ -23,6 +23,7 @@ import {
   type SuggestionItem,
 } from '../autocomplete';
 import { type Locale, t } from '../i18n';
+import { DEFAULT_LOCALE } from '../defaultLocale';
 import { highlightSqlToHtml } from '../syntax';
 
 export interface SqlEditorHandle {
@@ -75,7 +76,7 @@ export const SqlEditor = forwardRef<SqlEditorHandle, SqlEditorProps>(function Sq
     tables,
     placeholder,
     className = '',
-    locale = 'fa',
+    locale = DEFAULT_LOCALE,
     history,
   },
   ref,

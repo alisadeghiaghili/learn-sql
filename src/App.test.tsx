@@ -15,6 +15,8 @@ import {
 } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { App } from './App';
+import { getLevel } from './levels';
+import { getLevelTask, localize } from './levels/types';
 
 const LOCKED_TITLE = 'The solution unlocks after your first failed attempt';
 
@@ -301,4 +303,51 @@ describe('History management (#78)', () => {
     expect(screen.getAllByRole('menuitem')).toHaveLength(1);
     expect(screen.getAllByRole('menuitem')[0].textContent).toBe('SELECT 1 AS a;');
   }, 15000);
+});
+
+describe('English default (#88)', () => {
+  it('opens in English when localStorage is unavailable', async () => {
+    // Private mode / blocked storage: every reader throws. The app must still
+    // open in English (DEFAULT_LOCALE), never fall back to Persian.
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('storage blocked');
+    });
+    render(<App />);
+    await waitFor(() => {
+      expect(document.querySelectorAll('.table-card').length).toBeGreaterThan(0);
+    });
+    expect(document.querySelector('.lang-btn span')?.textContent).toBe('EN');
+    expect(document.querySelector('.level-title')?.textContent).toContain('Sandbox');
+  });
+
+  it('re-localizes app comments in a restored level draft', async () => {
+    // A draft written during a previous fa session keeps its mission comment
+    // in fa; opening the level in the English-default session must translate
+    // the app-generated header (the learner's SQL stays verbatim).
+    const level = getLevel('intro-select-all');
+    expect(level).toBeTruthy();
+    const faTask = getLevelTask(level!, 'fa');
+    const enTask = getLevelTask(level!, 'en');
+    expect(faTask).toBeTruthy();
+    expect(enTask).toBeTruthy();
+    localStorage.setItem(
+      'learnsql.drafts',
+      JSON.stringify({ [`level:${level!.id}`]: `-- ${faTask}\nSELECT * FROM customers;` }),
+    );
+    render(<App />);
+    await waitFor(() => {
+      expect(document.querySelectorAll('.table-card').length).toBeGreaterThan(0);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Levels' }));
+    fireEvent.click(await screen.findByRole('button', { name: /intro-select-all/ }));
+    await waitFor(() => {
+      expect(document.querySelector('.level-title')?.textContent).toContain(
+        localize(level!.name, 'en'),
+      );
+    });
+    const ta = screen.getByLabelText('SQL editor') as HTMLTextAreaElement;
+    expect(ta.value).toContain(`-- ${enTask}`);
+    expect(ta.value).not.toContain(`-- ${faTask}`);
+    expect(ta.value).toContain('SELECT * FROM customers;');
+  });
 });

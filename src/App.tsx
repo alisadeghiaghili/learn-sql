@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createDatabase, restoreDatabase, type LearnSqlDb } from './engine/db';
 import { hideBootSplash } from './boot';
+import { DEFAULT_LOCALE, LANG_STORAGE_KEY } from './defaultLocale';
 import { checkWin } from './engine/compare';
 import { computeStageRowCounts } from './engine/stageCounts';
 import { explainSqlError, type SqlHint } from './engine/syntaxHelp';
@@ -147,17 +148,21 @@ export function App() {
   const [solved, setSolved] = useState(false);
   const [locale, setLocale] = useState<Locale>(() => {
     try {
-      const saved = localStorage.getItem('learnsql.lang') as Locale;
+      const saved = localStorage.getItem(LANG_STORAGE_KEY) as Locale;
       if (saved === 'fa' || saved === 'en' || saved === 'de') return saved;
     } catch {
       // localStorage unavailable (private mode / blocked) — fall back to the default locale.
     }
-    return 'fa';
+    return DEFAULT_LOCALE;
   });
   const [editor, setEditor] = useState(() => {
-    // Restore the sandbox draft across reloads (#60); first visit gets the example.
+    // Restore the sandbox draft across reloads (#60); first visit gets the
+    // example. A restored draft keeps its app-generated comments in whatever
+    // language they were written — re-localize them to the boot locale.
     const draft = loadDraft('sandbox');
-    return draft ?? `${t('editorPlaceholder', locale)}SELECT * FROM customers;\n`;
+    return draft != null
+      ? translateEditorComments(draft, locale, null)
+      : `${t('editorPlaceholder', locale)}SELECT * FROM customers;\n`;
   });
   const [history, setHistory] = useState<string[]>(() => loadJSON(HISTORY_KEY, [] as string[]));
   const [syntaxError, setSyntaxError] = useState<SqlHint | null>(null);
@@ -182,7 +187,7 @@ export function App() {
   const changeLocale = useCallback((newLoc: Locale) => {
     setLocale(newLoc);
     try {
-      localStorage.setItem('learnsql.lang', newLoc);
+      localStorage.setItem(LANG_STORAGE_KEY, newLoc);
     } catch {
       // localStorage unavailable — the language just won't persist across reloads.
     }
@@ -379,9 +384,11 @@ export function App() {
       // Debugging levels may also pre-fill a broken query via `initialSql`.
       const task = getLevelTask(level, locale);
       const prefill = level.initialSql?.trim() ? `${level.initialSql.trimEnd()}\n` : '';
-      // A saved draft from a previous visit wins over the fresh seed (#60).
+      // A saved draft from a previous visit wins over the fresh seed (#60);
+      // its app-generated comments follow the current locale.
       const seeded = '-- ' + (task ?? localize(level.name, locale)) + '\n' + prefill;
-      setEditor(loadDraft(`level:${level.id}`) ?? seeded);
+      const draft = loadDraft(`level:${level.id}`);
+      setEditor(draft != null ? translateEditorComments(draft, locale, level) : seeded);
     },
     [applySeed, locale],
   );
@@ -390,9 +397,14 @@ export function App() {
     await applySeed(shopSchema, shopSeed);
     setMode({ kind: 'sandbox' });
     setMobileTab((prev) => (prev === 'goal' ? 'code' : prev));
-    // Restore the sandbox draft across visits (#60); first visit gets the example.
+    // Restore the sandbox draft across visits (#60); first visit gets the
+    // example. App comments in a restored draft follow the current locale.
     const draft = loadDraft('sandbox');
-    setEditor(draft ?? `${t('editorPlaceholder', locale)}SELECT * FROM customers;\n`);
+    setEditor(
+      draft != null
+        ? translateEditorComments(draft, locale, null)
+        : `${t('editorPlaceholder', locale)}SELECT * FROM customers;\n`,
+    );
   }, [applySeed, locale]);
 
   const runSql = useCallback(

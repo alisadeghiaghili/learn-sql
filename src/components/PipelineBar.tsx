@@ -6,6 +6,7 @@
  */
 
 import { type Locale, t } from '../i18n';
+import { DEFAULT_LOCALE } from '../defaultLocale';
 import type { PipeStage } from './pipelineStages';
 import { isolateLatinParentheticals } from '../bidi';
 
@@ -41,7 +42,7 @@ export function PipelineBar({
   counts,
   highlightIndex,
   solved,
-  locale = 'fa',
+  locale = DEFAULT_LOCALE,
 }: PipelineBarProps) {
   // Precompute lit stages
   const litStages = STAGES.map((stage, i) => {

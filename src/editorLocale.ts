@@ -5,7 +5,8 @@
  * learner's own SQL draft:
  *   1. the sandbox placeholder (`-- Write SQL here…`),
  *   2. the hint block (`-- 💡 Hint: …`), prepended when Hint is clicked,
- *   3. the level header (`-- <level name>`), set when a level is opened.
+ *   3. the level header (`-- <level name>` or the level's mission task text),
+ *      set when a level is opened.
  *
  * When the UI locale changes, (1)–(3) should follow the new language while the
  * draft is preserved verbatim. The old implementation matched the *entire* old
@@ -19,7 +20,7 @@
  */
 
 import { t, type Locale } from './i18n';
-import { localize, type Level } from './levels/types';
+import { getLevelTask, localize, type Level } from './levels/types';
 
 const LOCALES: Locale[] = ['fa', 'en', 'de'];
 
@@ -63,10 +64,17 @@ export function translateEditorComments(
     }
   }
 
-  // 2b. Level header: translate the exact header line wherever it sits.
+  // 2b. Level header: translate the exact header line wherever it sits. The
+  // header is the level name or — when the level seeds its mission prose —
+  // the task text; both differ per locale.
+  const newTask = getLevelTask(level, newLoc);
+  const headerPairs: [string, string][] = [];
   for (const loc of LOCALES) {
-    const oldHeader = `-- ${localize(level.name, loc)}`;
-    const newHeader = `-- ${localize(level.name, newLoc)}`;
+    headerPairs.push([`-- ${localize(level.name, loc)}`, `-- ${localize(level.name, newLoc)}`]);
+    const oldTask = getLevelTask(level, loc);
+    if (oldTask && newTask) headerPairs.push([`-- ${oldTask}`, `-- ${newTask}`]);
+  }
+  for (const [oldHeader, newHeader] of headerPairs) {
     if (oldHeader === newHeader) continue;
     const headerLines = updated.split('\n');
     let changed = false;

@@ -4,6 +4,7 @@
  */
 
 import type { Locale } from '../i18n';
+import { DEFAULT_LOCALE } from '../defaultLocale';
 
 export type DiagramType =
   | 'select-projection'
@@ -195,7 +196,7 @@ const TEXTS: Record<Locale, Record<string, string>> = {
   },
 };
 
-export function CheatSheetDiagram({ type, locale = 'fa' }: CheatSheetDiagramProps) {
+export function CheatSheetDiagram({ type, locale = DEFAULT_LOCALE }: CheatSheetDiagramProps) {
   if (!type) return null;
   const txt = TEXTS[locale] ?? TEXTS.en;
   const isRtl = locale === 'fa';

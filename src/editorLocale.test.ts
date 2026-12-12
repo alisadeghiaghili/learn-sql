@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { translateEditorComments } from './editorLocale';
 import { t, type Locale } from './i18n';
-import { localize, type Level } from './levels/types';
+import { getLevelTask, localize, type Level } from './levels/types';
 
 const level: Level = {
   id: 'test-level',
@@ -30,6 +30,21 @@ function hintBlock(lvl: Level, loc: Locale): string {
 function headerLine(lvl: Level, loc: Locale): string {
   return `-- ${localize(lvl.name, loc)}`;
 }
+
+/** A level whose editor header is the mission task text (as enterLevel seeds). */
+const levelWithMission: Level = {
+  ...level,
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'جدول users را بسازید.'],
+        en: ['## Challenge Objective', 'Create the users table.'],
+        de: ['## Ziel der Übung', 'Erstelle die Tabelle users.'],
+      },
+    },
+  ],
+};
 
 describe('translateEditorComments', () => {
   it('translates the sandbox placeholder and keeps the draft', () => {
@@ -80,5 +95,17 @@ describe('translateEditorComments', () => {
   it('is a no-op when the locale does not change the comments', () => {
     const editor = `${hintBlock(level, 'en')}\n\n${headerLine(level, 'en')}\nSELECT 1;`;
     expect(translateEditorComments(editor, 'en', level)).toBe(editor);
+  });
+
+  it('translates the mission-task header line (task prose, not the level name)', () => {
+    const faTask = getLevelTask(levelWithMission, 'fa');
+    const enTask = getLevelTask(levelWithMission, 'en');
+    expect(faTask).toBe('جدول users را بسازید.');
+    expect(enTask).toBe('Create the users table.');
+    const editor = `-- ${faTask}\nSELECT 1;`;
+    const out = translateEditorComments(editor, 'en', levelWithMission);
+    expect(out).toContain(`-- ${enTask}`);
+    expect(out).not.toContain(`-- ${faTask}`);
+    expect(out).toContain('SELECT 1;');
   });
 });

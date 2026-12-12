@@ -9,6 +9,7 @@
 import type { QueryResult } from '../engine/types';
 import { explainSqlError } from '../engine/sqlErrors';
 import { type Locale, t } from '../i18n';
+import { DEFAULT_LOCALE } from '../defaultLocale';
 
 interface ResultGridProps {
   result: QueryResult | null;
@@ -115,7 +116,7 @@ export function ResultGrid({
   cellMatches,
   error,
   errorDetail,
-  locale = 'fa',
+  locale = DEFAULT_LOCALE,
 }: ResultGridProps) {
   const panels =
     statementResults && statementResults.length > 0 ? (

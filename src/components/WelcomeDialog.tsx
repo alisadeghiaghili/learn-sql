@@ -5,6 +5,7 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import { allLevels } from '../levels';
 import { type Locale, t } from '../i18n';
+import { DEFAULT_LOCALE } from '../defaultLocale';
 import { SqlLogo } from './SqlLogo';
 
 export const COFFEE_URL = 'https://www.buymeacoffee.com/alisadeghil';
@@ -82,7 +83,7 @@ interface WelcomeDialogProps {
 /**
  * Landing card shown once (unless ?NODEMO) — mirrors the LearnDVC welcome.
  */
-export function WelcomeDialog({ onClose, onOpenLevels, locale = 'fa' }: WelcomeDialogProps) {
+export function WelcomeDialog({ onClose, onOpenLevels, locale = DEFAULT_LOCALE }: WelcomeDialogProps) {
   const levelCount = allLevels.length;
   const isRtl = locale === 'fa';
 

@@ -5,6 +5,7 @@
 
 import type { TableInfo } from '../engine/types';
 import { type Locale, t } from '../i18n';
+import { DEFAULT_LOCALE } from '../defaultLocale';
 import { isolateLatinParentheticals } from '../bidi';
 
 interface SchemaPanelProps {
@@ -24,7 +25,7 @@ export function SchemaPanel({
   views = [],
   onInsertTableName,
   onInsertColumnName,
-  locale = 'fa',
+  locale = DEFAULT_LOCALE,
 }: SchemaPanelProps) {
   const insertTitle = t('insertTableHint', locale);
   const hasExtra = views.length > 0 || tables.some((t) => (t.indexes?.length ?? 0) > 0);

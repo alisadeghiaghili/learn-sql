@@ -7,6 +7,7 @@ import { Fragment, useState } from 'react';
 import type { DialogStep } from '../levels/types';
 import { resolveMarkdowns } from '../levels/types';
 import { type Locale, t } from '../i18n';
+import { DEFAULT_LOCALE } from '../defaultLocale';
 import { CheatSheetDiagram } from './CheatSheetDiagram';
 import { isolateLatinParentheticals } from '../bidi';
 
@@ -17,7 +18,7 @@ interface DialogModalProps {
   locale?: Locale;
 }
 
-export function DialogModal({ title, steps, onClose, locale = 'fa' }: DialogModalProps) {
+export function DialogModal({ title, steps, onClose, locale = DEFAULT_LOCALE }: DialogModalProps) {
   const [index, setIndex] = useState(0);
   if (steps.length === 0) return null;
   const step = steps[Math.min(index, steps.length - 1)];
@@ -144,7 +145,7 @@ function renderInline(text: string) {
   });
 }
 
-function renderBlocks(lines: string[], diagramType?: string, locale: Locale = 'fa') {
+function renderBlocks(lines: string[], diagramType?: string, locale: Locale = DEFAULT_LOCALE) {
   const elements: React.ReactNode[] = [];
   let diagramRendered = false;
 

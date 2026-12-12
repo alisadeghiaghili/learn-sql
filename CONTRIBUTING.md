@@ -63,7 +63,8 @@ LearnSQL ships Persian, English, and German. **Every user-facing string must
 exist in all three.** The `i18n/parity.test.ts` test fails if a key or a
 `{placeholder}` is missing in any locale.
 
-- Persian is the **default** locale and the app is RTL in Persian.
+- English is the **default** locale — every session opens in English (learners
+  switch languages from the toolbar); the app is RTL in Persian.
 - Write Persian for meaning and naturalness, not word-for-word from English.
 - Keep the German register consistent (the UI uses the informal *du*).
 

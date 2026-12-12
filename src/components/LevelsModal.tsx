@@ -7,6 +7,7 @@
 import { sequences, getLevelDifficulty } from '../levels';
 import { localize, type SequenceInfo } from '../levels/types';
 import { type Locale, t } from '../i18n';
+import { DEFAULT_LOCALE } from '../defaultLocale';
 import { isolateLatinParentheticals } from '../bidi';
 
 interface LevelsModalProps {
@@ -56,7 +57,7 @@ export function LevelsModal({
   currentId,
   onClose,
   onSelect,
-  locale = 'fa',
+  locale = DEFAULT_LOCALE,
 }: LevelsModalProps) {
   if (!open) return null;
   const isRtl = locale === 'fa';

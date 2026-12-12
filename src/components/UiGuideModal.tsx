@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { guideRegions } from '../uiGuide';
 import { type Locale, t } from '../i18n';
+import { DEFAULT_LOCALE } from '../defaultLocale';
 import { isolateLatinParentheticals } from '../bidi';
 
 interface UiGuideModalProps {
@@ -28,7 +29,7 @@ export function UiGuideModal({
   onClose,
   onTour,
   onReopen,
-  locale = 'fa',
+  locale = DEFAULT_LOCALE,
 }: UiGuideModalProps) {
   const [closing, setClosing] = useState(false);
   const reopenTimer = useRef<number | null>(null);
