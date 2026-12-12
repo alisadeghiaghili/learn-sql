@@ -19,7 +19,8 @@ export type DiagramType =
   | 'union'
   | 'union-all'
   | 'intersect'
-  | 'except';
+  | 'except'
+  | 'pk-fk';
 
 interface CheatSheetDiagramProps {
   type?: string;
@@ -97,6 +98,10 @@ const TEXTS: Record<Locale, Record<string, string>> = {
     setA: 'مجموعه A',
     setB: 'مجموعه B',
     setResult: 'خروجی',
+    tblCustomers: 'جدول customers',
+    tblOrders: 'جدول orders',
+    rulePkFk:
+      'کلید اصلی (PK) کد یکتای هر ردیف است و هرگز تکرار نمی‌شود. کلید خارجی (FK) ستونی است که به کلید اصلی جدول دیگری اشاره می‌کند؛ ردیف‌هایی با مقدار کلید یکسان (رنگ یکسان در این دیاگرام) به هم پیوند دارند.',
   },
   en: {
     tblLeft: 'Table A (Left / x)',
@@ -138,6 +143,10 @@ const TEXTS: Record<Locale, Record<string, string>> = {
     setA: 'Set A',
     setB: 'Set B',
     setResult: 'Result',
+    tblCustomers: 'Table customers',
+    tblOrders: 'Table orders',
+    rulePkFk:
+      'A primary key (PK) is the unique code of every row — never repeated. A foreign key (FK) is a column pointing at another table\'s primary key; rows sharing the same key value (same color in this diagram) are linked.',
   },
   de: {
     tblLeft: 'Tabelle A (Links / x)',
@@ -179,6 +188,10 @@ const TEXTS: Record<Locale, Record<string, string>> = {
     setA: 'Menge A',
     setB: 'Menge B',
     setResult: 'Ergebnis',
+    tblCustomers: 'Tabelle customers',
+    tblOrders: 'Tabelle orders',
+    rulePkFk:
+      'Ein Primärschlüssel (PK) ist der eindeutige Code jeder Zeile — niemals wiederholt. Ein Fremdschlüssel (FK) zeigt auf den Primärschlüssel einer anderen Tabelle; Zeilen mit gleichem Schlüsselwert (gleiche Farbe in diesem Diagramm) sind verknüpft.',
   },
 };
 
@@ -911,6 +924,65 @@ export function CheatSheetDiagram({ type, locale = 'fa' }: CheatSheetDiagramProp
             <span className="cs-rule-icon">💡</span>
             <div className="cs-rule-text">
               <strong>SELF JOIN:</strong> {txt.ruleSelf}
+            </div>
+          </div>
+        </div>
+      );
+
+    case 'pk-fk':
+      return (
+        <div className="cs-container">
+          <div className="cs-title-bar">
+            <strong>PRIMARY KEY → FOREIGN KEY</strong>
+          </div>
+          <div className="cs-flow">
+            <div className="cs-table-card">
+              <div className="cs-th-header">{txt.tblCustomers}</div>
+              <div className="cs-row-header">
+                <span>id (PK)</span>
+                <span>name</span>
+              </div>
+              <div className="cs-table-rows">
+                <div className="cs-row matched">
+                  <KeyBadge val="1" />
+                  <span>Ada</span>
+                </div>
+                <div className="cs-row">
+                  <KeyBadge val="2" />
+                  <span>Alan</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="cs-symbol">🔗</div>
+
+            <div className="cs-table-card">
+              <div className="cs-th-header">{txt.tblOrders}</div>
+              <div className="cs-row-header">
+                <span>id</span>
+                <span>customer_id (FK)</span>
+              </div>
+              <div className="cs-table-rows">
+                <div className="cs-row matched">
+                  <span>1</span>
+                  <KeyBadge val="1" />
+                </div>
+                <div className="cs-row matched">
+                  <span>2</span>
+                  <KeyBadge val="1" />
+                </div>
+                <div className="cs-row">
+                  <span>3</span>
+                  <KeyBadge val="2" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="cs-footer" style={{ direction: isRtl ? 'rtl' : 'ltr', textAlign: isRtl ? 'right' : 'left' }}>
+            <span className="cs-rule-icon">💡</span>
+            <div className="cs-rule-text">
+              <strong>PK / FK:</strong> {txt.rulePkFk}
             </div>
           </div>
         </div>

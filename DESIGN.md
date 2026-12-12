@@ -124,11 +124,11 @@ Win conditions:
 - Dialect: SQLite
 - No backend, no network required after asset load
 
-## Sequences (21, 97 levels)
+## Sequences (21, 98 levels)
 
 1. `intro` — SELECT, columns, WHERE, ORDER BY, LIMIT, OFFSET/pagination
 2. `filters` — AND/OR, IN, BETWEEN, LIKE, NOT LIKE, DISTINCT, NULL (three-valued logic)
-3. `joins` — INNER, LEFT, fan-out, anti-join, cardinality & junction tables
+3. `joins` — PK/FK keys, INNER, LEFT, fan-out, anti-join, cardinality & junction tables
 4. `groups` — aggregates, GROUP BY, HAVING, COUNT variants
 5. `functions` — string / math / date, CASE, COALESCE/IFNULL, CAST
 6. `advanced-joins` — CROSS, SELF, RIGHT, FULL OUTER

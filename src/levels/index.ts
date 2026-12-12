@@ -63,9 +63,9 @@ export const sequences: SequenceInfo[] = [
       de: '3. Tabellen verknüpfen (JOIN)',
     },
     about: {
-      fa: 'اتصال درونی (INNER JOIN) و اتصال بیرونی چپ (LEFT JOIN) با دیاگرام‌های مفهومی و بصری.',
-      en: 'INNER JOIN and LEFT JOIN across customers, products, and orders with visual schematics.',
-      de: 'INNER JOIN und LEFT JOIN über Tabellen hinweg mit visuellen Spickzettel-Diagrammen.',
+      fa: 'شروع با کلیدهای اصلی و خارجی (PK/FK)، سپس اتصال درونی (INNER JOIN) و اتصال بیرونی چپ (LEFT JOIN) با دیاگرام‌های مفهومی و بصری.',
+      en: 'Start with primary & foreign keys (PK/FK), then INNER JOIN and LEFT JOIN across customers, products, and orders with visual schematics.',
+      de: 'Zuerst Primär- und Fremdschlüssel (PK/FK), dann INNER JOIN und LEFT JOIN über Tabellen hinweg mit visuellen Spickzettel-Diagrammen.',
     },
     levels: joinsLevels,
   },
