@@ -1294,6 +1294,9 @@ button:disabled {
   min-height: 0;
   min-width: 0;
   background: var(--panel);
+  /* Many stacked statement panels can exceed the area; let it scroll rather
+     than clipping the later panels (.main is overflow:hidden). */
+  overflow-y: auto;
 }
 
 .result-status {
@@ -1315,8 +1318,17 @@ button:disabled {
   color: var(--danger);
 }
 
-/* Per-statement result panels for sandbox multi-statement runs (#77). */
+/* Per-statement result panels for sandbox multi-statement runs (#77).
+   Panels share the result area and each table scrolls inside its panel;
+   the min-height keeps panels usable when there are many, with the overflow
+   going to .result-wrap. Without the flex column, .grid-scroll's flex:1/
+   min-height:0 have no effect and every panel renders at full content
+   height, pushing later panels out of reach. */
 .statement-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 140px;
   border-top: 1px solid var(--border);
 }
 
