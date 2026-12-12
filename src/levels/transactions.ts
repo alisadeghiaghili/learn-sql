@@ -32,6 +32,7 @@ export const beginCommit: Level = {
   solution:
     "BEGIN; INSERT INTO users (id, name) VALUES (1, 'Ada'); INSERT INTO users (id, name) VALUES (2, 'Alan'); COMMIT; SELECT id, name FROM users ORDER BY id;",
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['id', 'name'],
@@ -106,6 +107,7 @@ export const atomicTransfer: Level = {
   solution:
     "BEGIN; UPDATE accounts SET balance = balance - 100 WHERE owner = 'Ada'; UPDATE accounts SET balance = balance + 100 WHERE owner = 'Alan'; COMMIT; SELECT owner, balance FROM accounts ORDER BY id;",
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['owner', 'balance'],
@@ -183,6 +185,7 @@ export const rollback: Level = {
   solution:
     "BEGIN; UPDATE users SET city = 'Paris' WHERE name = 'Ada'; ROLLBACK; SELECT name, city FROM users;",
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['name', 'city'],
@@ -248,6 +251,7 @@ export const acidConcepts: Level = {
   solution:
     "BEGIN; UPDATE accounts SET balance = balance - 50 WHERE owner = 'Ada'; UPDATE accounts SET balance = balance + 50 WHERE owner = 'Ghost'; ROLLBACK; SELECT SUM(balance) AS total, COUNT(*) AS n FROM accounts;",
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['total', 'n'],
@@ -308,9 +312,95 @@ export const acidConcepts: Level = {
   ],
 };
 
+/**
+ * T5 (R8 content roadmap) — isolation, told as a story and replayed on one
+ * connection: the classic lost update. Two "sessions" read the same balance,
+ * both compute from the stale value, and the second write silently erases
+ * the first. A real server with proper isolation would block or re-check;
+ * here the learner watches the anomaly happen with their own eyes.
+ */
+export const txLostUpdate: Level = {
+  id: 'tx-lost-update',
+  name: {
+    fa: 'انزوای شکسته: به‌روزرسانی گم‌شده (Lost Update)',
+    en: 'Broken isolation: the lost update',
+    de: 'Gebrochene Isolation: das verlorene Update',
+  },
+  hint: {
+    fa: 'دو «خواندن» پشت سر هم انجام دهید (هر دو ۲۰۰ می‌بینند)، بعد حساب Ada را با `balance + 50` بالا ببرید (۲۵۰)، و بعد با مقدار **کهنه‌ای که session دوم خوانده بود** بازنویسی کنید: `SET balance = 200 + 10`. در پایان موجودی را نشان دهید — ۲۱۰ به‌جای ۳۱۰.',
+    en: 'Do two "reads" back to back (both see 200), then raise Ada\u2019s account with `balance + 50` (250), and finally overwrite it with the **stale value the second session read**: `SET balance = 200 + 10`. Finish by showing the balance — 210 instead of 310.',
+    de: 'Zwei „Lesungen“ hintereinander ausführen (beide sehen 200), dann Adas Konto mit `balance + 50` anheben (250) und schließlich mit dem **alten Wert, den die zweite Sitzung las**, überschreiben: `SET balance = 200 + 10`. Zum Schluss den Kontostand zeigen — 210 statt 310.',
+  },
+  schema: 'CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT, balance REAL);',
+  seed: "INSERT INTO accounts VALUES (1, 'Ada', 200), (2, 'Alan', 100);",
+  solution: `SELECT balance AS read_by_a FROM accounts WHERE owner = 'Ada';
+SELECT balance AS read_by_b FROM accounts WHERE owner = 'Ada';
+UPDATE accounts SET balance = balance + 50 WHERE owner = 'Ada';
+UPDATE accounts SET balance = 200 + 10 WHERE owner = 'Ada';
+SELECT balance FROM accounts WHERE owner = 'Ada';`,
+  golfPar: 1,
+  difficulty: 4,
+  goal: {
+    type: 'result',
+    columns: ['balance'],
+    rows: [[210]],
+    orderMatters: false,
+    requires: ['select', 'update'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## چرا انزوا (Isolation) وجود دارد؟ یک داستان دو sessionی',
+          'فرض کنید دو اپلیکیشن هم‌زمان به حساب Ada کار می‌کنند. هر دو **اول موجودی را می‌خوانند**: ۲۰۰. حالا session اول ۵۰ تا اضافه می‌کند و می‌نویسد: ۲۵۰ ✓. اما session دوم هنوز ۲۰۰ در ذهن دارد و کار خودش را روی همان عدد قدیم حساب می‌کند: ۲۰۰ + ۱۰ = ۲۱۰ — و این را **جای ۲۵۰ می‌نویسد**. کار session اول رسماً گم شد. به این می‌گویند **به‌روزرسانی گم‌شده (lost update)**.',
+          'در یک پایگاه‌داده‌ی واقعی با انزوای درست، نوشتن session دوم یا بلاک می‌شد یا مجبور بود دوباره بخواند. سه آنومی کلاسیک بی‌انزوا:',
+          '- **Dirty read:** خواندن تغییری که هنوز COMMIT نشده (و شاید رول‌بک شود).',
+          '- **Lost update:** همین داستان بالا — دو نوشتن روی یک مقدار کهنه.',
+          '- **Phantom:** دو بار خواندن یک کوئری و دیدن ردیف‌های جدید بین دو خوانش.',
+        ],
+        en: [
+          '## Why does isolation exist? A two-session story',
+          'Imagine two applications working on Ada\u2019s account at the same time. Both **read the balance first**: 200. Now session one adds 50 and writes: 250 ✓. But session two still holds 200 in its head and computes its own work on that stale number: 200 + 10 = 210 — and writes it **over the 250**. Session one\u2019s work is officially gone. This is the **lost update**.',
+          'On a real server with proper isolation, session two\u2019s write would either block or be forced to re-read. The three classic anomalies without isolation:',
+          '- **Dirty read:** reading a change that has not COMMITted yet (and might be rolled back).',
+          '- **Lost update:** the story above — two writes over one stale value.',
+          '- **Phantom:** running the same query twice and seeing new rows appear in between.',
+        ],
+        de: [
+          '## Warum gibt es Isolation überhaupt? Eine Geschichte mit zwei Sitzungen',
+          'Stell dir vor, zwei Anwendungen arbeiten gleichzeitig auf Adas Konto. Beide **lesen zuerst den Saldo**: 200. Jetzt fügt Sitzung eins 50 hinzu und schreibt: 250 ✓. Aber Sitzung zwei hält noch 200 im Kopf und rechnet ihr Ergebnis auf diese alte Zahl: 200 + 10 = 210 — und schreibt es **über die 250 hinweg**. Die Arbeit von Sitzung eins ist offiziell weg. Das ist das **verlorene Update**.',
+          'Auf einem echten Server mit korrekter Isolation würde der Schreibvorgang von Sitzung zwei entweder blockiert oder zum erneuten Lesen gezwungen. Die drei klassischen Anomalien ohne Isolation:',
+          '- **Dirty read:** eine Änderung lesen, die noch nicht committed ist (und vielleicht roll-backt wird).',
+          '- **Lost update:** die Geschichte oben — zwei Schreibvorgänge über einen alten Wert.',
+          '- **Phantom:** dieselbe Abfrage zweimal ausführen und dazwischen neue Zeilen sehen.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## مأموریت این مرحله',
+          'این سناریو را با یک اتصال بازپخش کنید (دو session یکی پس از دیگری): اول **دو بار** موجودی Ada را بخوانید (هر دو ۲۰۰ نشان می‌دهند — مثل دو اپ که هم‌زمان خواندند). بعد کار session اول را انجام دهید: `UPDATE ... SET balance = balance + 50`. حالا کار session دوم را با **مقدار کهنه‌ای که خوانده بود** بنویسید: `UPDATE ... SET balance = 200 + 10`. در پایان موجودی Ada را نشان دهید: **۲۱۰** — در حالی که باید ۳۱۰ می‌شد. این عدد ۲۱۰، همان به‌روزرسانی گم‌شده است.',
+        ],
+        en: [
+          '## Challenge Objective',
+          'Replay this scenario on one connection (the two sessions run one after another): first read Ada\u2019s balance **twice** (both show 200 — like two apps reading at the same time). Then do session one\u2019s work: `UPDATE ... SET balance = balance + 50`. Now write session two\u2019s work using the **stale value it had read**: `UPDATE ... SET balance = 200 + 10`. Finish by showing Ada\u2019s balance: **210** — when it should have been 310. That 210 is the lost update.',
+        ],
+        de: [
+          '## Ziel der Übung',
+          'Spiele dieses Szenario mit einer Verbindung ab (die zwei Sitzungen laufen nacheinander): Lies zuerst Adas Saldo **zweimal** (beide zeigen 200 — wie zwei Apps, die gleichzeitig lasen). Mache dann die Arbeit von Sitzung eins: `UPDATE ... SET balance = balance + 50`. Schreibe jetzt die Arbeit von Sitzung zwei mit dem **alten Wert, den sie gelesen hatte**: `UPDATE ... SET balance = 200 + 10`. Zeige zum Schluss Adas Saldo: **210** — obwohl es 310 sein sollte. Diese 210 sind das verlorene Update.',
+        ],
+      },
+    },
+  ],
+};
+
 export const transactionLevels: Level[] = [
   beginCommit,
   atomicTransfer,
   rollback,
   acidConcepts,
+  txLostUpdate,
 ];

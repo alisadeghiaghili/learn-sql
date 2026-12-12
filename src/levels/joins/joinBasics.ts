@@ -106,6 +106,7 @@ FROM orders
 JOIN customers ON orders.customer_id = customers.id
 JOIN products ON orders.product_id = products.id;`,
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['null', 'null'],
@@ -222,6 +223,7 @@ export const leftJoin: Level = {
 FROM customers
 LEFT JOIN orders ON orders.customer_id = customers.id;`,
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['name', 'id'],
@@ -327,6 +329,7 @@ FROM customers
 JOIN orders ON orders.customer_id = customers.id
 GROUP BY customers.name;`,
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['name', 'total_qty'],
@@ -405,6 +408,7 @@ FROM customers
 LEFT JOIN orders ON orders.customer_id = customers.id
 WHERE orders.id IS NULL;`,
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['name'],
@@ -467,6 +471,7 @@ FROM orders
 JOIN customers ON customers.id = orders.customer_id
 JOIN products ON products.id = orders.product_id;`,
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['customer', 'product'],

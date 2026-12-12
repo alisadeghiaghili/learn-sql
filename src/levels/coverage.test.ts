@@ -44,6 +44,9 @@ const TOPICS: Record<string, string[]> = {
   'CTEs (incl. recursive)': ['subq-cte', 'subq-recursive'],
   'Window functions': ['win-rank', 'win-running', 'win-partition', 'win-laglead'],
   'Window frames, NTILE, FIRST_VALUE': ['win-movavg', 'win-ntile', 'win-firstvalue'],
+  'Percentile position (PERCENT_RANK / CUME_DIST)': ['win-percentile'],
+  'Frame EXCLUDE (neighbor-only aggregation)': ['win-frame-exclude'],
+  'FILTER clause (conditional aggregation)': ['win-filter-clause'],
   'DDL (CREATE/ALTER/DROP)': ['ddl-create', 'ddl-alter', 'ddl-drop'],
   'Data types & casting': ['ddl-types', 'fn-cast'],
   'Constraints': ['ddl-constraints'],
@@ -55,7 +58,9 @@ const TOPICS: Record<string, string[]> = {
   'Views': ['view-basic', 'view-join', 'view-materialized'],
   'Indexes & performance': ['perf-index', 'perf-explain', 'perf-composite', 'perf-nostar'],
   'Sargability (range predicates vs functions on columns)': ['perf-sargable'],
+  'Optimizer statistics & covering indexes (ANALYZE, EQP readout)': ['perf-analyze'],
   'Transactions & ACID': ['tx-commit', 'tx-atomic', 'tx-rollback', 'tx-acid'],
+  'Isolation anomalies (lost update, dirty read, phantom)': ['tx-lost-update'],
   'Debugging broken queries (initialSql prefill)': [
     'debug-null-equality',
     'debug-left-join-where',
@@ -84,8 +89,16 @@ const TOPICS: Record<string, string[]> = {
   'Reporting: LAG growth over an aggregate (CTE + window)': ['rep-growth'],
   'Triggers: AFTER INSERT audit log (CREATE TRIGGER, NEW.*)': ['trig-audit'],
   'Triggers: derived counter maintained by a trigger': ['trig-stock'],
+  'Triggers: AFTER UPDATE with OLD/NEW (UPDATE OF column)': ['trig-status-audit'],
+  'Triggers: WHEN guard + AFTER DELETE (OLD only)': ['trig-when-clause'],
   'Modeling: 3NF decomposition of a denormalized table': ['mod-anomaly'],
   'Modeling: data migration with INSERT ... SELECT lookups': ['mod-migrate'],
+  'Modeling: BCNF decomposition + denormalization trade-off': ['mod-bcnf'],
+  'Portable SQL toolkit (dialect comparison of common differences)': ['dialect-portable'],
+  'JSON documents in a column (json_extract, missing key = NULL)': ['json-extract'],
+  'JSON arrays exploded into rows (json_each, table-valued function)': ['json-arrays'],
+  'SQL injection: UNION exfiltration via concatenated input': ['sec-union-injection'],
+  'SQL injection: login bypass via always-true condition': ['sec-auth-bypass'],
   'Functions & CASE': [
     'fn-string',
     'fn-concat',
@@ -123,12 +136,17 @@ describe('syllabus coverage', () => {
     expect(missing, `Uncovered/unknown: ${missing.join(', ')}`).toEqual([]);
   });
 
-  it('teaches exactly 98 levels across the full syllabus', () => {
+  it('teaches exactly 111 levels across the full syllabus', () => {
     // B3: pin the exact count so the README number cannot silently drift.
-    // 21 sequences: intro 5, filters 5, joins 6, groups 4, functions 10,
-    // advanced-joins 4, subqueries 6, window 7, ddl 5, dml 8, set-ops 4,
-    // views 3, performance 5, transactions 4, debug 5, predict 3,
-    // capstone 3, dialects 3, reporting 4, triggers 2, modeling 2 = 98.
-    expect(allLevels.length).toBe(98);
+    // 23 sequences: intro 5, filters 5, joins 6, groups 4, functions 10,
+    // advanced-joins 4, subqueries 6, window 10, ddl 5, dml 8, set-ops 4,
+    // views 3, performance 6, transactions 5, debug 5, predict 3,
+    // capstone 3, dialects 4, reporting 4, triggers 4, modeling 3,
+    // json 2, security 2 = 111.
+    // (window 7→10: R4 added percentile, frame-exclude, FILTER.
+    //  triggers 2→4: R5; modeling 2→3: R6; performance 5→6: R7;
+    //  transactions 4→5: R8; dialects 3→4: R9.
+    //  json +2, security +2: R11/R12 — new sequences 22 and 23.)
+    expect(allLevels.length).toBe(111);
   });
 });

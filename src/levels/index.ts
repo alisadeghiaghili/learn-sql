@@ -24,6 +24,8 @@ import { dialectLevels } from './dialects';
 import { reportingLevels } from './reporting';
 import { triggerLevels } from './triggers';
 import { modelingLevels } from './modeling';
+import { jsonLevels } from './json';
+import { securityLevels } from './security';
 import { shopSchema, shopSeed } from './shopSchema';
 
 export const sequences: SequenceInfo[] = [
@@ -321,6 +323,34 @@ export const sequences: SequenceInfo[] = [
     },
     levels: modelingLevels,
   },
+  {
+    id: 'json',
+    displayName: {
+      fa: '۲۲. JSON در پایگاه‌داده',
+      en: '22. JSON in the Database',
+      de: '22. JSON in der Datenbank',
+    },
+    about: {
+      fa: 'سند JSON در یک ستون TEXT: استخراج فیلدها با json_extract (کلید غایب = NULL)، و باز کردن آرایه‌ها به ردیف با json_each.',
+      en: 'A JSON document in a TEXT column: extracting fields with json_extract (missing key = NULL), and exploding arrays into rows with json_each.',
+      de: 'Ein JSON-Dokument in einer TEXT-Spalte: Felder mit json_extract extrahieren (fehlender Schlüssel = NULL) und Arrays mit json_each in Zeilen auflösen.',
+    },
+    levels: jsonLevels,
+  },
+  {
+    id: 'security',
+    displayName: {
+      fa: '۲۳. امنیت SQL: تزریق و دفاع',
+      en: '23. SQL Security: Injection & Defense',
+      de: '23. SQL-Sicherheit: Injection & Verteidigung',
+    },
+    about: {
+      fa: 'وقتی الحاق رشته، داده را به SQL تبدیل می‌کند: بیرون‌کشی داده با UNION و دور زدن لاگین — و دفاع واقعی (parameter binding). هر دو level فقط خواندنی‌اند.',
+      en: 'When string concatenation turns data into SQL: UNION exfiltration and login bypass — and the real defense (parameter binding). Both levels are read-only.',
+      de: 'Wenn Zeichenkettenverkettung Daten zu SQL macht: UNION-Exfiltration und Login-Bypass — und die echte Verteidigung (parameter binding). Beide Level sind schreibgeschützt.',
+    },
+    levels: securityLevels,
+  },
 ];
 
 export const allLevels: Level[] = sequences.flatMap((s) => s.levels);
@@ -341,7 +371,16 @@ export function getSequenceForLevel(id: string): SequenceInfo | undefined {
 
 /**
  * Returns level difficulty 1-5 dots.
- * If explicitly defined on level, uses it; otherwise calculates based on topic complexity.
+ *
+ * Since the R2 content-audit pass (docs/CONTENT-ROADMAP.md) every level
+ * carries an explicit `difficulty` judged per level, and `ramp.test.ts`
+ * enforces it — the sequence-based mapping below is only a safety net for
+ * levels added without one.
+ *
+ * Note on ordering: the registry order is pedagogical, not difficulty-ordered.
+ * `ddl`/`dml` (mostly difficulty 2) intentionally come after `window` (4-5)
+ * because learners need query fluency before mutating data; the dots may
+ * therefore go down between sequences. This is documented in DESIGN.md.
  */
 export function getLevelDifficulty(level: Level): 1 | 2 | 3 | 4 | 5 {
   if (level.difficulty) return level.difficulty;
@@ -363,7 +402,17 @@ export function getLevelDifficulty(level: Level): 1 | 2 | 3 | 4 | 5 {
     case 'advanced-joins':
     case 'performance':
     case 'transactions':
+    case 'debug':
+    case 'predict':
+    case 'reporting':
+    case 'triggers':
+    case 'modeling':
+    case 'capstone':
+    case 'dialects':
+    case 'security':
       return 4;
+    case 'json':
+      return 3;
     case 'subqueries':
     case 'window':
       return 5;

@@ -23,6 +23,7 @@ export const createView: Level = {
   solution:
     "CREATE VIEW hw AS SELECT name, price FROM products WHERE category = 'Hardware'; SELECT name, price FROM hw ORDER BY price DESC;",
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['name', 'price'],
@@ -98,6 +99,7 @@ export const viewJoinAgg: Level = {
   solution:
     'CREATE VIEW customer_order_units AS SELECT c.name, SUM(o.quantity) AS units FROM customers c JOIN orders o ON o.customer_id = c.id GROUP BY c.id; SELECT name, units FROM customer_order_units ORDER BY units DESC, name;',
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['name', 'units'],
@@ -172,6 +174,7 @@ export const materializedPattern: Level = {
   solution:
     'CREATE TABLE category_totals AS SELECT category, COUNT(*) AS n FROM products GROUP BY category; CREATE VIEW totals AS SELECT category, n FROM category_totals; SELECT category, n FROM totals ORDER BY n DESC, category;',
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['category', 'n'],

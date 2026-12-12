@@ -325,4 +325,130 @@ SELECT id, customer_id, product_id, quantity FROM orders ORDER BY id;`,
   ],
 };
 
-export const modelingLevels: Level[] = [modAnomaly, modMigrate];
+/**
+ * M3 (R6 content roadmap) — 3NF is not the ceiling: BCNF and the moment
+ * when denormalization is the *right* answer. A composite-key table where a
+ * non-superkey column (instructor) determines another (room).
+ */
+const signupSchema = `
+CREATE TABLE course_signups (
+  student_id INTEGER NOT NULL,
+  course_id INTEGER NOT NULL,
+  instructor TEXT NOT NULL,
+  room TEXT NOT NULL
+);
+
+INSERT INTO course_signups (student_id, course_id, instructor, room) VALUES
+  (1, 101, 'Dr. Reed', 'B2'),
+  (2, 101, 'Dr. Reed', 'B2'),
+  (1, 102, 'Dr. Patel', 'C1'),
+  (3, 102, 'Dr. Patel', 'C1'),
+  (2, 103, 'Dr. Reed', 'B2');
+`;
+
+export const modBcnf: Level = {
+  id: 'mod-bcnf',
+  name: {
+    fa: 'از 3NF تا BCNF: وقتی کلید مرکب کافی نیست',
+    en: 'From 3NF to BCNF: when a composite key is not enough',
+    de: 'Von 3NF zu BCNF: wenn ein zusammengesetzter Schlüssel nicht genügt',
+  },
+  hint: {
+    fa: 'وابستگی `instructor → room` را ببین: instructor کلید ردیف‌ها نیست (کلید، ترکیب student_id و course_id است) ولی room را تعیین می‌کند. جدول را بشکن: `instructor_rooms(instructor, room)` برای واقعیتِ «هر معلم، یک کلاس» و `enrollments(student_id, course_id, instructor)` برای خودِ ثبت‌نام.',
+    en: 'Look at the dependency `instructor → room`: instructor is not the row key (the key is student_id + course_id) yet it determines room. Split the table: `instructor_rooms(instructor, room)` for the "each instructor, one room" fact and `enrollments(student_id, course_id, instructor)` for the signups themselves.',
+    de: 'Achten Sie auf die Abhängigkeit `instructor → room`: instructor ist nicht der Zeilenschlüssel (der Schlüssel ist student_id + course_id), bestimmt aber trotzdem room. Teilen Sie die Tabelle: `instructor_rooms(instructor, room)` für den Fakt „jeder Dozent, ein Raum" und `enrollments(student_id, course_id, instructor)` für die Anmeldungen selbst.',
+  },
+  schema: signupSchema,
+  seed: '',
+  solution: `CREATE TABLE instructor_rooms (
+  instructor TEXT PRIMARY KEY,
+  room TEXT NOT NULL
+);
+
+INSERT INTO instructor_rooms (instructor, room)
+SELECT DISTINCT instructor, room FROM course_signups;
+
+CREATE TABLE enrollments (
+  student_id INTEGER NOT NULL,
+  course_id INTEGER NOT NULL,
+  instructor TEXT NOT NULL REFERENCES instructor_rooms(instructor),
+  PRIMARY KEY (student_id, course_id)
+);
+
+INSERT INTO enrollments (student_id, course_id, instructor)
+SELECT DISTINCT student_id, course_id, instructor FROM course_signups;`,
+  golfPar: 4,
+  difficulty: 5,
+  goal: {
+    type: 'schema',
+    tables: ['instructor_rooms', 'enrollments'],
+    columns: {
+      instructor_rooms: ['instructor', 'room'],
+      enrollments: ['student_id', 'course_id', 'instructor'],
+    },
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## 3NF سقف نرمال‌سازی نیست — BCNF هست',
+          'در مرحلهٔ اول یاد گرفتی 3NF بگویی: «هیچ ستون غیرکلیدی به ستون غیرکلیدِ *دیگر* وابسته نباشد». قاعدهٔ سخت‌گیرانه‌تر، **BCNF** است: «برای هر وابستگی X → Y، خودِ X باید ابرکلید (superkey) باشد.»',
+          'در `course_signups` کلید ردیف‌ها ترکیب `(student_id, course_id)` است. ولی وابستگی `instructor → room` هم وجود دارد (هر معلم همیشه در همان کلاس تدریس می‌کند) و instructor به‌تنهایی ابرکلید **نیست** — نقض BCNF.',
+          'عملی‌اش چیست؟ اگر Dr. Reed کلاسش را به B3 ببرد، باید `room` را در **همه** ردیف‌هایش UPDATE کنی (آنومی به‌روزرسانی روی ستونی که ربطی به ثبت‌نام ندارد!). و تا وقتی هیچ دانشجویی ثبت‌نام نکرده، نمی‌توانی فقط «کلاس Dr. Gold» را ثبت کنی (آنومی درج).',
+        ],
+        en: [
+          '## 3NF is not the ceiling — BCNF is',
+          'In the first level you learned 3NF: "no non-key column may depend on another *non-key* column". The stricter rule is **BCNF**: "for every dependency X → Y, X itself must be a superkey."',
+          'In `course_signups` the row key is the pair `(student_id, course_id)`. But the dependency `instructor → room` also holds (each instructor always teaches in the same room), and instructor alone is **not** a superkey — a BCNF violation.',
+          'What does that cost in practice? If Dr. Reed moves to room B3, you must UPDATE `room` in **every** one of her rows (an update anomaly on a column unrelated to signups!). And until some student signs up, you cannot record "Dr. Gold teaches in C4" at all (an insert anomaly).',
+        ],
+        de: [
+          '## 3NF ist nicht die Decke — BCNF ist es',
+          'Im ersten Level haben Sie 3NF gelernt: „Keine Nicht-Schlüsselspalte darf von einer anderen *Nicht-Schlüssel*spalte abhängen." Die strengere Regel ist **BCNF**: „Für jede Abhängigkeit X → Y muss X selbst ein Superkey sein."',
+          'In `course_signups` ist der Zeilenschlüssel das Paar `(student_id, course_id)`. Aber es gilt auch die Abhängigkeit `instructor → room` (jeder Dozent unterrichtet immer im selben Raum), und instructor allein ist **kein** Superkey — ein BCNF-Verstoß.',
+          'Was kostet das in der Praxis? Zieht Dr. Reed nach Raum B3 um, müssen Sie `room` in **allen** ihren Zeilen updaten (eine Update-Anomalie bei einer Spalte, die nichts mit Anmeldungen zu tun hat!). Und solange sich kein Student angemeldet hat, können Sie „Dr. Gold unterrichtet in C4" überhaupt nicht festhalten (eine Insert-Anomalie).',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## شکستن + یک صداقت مهم: گاهی denormalize درست است',
+          'درمان BCNF همان الگوی تکراری ماست: هر وابستگی، یک جدول. `instructor_rooms(instructor, room)` واقعیتِ «معلم↔کلاس» را نگه می‌دارد و `enrollments(student_id, course_id, instructor)` ثبت‌نام خالص می‌شود — حالا room فقط در یک جا زندگی می‌کند.',
+          '> 💡 اما این را هم بدانی: نرمال‌سازی صددرصد هدف نیست. در سیستم‌های گزارش‌گیری پرخوان یا cacheها، **عمداً** داده را تکرار می‌کنند (denormalize) تا کوئری‌ها سریع‌تر بمانند. مهارت واقعی یعنی بدان قاعده چیست، بداند نقضش چه دردی دارد، و آگاهانه تصمیم بگیری کجا زیرش می‌روی.',
+        ],
+        en: [
+          '## Decompose + one honesty note: sometimes denormalizing is right',
+          'The BCNF cure is our recurring pattern: every dependency, one table. `instructor_rooms(instructor, room)` holds the "instructor↔room" fact and `enrollments(student_id, course_id, instructor)` is the pure signup — now room lives in exactly one place.',
+          '> 💡 But know this too: normalization is not a 100% goal. Read-heavy reporting systems and caches **deliberately** duplicate data (denormalize) to keep queries fast. The real skill is knowing what the rule is, knowing what breaking it costs, and consciously deciding where to bend it.',
+        ],
+        de: [
+          '## Aufteilen + eine Ehrlichkeitsnotiz: manchmal ist Denormalisieren richtig',
+          'Die BCNF-Kur ist unser wiederkehrendes Muster: jede Abhängigkeit, eine Tabelle. `instructor_rooms(instructor, room)` hält den Fakt „Dozent↔Raum" und `enrollments(student_id, course_id, instructor)` ist die reine Anmeldung — jetzt lebt room an genau einem Ort.',
+          '> 💡 Aber wissen Sie auch das: Normalisierung ist nicht zu 100 % das Ziel. Leselastige Berichtssysteme und Caches **absichtlich** duplizieren Daten (denormalisieren), damit Abfragen schnell bleiben. Die echte Fähigkeit besteht darin, die Regel zu kennen, die Kosten ihres Bruchs zu kennen und bewusst zu entscheiden, wo man sie biegt.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## مأموریت این مرحله',
+          'جدول `course_signups` را به BCNF بشکنید: جدول `instructor_rooms(instructor, room)` بسازید (با `instructor` به‌عنوان کلید) و دادهٔ یکتای معلم→کلاس را با `SELECT DISTINCT` از جدول قدیمی منتقل کنید؛ بعد جدول `enrollments(student_id, course_id, instructor)` بسازید (کلید مرکب `student_id + course_id`، با FK به `instructor_rooms`) و ثبت‌نام‌های یکتا را با `INSERT ... SELECT` منتقل کنید. جدول قدیمی را می‌توانید دست‌نخورده بگذارید — مرحله فقط ساختار جدید را می‌سنجد.',
+        ],
+        en: [
+          '## Challenge Objective',
+          'Decompose `course_signups` into BCNF: create `instructor_rooms(instructor, room)` (with `instructor` as the key) and move the distinct instructor→room data over with `SELECT DISTINCT`; then create `enrollments(student_id, course_id, instructor)` (composite key `student_id + course_id`, FK to `instructor_rooms`) and move the distinct signups with `INSERT ... SELECT`. You may leave the old table untouched — this level only checks the new structure.',
+        ],
+        de: [
+          '## Ziel der Übung',
+          'Zerlegen Sie `course_signups` in BCNF: Erstellen Sie `instructor_rooms(instructor, room)` (mit `instructor` als Schlüssel) und übertragen Sie die eindeutigen Dozent→Raum-Daten per `SELECT DISTINCT`; erstellen Sie dann `enrollments(student_id, course_id, instructor)` (zusammengesetzter Schlüssel `student_id + course_id`, FK zu `instructor_rooms`) und übertragen Sie die eindeutigen Anmeldungen per `INSERT ... SELECT`. Die alte Tabelle dürfen Sie unberührt lassen — dieser Level prüft nur die neue Struktur.',
+        ],
+      },
+    },
+  ],
+};
+
+export const modelingLevels: Level[] = [modAnomaly, modMigrate, modBcnf];

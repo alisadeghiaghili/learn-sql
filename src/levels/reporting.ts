@@ -83,7 +83,7 @@ FROM orders
 GROUP BY strftime('%Y-%m', order_date)
 ORDER BY month;`,
   golfPar: 1,
-  difficulty: 3,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['month', 'paid_count', 'pending_count', 'cancelled_count'],
@@ -204,7 +204,7 @@ export const repGroupConcat: Level = {
 FROM customers c
 ORDER BY c.id;`,
   golfPar: 1,
-  difficulty: 3,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['name', 'products'],
@@ -328,7 +328,7 @@ WHERE id NOT IN (
 );
 SELECT id, customer_id, status FROM orders ORDER BY id;`,
   golfPar: 2,
-  difficulty: 4,
+  difficulty: 5,
   goal: {
     type: 'table',
     table: 'orders',
@@ -451,7 +451,7 @@ SELECT month,
 FROM monthly
 ORDER BY month;`,
   golfPar: 1,
-  difficulty: 4,
+  difficulty: 5,
   goal: {
     type: 'result',
     columns: ['month', 'revenue', 'growth_pct'],

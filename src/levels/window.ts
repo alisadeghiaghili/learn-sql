@@ -22,6 +22,7 @@ export const ranking: Level = {
   solution:
     'SELECT id, quantity, ROW_NUMBER() OVER (ORDER BY quantity DESC, id) AS rn, RANK() OVER (ORDER BY quantity DESC) AS rnk, DENSE_RANK() OVER (ORDER BY quantity DESC) AS drnk FROM orders ORDER BY quantity DESC, id;',
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['id', 'quantity', 'rn', 'rnk', 'drnk'],
@@ -113,6 +114,7 @@ export const runningTotal: Level = {
   solution:
     'SELECT id, quantity, SUM(quantity) OVER (ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running FROM orders ORDER BY id;',
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['id', 'quantity', 'running'],
@@ -229,6 +231,7 @@ INSERT INTO people (id, name, city, age) VALUES
   solution:
     "SELECT name, COALESCE(city, '(no city)') AS city, RANK() OVER (PARTITION BY city ORDER BY age DESC) AS city_rank FROM people ORDER BY city, city_rank, name;",
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['name', 'city', 'city_rank'],
@@ -316,6 +319,7 @@ export const lagLead: Level = {
   solution:
     'SELECT id, price, LAG(price) OVER (ORDER BY id) AS prev_price, LEAD(price) OVER (ORDER BY id) AS next_price FROM products ORDER BY id;',
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['id', 'price', 'prev_price', 'next_price'],
@@ -402,6 +406,7 @@ export const movingAverage: Level = {
 FROM orders
 ORDER BY id;`,
   golfPar: 1,
+  difficulty: 5,
   goal: {
     type: 'result',
     columns: ['id', 'quantity', 'movavg'],
@@ -486,6 +491,7 @@ export const ntileBuckets: Level = {
 FROM orders
 ORDER BY id;`,
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['id', 'quantity', 'quartile'],
@@ -561,6 +567,7 @@ export const firstValuePerGroup: Level = {
        ) AS biggest_order_id
 FROM orders;`,
   golfPar: 1,
+  difficulty: 5,
   goal: {
     type: 'result',
     columns: ['customer_id', 'biggest_order_id'],
@@ -615,4 +622,264 @@ FROM orders;`,
   ],
 };
 
-export const windowLevels: Level[] = [ranking, runningTotal, partitionBy, lagLead, movingAverage, ntileBuckets, firstValuePerGroup];
+/**
+ * R4 (content roadmap): PERCENT_RANK / CUME_DIST — where does a row sit in
+ * the distribution, as a fraction instead of an integer rank?
+ */
+export const percentileRank: Level = {
+  id: 'win-percentile',
+  name: {
+    fa: 'رتبهٔ درصدی با PERCENT_RANK و CUME_DIST',
+    en: 'Percentile position with PERCENT_RANK and CUME_DIST',
+    de: 'Perzentilposition mit PERCENT_RANK und CUME_DIST',
+  },
+  hint: {
+    fa: 'رتبهٔ صحیح به تو نمی‌گوید «چند درصد ارزان‌تر از بقیه» هستی. `PERCENT_RANK() OVER (ORDER BY price)` کسری از ۰ تا ۱ می‌دهد که از ۰ شروع می‌شود، و `CUME_DIST() OVER (ORDER BY price)` سهم تجمعیِ خودت+پایین‌ترهاست که به ۱ می‌رسد.',
+    en: 'An integer rank does not tell you *what fraction* is cheaper. `PERCENT_RANK() OVER (ORDER BY price)` is a 0-to-1 fraction that starts at 0, and `CUME_DIST() OVER (ORDER BY price)` is the cumulative share including yourself, ending at 1.',
+    de: 'Eine ganzzahlige Rangzahl sagt nicht, *wie viel Prozent* billiger sind. `PERCENT_RANK() OVER (ORDER BY price)` ist ein Anteil zwischen 0 und 1, der bei 0 beginnt; `CUME_DIST() OVER (ORDER BY price)` ist der kumulative Anteil inklusive dir selbst und endet bei 1.',
+  },
+  schema: shopSchema,
+  seed: shopSeed,
+  solution: `SELECT name,
+       PERCENT_RANK() OVER (ORDER BY price) AS pct_rank,
+       CUME_DIST() OVER (ORDER BY price) AS cume_dist
+FROM products
+ORDER BY price;`,
+  golfPar: 1,
+  difficulty: 4,
+  goal: {
+    type: 'result',
+    columns: ['name', 'pct_rank', 'cume_dist'],
+    rows: [
+      ['Mouse', 0, 0.2],
+      ['SQL Handbook', 0.25, 0.4],
+      ['Query Tuning', 0.5, 0.6],
+      ['Keyboard', 0.75, 0.8],
+      ['Monitor', 1, 1],
+    ],
+    orderMatters: true,
+    requires: ['select'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## رتبهٔ درصدی: «کجای توزیع ایستاده‌ای؟»',
+          '`RANK` می‌گوید سوم شدی — ولی نمی‌گوید در چه زمینه‌ای. توابع درصدی به تو **کسر** می‌دهند:',
+          '- `PERCENT_RANK()`: از ۰ شروع می‌شود؛ ارزان‌ترین محصول ۰ است و گران‌ترین ۱. فرمولش `(رتبه − ۱) ÷ (تعداد − ۱)` است.',
+          '- `CUME_DIST()`: سهم تجمعی ردیف‌ها تا خودت (خودت هم شمرده می‌شود)؛ همیشه به ۱ ختم می‌شود.',
+          '> 💡 تفاوت ظریف: برای ارزان‌ترین ردیف، `PERCENT_RANK` صفر می‌دهد ولی `CUME_DIST` یک‌پنجم (از پنج محصول) — چون خودش را هم شمرده. این دو تا را قاطی نکن!',
+        ],
+        en: [
+          '## Percentile position: "where do you stand in the distribution?"',
+          '`RANK` says you came third — but not *in what sense*. The percentile functions hand you a **fraction**:',
+          '- `PERCENT_RANK()`: starts at 0; the cheapest product is 0 and the dearest is 1. The formula is `(rank − 1) ÷ (count − 1)`.',
+          '- `CUME_DIST()`: the cumulative share of rows up to and including yourself; it always ends at 1.',
+          '> 💡 Subtle difference: for the cheapest row `PERCENT_RANK` is 0 but `CUME_DIST` is one fifth (of five products) — because it counts itself. Do not mix them up!',
+        ],
+        de: [
+          '## Perzentilposition: „Wo stehst du in der Verteilung?“',
+          '`RANK` sagt, du wurdest Dritter — aber nicht *in welchem Sinn*. Die Perzentilfunktionen geben dir einen **Anteil**:',
+          '- `PERCENT_RANK()`: beginnt bei 0; das billigste Produkt ist 0, das teuerste ist 1. Die Formel ist `(Rang − 1) ÷ (Anzahl − 1)`.',
+          '- `CUME_DIST()`: der kumulative Anteil der Zeilen bis und mit dir selbst; endet immer bei 1.',
+          '> 💡 Feiner Unterschied: Für die billigste Zeile ist `PERCENT_RANK` 0, aber `CUME_DIST` ein Fünftel (von fünf Produkten) — weil sie sich selbst mitzählt. Verwechsle sie nicht!',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'برای هر محصول، رتبهٔ درصدی با `PERCENT_RANK` و سهم تجمعی با `CUME_DIST` را بر اساس قیمت برگردانید (از ارزان به گران).'],
+        en: ['## Challenge Objective', 'For each product, return its percentile position with `PERCENT_RANK` and its cumulative share with `CUME_DIST`, ordered by price (cheap to dear).'],
+        de: ['## Ziel der Übung', 'Gib pro Produkt die Perzentilposition mit `PERCENT_RANK` und den kumulativen Anteil mit `CUME_DIST` zurück, sortiert nach Preis (billig bis teuer).'],
+      },
+    },
+  ],
+};
+
+/**
+ * R4 (content roadmap): frame boundaries vs EXCLUDE — the same frame the
+ * moving-average level used, minus the current row.
+ */
+export const frameExclude: Level = {
+  id: 'win-frame-exclude',
+  name: {
+    fa: 'حذف ردیف جاری از frame با EXCLUDE',
+    en: 'Excluding the current row from the frame with EXCLUDE',
+    de: 'Die aktuelle Zeile aus dem Rahmen mit EXCLUDE ausschließen',
+  },
+  hint: {
+    fa: 'همان frame مرحلهٔ میانگین متحرک (`ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING`) را بردار ولی با `EXCLUDE CURRENT ROW` خود ردیف را از جمع بیرون بکش — حالا فقط همسایه‌ها شمرده می‌شوند.',
+    en: 'Reuse the moving-average frame (`ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING`) but add `EXCLUDE CURRENT ROW` to drop yourself from the sum — only the neighbors count now.',
+    de: 'Nimm den Rahmen des gleitenden Durchschnitts (`ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING`), aber hänge `EXCLUDE CURRENT ROW` an, um dich selbst aus der Summe zu verbannen — jetzt zählen nur die Nachbarn.',
+  },
+  schema: shopSchema,
+  seed: shopSeed,
+  solution: `SELECT id,
+       SUM(quantity) OVER (
+         ORDER BY id
+         ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING EXCLUDE CURRENT ROW
+       ) AS neighbors_only
+FROM orders
+ORDER BY id;`,
+  golfPar: 1,
+  difficulty: 5,
+  goal: {
+    type: 'result',
+    columns: ['id', 'neighbors_only'],
+    rows: [
+      [1, 2],
+      [2, 2],
+      [3, 5],
+      [4, 2],
+      [5, 5],
+      [6, 2],
+      [7, 4],
+      [8, 2],
+      [9, 3],
+      [10, 1],
+    ],
+    orderMatters: true,
+    requires: ['select'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## frame دو ابزار دارد: مرزها و EXCLUDE',
+          'در مرحلهٔ قبل یاد گرفتی با `ROWS BETWEEN ... AND ...` **مرزهای** پنجره را تعیین کنی. اما گاهی مرز درست است ولی خودِ ردیف جاری نباید شمرده شود. آن‌جا `EXCLUDE` وارد می‌شود:',
+          '- `EXCLUDE CURRENT ROW`: خود ردیف از محاسبه بیرون است.',
+          '- `EXCLUDE GROUP`: همهٔ ردیف‌های هم‌ارزش (همان‌هایی که در تساوی با توست) بیرون می‌روند.',
+          '- `EXCLUDE TIES`: فقط ردیف‌های هم‌ارزشِ **دیگر** بیرون می‌روند، خودت می‌مانی.',
+          '> 💡 اینجا `SUM` روی «جمع همسایه‌هاست»: ردیف ۳ یعنی `quantity` ردیف‌های ۲ و ۴ — بدون خود ردیف ۳.',
+        ],
+        en: [
+          '## A frame has two levers: bounds and EXCLUDE',
+          'Last level you learned to set the window **bounds** with `ROWS BETWEEN ... AND ...`. But sometimes the bounds are right and the current row itself must not count. That is where `EXCLUDE` comes in:',
+          '- `EXCLUDE CURRENT ROW`: the current row is out of the computation.',
+          '- `EXCLUDE GROUP`: all rows tied with you (equal peers) are out.',
+          '- `EXCLUDE TIES`: only the *other* tied rows are out; you stay in.',
+          '> 💡 Here `SUM` runs over "the sum of the neighbors": row 3 means the `quantity` of rows 2 and 4 — without row 3 itself.',
+        ],
+        de: [
+          '## Ein Rahmen hat zwei Hebel: Grenzen und EXCLUDE',
+          'Im letzten Level hast du gelernt, die Fenstergrenzen mit `ROWS BETWEEN ... AND ...` zu setzen. Aber manchmal passen die Grenzen und nur die aktuelle Zeile soll nicht zählen. Da kommt `EXCLUDE` ins Spiel:',
+          '- `EXCLUDE CURRENT ROW`: die aktuelle Zeile ist aus der Rechnung raus.',
+          '- `EXCLUDE GROUP`: alle mit dir gleichen Zeilen (peers) fliegen raus.',
+          '- `EXCLUDE TIES`: nur die *anderen* gleichen Zeilen fliegen raus, du bleibst drin.',
+          '> 💡 Hier läuft `SUM` über „die Summe der Nachbarn“: Zeile 3 bedeutet die `quantity` der Zeilen 2 und 4 — ohne Zeile 3 selbst.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'برای هر سفارش، جمع `quantity` **فقط همسایه‌های قبلی و بعدی** (بدون خود ردیف) را با frame سه‌ردیفه و `EXCLUDE CURRENT ROW` برگردانید (به‌ترتیب id).'],
+        en: ['## Challenge Objective', 'For every order, return the sum of `quantity` of **only the previous and next neighbor** (excluding the row itself), using the 3-row frame with `EXCLUDE CURRENT ROW`, ordered by id.'],
+        de: ['## Ziel der Übung', 'Gib pro Bestellung die Summe von `quantity` **nur der vorherigen und nächsten Nachbarzeile** (ohne die Zeile selbst) mit dem 3-Zeilen-Rahmen und `EXCLUDE CURRENT ROW` zurück, sortiert nach id.'],
+      },
+    },
+  ],
+};
+
+/**
+ * R4 (content roadmap): the FILTER clause — readable conditional aggregation,
+ * with the CASE form as a verified alternative solution.
+ */
+export const filterClause: Level = {
+  id: 'win-filter-clause',
+  name: {
+    fa: 'تجمیع شرطی با کلوز FILTER',
+    en: 'Conditional aggregation with the FILTER clause',
+    de: 'Bedingte Aggregation mit der FILTER-Klausel',
+  },
+  hint: {
+    fa: 'به‌جای `CASE` داخل `COUNT`، بعد از تابع تجمعی بنویس `FILTER (WHERE quantity >= 2)` — همان شرط، خواناتر. دو `COUNT` با دو `FILTER` مختلف را در یک `GROUP BY customer_id` کنار هم بگذار.',
+    en: 'Instead of `CASE` inside `COUNT`, write `FILTER (WHERE quantity >= 2)` after the aggregate — same condition, more readable. Put two `COUNT`s with different `FILTER`s side by side in one `GROUP BY customer_id`.',
+    de: 'Statt `CASE` in `COUNT` schreibst du nach dem Aggregat `FILTER (WHERE quantity >= 2)` — dieselbe Bedingung, lesbarer. Setze zwei `COUNT`s mit verschiedenen `FILTER`s nebeneinander in ein `GROUP BY customer_id`.',
+  },
+  schema: shopSchema,
+  seed: shopSeed,
+  solution: `SELECT customer_id,
+       COUNT(*) FILTER (WHERE quantity >= 2) AS big_orders,
+       COUNT(*) FILTER (WHERE quantity = 1) AS small_orders
+FROM orders
+GROUP BY customer_id
+ORDER BY customer_id;`,
+  golfPar: 1,
+  difficulty: 4,
+  altSolutions: [
+    {
+      note: {
+        fa: 'همین نتیجه با فرم کلاسیک `CASE` داخل `COUNT` — چیزی که قبل از آمدن FILTER (SQLite 3.30) تنها راه بود. FILTER خواناتر است، CASE همه‌جا هست.',
+        en: 'The same result with the classic `CASE`-inside-`COUNT` form — the only option before FILTER arrived (SQLite 3.30). FILTER reads better; CASE is everywhere.',
+        de: 'Dasselbe Ergebnis in der klassischen `CASE`-in-`COUNT`-Form — die einzige Option, bevor FILTER (SQLite 3.30) kam. FILTER liest sich besser; CASE ist überall.',
+      },
+      sql: `SELECT customer_id,
+       COUNT(CASE WHEN quantity >= 2 THEN 1 END) AS big_orders,
+       COUNT(CASE WHEN quantity = 1 THEN 1 END) AS small_orders
+FROM orders
+GROUP BY customer_id
+ORDER BY customer_id;`,
+    },
+  ],
+  goal: {
+    type: 'result',
+    columns: ['customer_id', 'big_orders', 'small_orders'],
+    rows: [
+      [1, 1, 2],
+      [2, 1, 1],
+      [3, 1, 1],
+      [4, 1, 1],
+      [5, 0, 1],
+    ],
+    orderMatters: true,
+    requires: ['select'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## کلوز FILTER: شرط را بعد از تابع بنویس، نه داخلش',
+          'تا حالا تجمیع شرطی را با `CASE` داخل `COUNT` ساخته‌ای. SQL استاندارد راه خواناتری داده: **کلوز FILTER** که بعد از تابع تجمعی می‌نشیند و می‌گوید «فقط ردیف‌هایی که این شرط را دارند بشمار»:',
+          '```sql',
+          'COUNT(*) FILTER (WHERE quantity >= 2)',
+          '```',
+          'خود ردیف‌ها دست‌نخورده می‌مانند — FILTER فقط می‌گوید کدام‌ها در محاسبهٔ **این** تابع سهم دارند. برای همین می‌توانی چند شمارش شرطی مختلف را در یک کوئری و در یک pass روی جدول داشته باشی.',
+          '> 💡 FILTER از SQLite 3.30 (و PostgreSQL ۹٫۴) هست؛ در DBMSهای قدیمی‌تر همان `CASE` داخل `COUNT` کار می‌کند — در پاسخ‌های جایگزین همین level هر دو را مقایسه می‌کنی.',
+        ],
+        en: [
+          '## The FILTER clause: put the condition after the function, not inside',
+          'So far you built conditional aggregation with `CASE` inside `COUNT`. Standard SQL offers a more readable way: the **FILTER clause** that sits after the aggregate and says "count only the rows matching this condition":',
+          '```sql',
+          'COUNT(*) FILTER (WHERE quantity >= 2)',
+          '```',
+          'The rows themselves stay untouched — FILTER only decides which ones feed **this** function. That is why you can compute several different conditional counts in one query, in one pass over the table.',
+          '> 💡 FILTER exists since SQLite 3.30 (and PostgreSQL 9.4); on older engines the same `CASE`-inside-`COUNT` works — in this level\u2019s alternative solutions you compare both.',
+        ],
+        de: [
+          '## Die FILTER-Klausel: Bedingung nach der Funktion, nicht in ihr',
+          'Bisher hast du bedingte Aggregation mit `CASE` in `COUNT` gebaut. Standard-SQL bietet eine lesbarere Variante: die **FILTER-Klausel**, die hinter dem Aggregat steht und sagt „zähle nur die Zeilen mit dieser Bedingung“:',
+          '```sql',
+          'COUNT(*) FILTER (WHERE quantity >= 2)',
+          '```',
+          'Die Zeilen selbst bleiben unberührt — FILTER entscheidet nur, welche **diese** Funktion ernähren. Deshalb kannst du mehrere bedingte Zählungen in einer Abfrage und einem Durchlauf berechnen.',
+          '> 💡 FILTER gibt es seit SQLite 3.30 (und PostgreSQL 9.4); auf älteren Engines funktioniert dasselbe `CASE` in `COUNT` — in den alternativen Lösungen dieses Levels vergleichst du beides.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: ['## مأموریت این مرحله', 'برای هر مشتری، تعداد سفارش‌های **بزرگ** (`quantity >= 2`) و **کوچک** (`quantity = 1`) را با دو `COUNT ... FILTER` در یک کوئری برگردانید (به‌ترتیب customer_id).'],
+        en: ['## Challenge Objective', 'For each customer, return the number of **big** orders (`quantity >= 2`) and **small** ones (`quantity = 1`) in one query using two `COUNT ... FILTER` aggregates, ordered by customer_id.'],
+        de: ['## Ziel der Übung', 'Gib pro Kunden die Zahl der **großen** Bestellungen (`quantity >= 2`) und der **kleinen** (`quantity = 1`) in einer Abfrage mit zwei `COUNT ... FILTER`-Aggregaten zurück, sortiert nach customer_id.'],
+      },
+    },
+  ],
+};
+
+export const windowLevels: Level[] = [ranking, runningTotal, partitionBy, lagLead, movingAverage, ntileBuckets, firstValuePerGroup, percentileRank, frameExclude, filterClause];

@@ -311,4 +311,190 @@ SELECT product_id, order_count FROM product_stats ORDER BY product_id;`,
   ],
 };
 
-export const triggerLevels: Level[] = [trigAudit, trigStock];
+/**
+ * T3 (R5 content roadmap) — AFTER UPDATE OF: the trigger sees two rows,
+ * OLD (before) and NEW (after), and `UPDATE OF col` fires only when that
+ * column actually changes.
+ */
+export const trigStatusAudit: Level = {
+  id: 'trig-status-audit',
+  name: {
+    fa: 'Trigger سوم: OLD و NEW در رویداد UPDATE',
+    en: 'Third trigger: OLD and NEW in an UPDATE event',
+    de: 'Dritter Trigger: OLD und NEW beim UPDATE-Ereignis',
+  },
+  hint: {
+    fa: 'با `CREATE TRIGGER ... AFTER UPDATE OF status ON orders` شروع کنید — `OF status` یعنی فقط وقتی ستون status واقعاً عوض شد شلیک شو. بدنه‌اش هم `OLD.status` (مقدار قبلی) هم `NEW.status` (مقدار جدید) را می‌بیند. بعد status سفارش id=1 را به `\'shipped\'` تغییر دهید و `audit_log` را بخوانید.',
+    en: 'Start with `CREATE TRIGGER ... AFTER UPDATE OF status ON orders` — `OF status` means it fires only when the status column actually changes. The body sees both `OLD.status` (previous value) and `NEW.status` (new value). Then change order id=1 to `\'shipped\'` and read `audit_log`.',
+    de: 'Beginnen Sie mit `CREATE TRIGGER ... AFTER UPDATE OF status ON orders` — `OF status` bedeutet, er feuert nur, wenn die Spalte status sich tatsächlich ändert. Der Körper sieht sowohl `OLD.status` (alter Wert) als auch `NEW.status` (neuer Wert). Ändern Sie dann Bestellung id=1 auf `\'shipped\'` und lesen Sie `audit_log`.',
+  },
+  schema: triggerSchema,
+  seed: triggerSeed,
+  solution: `CREATE TRIGGER status_change_audit AFTER UPDATE OF status ON orders
+BEGIN
+  INSERT INTO audit_log (action, entity, detail)
+  VALUES ('status_change', 'orders', 'order #' || OLD.id || ': ' || OLD.status || ' -> ' || NEW.status);
+END;
+UPDATE orders SET status = 'shipped' WHERE id = 1;
+SELECT id, action, entity, detail FROM audit_log ORDER BY id;`,
+  golfPar: 3,
+  difficulty: 4,
+  goal: {
+    type: 'result',
+    columns: ['id', 'action', 'entity', 'detail'],
+    rows: [[1, 'status_change', 'orders', 'order #1: paid -> shipped']],
+    orderMatters: true,
+    requires: ['create', 'update'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## در UPDATE دو ردیف می‌بینی: قبل و بعد',
+          'در `INSERT` فقط `NEW` وجود داشت (ردیفی که تازه ساخته شد). اما در `UPDATE` رویداد **دو ردیف** دارد: `OLD` یعنی ردیف همان‌طور که **قبل** از تغییر بود، و `NEW` یعنی همان ردیف **بعد** از تغییر. به همین دلیل می‌توانی در دفتر وقایع بنویسی «از paid به shipped» — هر دو طرف تغییر را داری.',
+          'و یک بهینه‌سازی مهم: `AFTER UPDATE OF status` یعنی trigger فقط وقتی شلیک شود که ستون **status** واقعاً تغییر کرده باشد — اگر کوئری دیگری ستون‌های دیگری را عوض کند، لاگ پر نمی‌شود.',
+        ],
+        en: [
+          '## An UPDATE gives you two rows: before and after',
+          'In an `INSERT` there was only `NEW` (the freshly built row). But an `UPDATE` event carries **two rows**: `OLD` — the row as it **was before** the change — and `NEW` — the same row **after** the change. That is why you can log "from paid to shipped": you hold both sides of the change.',
+          'And one important refinement: `AFTER UPDATE OF status` means the trigger fires only when the **status** column actually changed — another query touching other columns will not spam your log.',
+        ],
+        de: [
+          '## Bei einem UPDATE bekommst du zwei Zeilen: vorher und nachher',
+          'Bei einem `INSERT` gab es nur `NEW` (die frisch gebaute Zeile). Aber ein `UPDATE`-Ereignis trägt **zwei Zeilen**: `OLD` — die Zeile, wie sie **vor** der Änderung war — und `NEW` — dieselbe Zeile **nach** der Änderung. Deshalb kannst du im Audit-Log „von paid nach shipped" schreiben: du hältst beide Seiten der Änderung.',
+          'Und eine wichtige Verfeinerung: `AFTER UPDATE OF status` bedeutet, der Trigger feuert nur, wenn die Spalte **status** sich tatsächlich geändert hat — eine andere Abfrage, die andere Spalten anfasst, spammt dein Log nicht.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## مأموریت این مرحله',
+          'یک trigger به نام `status_change_audit` بسازید که **بعد از تغییر ستون status** روی `orders`، یک ردیف در `audit_log` با `action = \'status_change\'`، `entity = \'orders\'` و `detail = \'order #<id>: <status_قدیمی> -> <status_جدید>\'` درج کند (بدنه از `OLD.status` و `NEW.status` ساخته شود). سپس status سفارش id=1 را با یک `UPDATE` به `\'shipped\'` تغییر دهید و در پایان `SELECT id, action, entity, detail FROM audit_log ORDER BY id` را اجرا کنید.',
+        ],
+        en: [
+          '## Challenge Objective',
+          'Create a trigger named `status_change_audit` that, **after the status column changes** on `orders`, appends one row to `audit_log` with `action = \'status_change\'`, `entity = \'orders\'` and `detail = \'order #<id>: <old_status> -> <new_status>\'` (body built from `OLD.status` and `NEW.status`). Then change order id=1 to `\'shipped\'` with an `UPDATE` and finish by running `SELECT id, action, entity, detail FROM audit_log ORDER BY id`.',
+        ],
+        de: [
+          '## Ziel der Übung',
+          'Erstellen Sie einen Trigger namens `status_change_audit`, der **nachdem sich die Spalte status** auf `orders` geändert hat, eine Zeile in `audit_log` mit `action = \'status_change\'`, `entity = \'orders\'` und `detail = \'order #<id>: <alter_status> -> <neuer_status>\'` anhängt (Körper aus `OLD.status` und `NEW.status`). Ändern Sie dann Bestellung id=1 per `UPDATE` auf `\'shipped\'` und beenden Sie mit `SELECT id, action, entity, detail FROM audit_log ORDER BY id`.',
+        ],
+      },
+    },
+  ],
+};
+
+/**
+ * T4 (R5 content roadmap) — AFTER DELETE + WHEN: the WHEN clause is a
+ * per-row guard evaluated before the body runs; DELETE sees only OLD.
+ */
+export const trigWhenClause: Level = {
+  id: 'trig-when-clause',
+  name: {
+    fa: 'Trigger چهارم: شرط WHEN و رویداد DELETE',
+    en: 'Fourth trigger: the WHEN guard and a DELETE event',
+    de: 'Vierter Trigger: die WHEN-Bedingung und ein DELETE-Ereignis',
+  },
+  hint: {
+    fa: '(trigger را با `AFTER DELETE ON orders WHEN OLD.quantity >= 2` بسازید — WHEN یک گارد است: فقط ردیف‌هایی که شرطشان برقرار باشد بدنه اجرا می‌شود. در DELETE خبری از NEW نیست، فقط `OLD`. بعد سفارش id=2 (qty=3) و id=3 (qty=1) را حذف کنید؛ فقط اولی باید لاگ شود.',
+    en: '(Build the trigger with `AFTER DELETE ON orders WHEN OLD.quantity >= 2` — WHEN is a guard: the body runs only for rows whose condition holds. In a DELETE there is no NEW, only `OLD`. Then delete order id=2 (qty=3) and id=3 (qty=1); only the first must be logged.',
+    de: '(Erstellen Sie den Trigger mit `AFTER DELETE ON orders WHEN OLD.quantity >= 2` — WHEN ist ein Guard: Der Körper läuft nur für Zeilen, deren Bedingung stimmt. Bei DELETE gibt es kein NEW, nur `OLD`. Löschen Sie dann Bestellung id=2 (qty=3) und id=3 (qty=1); nur die erste muss geloggt werden.',
+  },
+  schema: triggerSchema,
+  seed: `
+INSERT INTO products (id, name, price) VALUES
+  (1, 'Keyboard', 89.5),
+  (2, 'Mouse', 24.0);
+
+INSERT INTO orders (id, product_id, quantity, status) VALUES
+  (1, 1, 1, 'paid'),
+  (2, 2, 3, 'pending'),
+  (3, 1, 1, 'paid');
+`,
+  solution: `CREATE TRIGGER bulk_cancel_audit AFTER DELETE ON orders
+WHEN OLD.quantity >= 2
+BEGIN
+  INSERT INTO audit_log (action, entity, detail)
+  VALUES ('cancel', 'orders', 'bulk order #' || OLD.id || ' qty=' || OLD.quantity);
+END;
+DELETE FROM orders WHERE id = 2;
+DELETE FROM orders WHERE id = 3;
+SELECT id, action, entity, detail FROM audit_log ORDER BY id;`,
+  golfPar: 3,
+  difficulty: 5,
+  goal: {
+    type: 'result',
+    columns: ['id', 'action', 'entity', 'detail'],
+    rows: [[1, 'cancel', 'orders', 'bulk order #2 qty=3']],
+    orderMatters: true,
+    requires: ['create', 'delete'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## WHEN: گاردِ ردیف‌به‌ردیف',
+          'گاهی نمی‌خواهی هر رویدادی لاگ شود — فقط رویدادهایی که **شرط** خاصی دارند. `WHEN` بعد از تعریف رویداد و قبل از `BEGIN` می‌نشیند و قبل از اجرای بدنه، برای هر ردیف سنجیده می‌شود:',
+          '```sql',
+          'CREATE TRIGGER bulk_cancel_audit AFTER DELETE ON orders',
+          'WHEN OLD.quantity >= 2',
+          'BEGIN',
+          '  ...',
+          'END;',
+          '```',
+          'ردیفی که شرطش برقرار نباشد، اصلاً وارد بدنه نمی‌شود — انگار trigger آن ردیف را ندیده. در `DELETE` هم مثل UPDATE فقط `OLD` در دسترس است (ردیفی که دارد حذف می‌شود) و خبری از `NEW` نیست.',
+          '> 💡 تفاوت WHEN با شرط داخل بدنه: WHEN **جلوگیری از اجرا** می‌کند (بدنه اصلاً اجرا نمی‌شود)؛ شرط داخل بدنه فقط روی داده‌ی داخل بدنه اثر دارد. برای فیلتر کردن رویدادها، WHEN ابزار درست است.',
+        ],
+        en: [
+          '## WHEN: a per-row guard',
+          'Sometimes you do not want every event logged — only events matching a **condition**. `WHEN` sits after the event definition and before `BEGIN`, and is evaluated per row before the body runs:',
+          '```sql',
+          'CREATE TRIGGER bulk_cancel_audit AFTER DELETE ON orders',
+          'WHEN OLD.quantity >= 2',
+          'BEGIN',
+          '  ...',
+          'END;',
+          '```',
+          'A row whose condition fails never enters the body — as if the trigger had not seen it. In a `DELETE`, like in an UPDATE, only `OLD` is available (the row about to vanish); there is no `NEW`.',
+          '> 💡 WHEN vs a condition inside the body: WHEN **prevents execution** (the body never runs); a condition inside the body only affects data within the body. To filter events, WHEN is the right tool.',
+        ],
+        de: [
+          '## WHEN: ein Guard pro Zeile',
+          'Manchmal will man nicht jedes Ereignis geloggt haben — nur Ereignisse, die eine **Bedingung** erfüllen. `WHEN` steht nach der Ereignisdefinition und vor `BEGIN` und wird pro Zeile ausgewertet, bevor der Körper läuft:',
+          '```sql',
+          'CREATE TRIGGER bulk_cancel_audit AFTER DELETE ON orders',
+          'WHEN OLD.quantity >= 2',
+          'BEGIN',
+          '  ...',
+          'END;',
+          '```',
+          'Eine Zeile, deren Bedingung nicht stimmt, betritt den Körper nie — als hätte der Trigger sie nicht gesehen. Bei einem `DELETE` ist, wie beim UPDATE, nur `OLD` verfügbar (die Zeile, die verschwindet); `NEW` gibt es nicht.',
+          '> 💡 WHEN vs. Bedingung im Körper: WHEN **verhindert die Ausführung** (der Körper läuft nie); eine Bedingung im Körper wirkt nur auf Daten im Körper. Zum Filtern von Ereignissen ist WHEN das richtige Werkzeug.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## مأموریت این مرحله',
+          'یک trigger به نام `bulk_cancel_audit` بسازید که بعد از هر `DELETE` روی `orders` **فقط برای سفارش‌های عمده** (`OLD.quantity >= 2`، با `WHEN`) یک ردیف در `audit_log` با `action = \'cancel\'`، `entity = \'orders\'` و `detail = \'bulk order #<id> qty=<quantity>\'` درج کند. سپس سفارش id=2 (quantity=3) و سفارش id=3 (quantity=1) را حذف کنید و در پایان `SELECT id, action, entity, detail FROM audit_log ORDER BY id` را اجرا کنید — فقط سفارش عمده باید لاگ شده باشد.',
+        ],
+        en: [
+          '## Challenge Objective',
+          'Create a trigger named `bulk_cancel_audit` that after every `DELETE` on `orders`, **only for bulk orders** (`OLD.quantity >= 2`, via `WHEN`), appends one row to `audit_log` with `action = \'cancel\'`, `entity = \'orders\'` and `detail = \'bulk order #<id> qty=<quantity>\'`. Then delete order id=2 (quantity=3) and order id=3 (quantity=1), and finish by running `SELECT id, action, entity, detail FROM audit_log ORDER BY id` — only the bulk order must be logged.',
+        ],
+        de: [
+          '## Ziel der Übung',
+          'Erstellen Sie einen Trigger namens `bulk_cancel_audit`, der nach jedem `DELETE` auf `orders` **nur für Großbestellungen** (`OLD.quantity >= 2`, per `WHEN`) eine Zeile in `audit_log` mit `action = \'cancel\'`, `entity = \'orders\'` und `detail = \'bulk order #<id> qty=<quantity>\'` anhängt. Löschen Sie dann Bestellung id=2 (quantity=3) und Bestellung id=3 (quantity=1) und beenden Sie mit `SELECT id, action, entity, detail FROM audit_log ORDER BY id` — nur die Großbestellung muss geloggt sein.',
+        ],
+      },
+    },
+  ],
+};
+
+export const triggerLevels: Level[] = [trigAudit, trigStock, trigStatusAudit, trigWhenClause];

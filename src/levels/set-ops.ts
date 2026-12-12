@@ -23,6 +23,7 @@ export const union: Level = {
   solution:
     'SELECT city FROM customers UNION SELECT category FROM products ORDER BY 1;',
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'result',
     columns: ['city'],
@@ -96,6 +97,7 @@ export const unionAll: Level = {
   solution:
     'SELECT COUNT(*) AS total FROM (SELECT city FROM customers UNION ALL SELECT category FROM products);',
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'result',
     columns: ['total'],
@@ -158,6 +160,7 @@ export const intersect: Level = {
   solution:
     'SELECT customer_id FROM orders WHERE product_id = 1 INTERSECT SELECT customer_id FROM orders WHERE product_id = 2 ORDER BY 1;',
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['customer_id'],
@@ -220,6 +223,7 @@ export const except: Level = {
   solution:
     'SELECT name FROM customers EXCEPT SELECT customers.name FROM customers JOIN orders ON orders.customer_id = customers.id WHERE orders.product_id = 1 ORDER BY 1;',
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['name'],
