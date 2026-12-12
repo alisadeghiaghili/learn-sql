@@ -1885,6 +1885,160 @@ code {
   }
 }
 
+/* Practice section (roadmap R10b) — reuses the level-row visual language;
+   the only new chrome in the app. */
+.practice-section-title {
+  margin: 18px 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.practice-templates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px;
+}
+
+.practice-template {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  background: var(--base);
+  text-align: start;
+  width: 100%;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.practice-template:hover {
+  border-color: var(--accent);
+  background: var(--raised);
+}
+
+.practice-template.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.practice-template .name {
+  font-weight: 600;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.practice-template .id {
+  font-family: var(--mono);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.practice-seed-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.practice-seed-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.practice-seed-input {
+  width: 120px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 6px 10px;
+}
+
+.practice-seed-input.invalid {
+  border-color: var(--danger, #e76f51);
+}
+
+.practice-seed-error {
+  color: var(--danger, #e76f51);
+  font-size: 12px;
+}
+
+.practice-history {
+  display: grid;
+  gap: 6px;
+}
+
+.practice-history-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 14px;
+  background: var(--base);
+  text-align: start;
+  width: 100%;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.practice-history-row:hover {
+  border-color: var(--accent);
+  background: var(--raised);
+}
+
+.practice-history-row.solved {
+  border-color: rgba(46, 196, 182, 0.55);
+}
+
+.practice-history-row .name {
+  font-weight: 600;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.practice-history-row .id {
+  font-family: var(--mono);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.practice-history-row .chip.ok {
+  background: rgba(46, 196, 182, 0.12);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  color: var(--accent);
+  font-weight: 500;
+  padding: 3px 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1.2;
+}
+
+.practice-mine-empty {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 4px 0;
+}
+
+@media (max-width: 600px) {
+  .practice-templates {
+    grid-template-columns: 1fr;
+  }
+  .practice-history-row {
+    grid-template-columns: 1fr auto;
+  }
+}
+
 .level-item {
   display: flex;
   align-items: center;
