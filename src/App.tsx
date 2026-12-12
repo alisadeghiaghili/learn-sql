@@ -32,6 +32,8 @@ import { detectStages, type PipeStage } from './components/pipelineStages';
 import { GoalPanel } from './components/GoalPanel';
 import { LevelsModal } from './components/LevelsModal';
 import { PracticeModal } from './components/PracticeModal';
+import { DialectModal } from './components/DialectModal';
+import { transpile, type Dialect } from './engine/dialects';
 import { buildChallenge } from './practice/challenge';
 import { challengeToLevel } from './practice/mapLevel';
 import { pushPracticeHistory } from './practice/history';
@@ -173,6 +175,22 @@ export function App() {
   const [showGoal, setShowGoal] = useState(true);
   const [showLevels, setShowLevels] = useState(false);
   const [showPractice, setShowPractice] = useState(false);
+  const [showDialect, setShowDialect] = useState(false);
+  // Dialect transpile layer (roadmap R16): the learner may write in any of
+  // the five dialects; queries are rewritten to the SQLite subset before
+  // execution. Persisted like the other preferences.
+  const [dialect, setDialect] = useState<Dialect>(() => {
+    try {
+      const raw = localStorage.getItem('learnsql.dialect');
+      if (raw === 'postgres' || raw === 'mysql' || raw === 'sqlserver' || raw === 'oracle') {
+        return raw;
+      }
+    } catch {
+      // storage blocked — stay on the default
+    }
+    return 'sqlite';
+  });
+  const [dialectNote, setDialectNote] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [complete, setComplete] = useState<{ level: Level; next: Level | null } | null>(null);
   const [solvedIds, setSolvedIds] = useState<Set<string>>(() => loadSolved());
@@ -422,6 +440,35 @@ export function App() {
       // lit as a reference while the result renders.
       setPipeActive(detectStages(sql));
 
+      // Dialect transpile (roadmap R16): with a non-SQLite dialect active,
+      // rewrite the query to the SQLite subset before executing it. Blocked
+      // constructs surface as a clear diagnostic instead of a confusing
+      // engine error; converted queries get a small transparency banner.
+      setDialectNote(null);
+      let runText = sql;
+      if (dialect !== 'sqlite') {
+        const tr = transpile(sql, dialect);
+        if (tr.blocked) {
+          setFailedOnce(true);
+          setError(tr.blocked.message[locale]);
+          setErrorDetail(tr.blocked.token);
+          setResult(null);
+          setStatementResults(null);
+          setCellMatches(undefined);
+          setWin(null);
+          setCurrentMatch(false);
+          setPipeActive(new Set());
+          setPipeCounts(null);
+          return;
+        }
+        if (tr.transformed) {
+          runText = tr.sql;
+          setDialectNote(
+            `${t('dialectConverted', locale)} ${tr.notes.map((n) => n.detail).join(' · ')}`,
+          );
+        }
+      }
+
       // Snapshot the database before the run so Undo can pop back to exactly
       // this point (not to the level start).
       const prevBytes = new Uint8Array(db.export());
@@ -432,7 +479,7 @@ export function App() {
 
       let report: RunReport;
       try {
-        report = db.run(sql);
+        report = db.run(runText);
       } catch (err) {
         const e = err as SqlError;
         const msg = e instanceof Error ? e.message : String(err);
@@ -476,7 +523,7 @@ export function App() {
       // last statement are counted on the same database right after the run.
       // Never fatal — an unusual shape just means fewer badges.
       try {
-        setPipeCounts(computeStageRowCounts(db, sql));
+        setPipeCounts(computeStageRowCounts(db, runText));
       } catch {
         setPipeCounts(null);
       }
@@ -566,7 +613,7 @@ export function App() {
         setCurrentMatch(false);
       }
     },
-    [refreshSchema, solved, locale],
+    [refreshSchema, solved, locale, dialect],
   );
 
   const handleMeta = useCallback(
@@ -865,6 +912,15 @@ export function App() {
               }}
             >
               {t('practice', locale)}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsNavOpen(false);
+                setShowDialect(true);
+              }}
+            >
+              {t('dialect', locale)}
             </button>
             <button
               type="button"
@@ -1205,6 +1261,11 @@ export function App() {
                 )}
               </div>
             )}
+            {dialectNote && (
+              <div className="dialect-note" role="status">
+                ⇄ {dialectNote}
+              </div>
+            )}
           </div>
           <ResultGrid
             result={result}
@@ -1274,6 +1335,22 @@ export function App() {
             pushPracticeHistory({ templateId, seed });
             await enterLevel(challengeToLevel(challenge), true);
           })();
+        }}
+        locale={locale}
+      />
+
+      <DialectModal
+        open={showDialect}
+        current={dialect}
+        onClose={() => setShowDialect(false)}
+        onSelect={(d) => {
+          setDialect(d);
+          try {
+            localStorage.setItem('learnsql.dialect', d);
+          } catch {
+            // storage blocked — the choice stays in memory
+          }
+          setShowDialect(false);
         }}
         locale={locale}
       />

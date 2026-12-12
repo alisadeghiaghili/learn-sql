@@ -1887,6 +1887,22 @@ code {
   }
 }
 
+/* Dialect transpile banner (roadmap R16) — small transparency note shown
+   after a query was rewritten from the learner's dialect to SQLite. */
+.dialect-note {
+  margin: 8px 0;
+  padding: 6px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: rgba(46, 196, 182, 0.08);
+  color: var(--ink);
+  font-size: 12px;
+  font-family: var(--mono);
+  direction: ltr;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
 /* Practice section (roadmap R10b) — reuses the level-row visual language;
    the only new chrome in the app. */
 .practice-section-title {
