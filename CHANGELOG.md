@@ -4,6 +4,29 @@ All notable changes to LearnSQL are documented here.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-12
+
+### Added
+
+- **Practice challenges** — an unlimited, stable, shareable practice mode:
+  each challenge is built from a seed + template (mulberry32 PRNG), the goal
+  is computed at runtime by running the template's reference solution on the
+  generated shop, and the challenge identity `practice:<template>:<seed>`
+  stays identical forever — share the seed to solve the same challenge with
+  someone else. A trilingual Practice modal (template picker, seed input,
+  "My challenges" history, newest-first, deduped, capped) reuses the level
+  runner unchanged (#98).
+- **Content-audit pass: 111 levels** — every level now carries an explicit
+  difficulty (1–5) pinned by `ramp.test.ts`; six depth-short topics closed
+  (window percentile/FRAME EXCLUDE/FILTER, AFTER UPDATE OF + WHEN triggers,
+  BCNF modeling, ANALYZE + covering indexes, the lost-update isolation story,
+  a dialect-portability lesson); two new sequences — JSON (`json_extract`,
+  `json_each`) and SQL security (UNION injection, login bypass,
+  parameter-binding defense); a graduation dialog in the final level pointing
+  beyond the course (real PostgreSQL, stored procedures, GRANT, real
+  concurrency). All engine probes verified against the live sql.js before
+  writing the levels (#98).
+
 ### Changed
 
 - **Much faster first load** — the deploy hardening step now runs at `balanced`
@@ -14,7 +37,19 @@ All notable changes to LearnSQL are documented here.
   `maximum` run measured 15.9 s — its 29 MB artifact compresses to nearly the
   same wire size as bankrupt — and was rejected on that data.) The boot
   splash's minimum visible time also drops from 800 ms to 350 ms, so a fast
-  build is no longer held behind a splash whose job is done.
+  build is no longer held behind a splash whose job is done (#96, #97).
+- The boot splash's version is injected from `package.json` at build time
+  (`__APP_VERSION__` placeholder), so it can never drift from the package
+  version (#95).
+
+### Fixed
+
+- The Practice modal's seed input background matched the page (`--base`)
+  instead of standing out as a raised patch around the caret (#99).
+- The sandbox result area background matches the page: with stacked statement
+  panels the `--panel` results region read as a large mismatched light block
+  under the dark workbench; it is now transparent over the workbench's
+  `--base` (#100).
 
 ## [0.2.0] - 2026-12-12
 
