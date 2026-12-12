@@ -1293,7 +1293,9 @@ button:disabled {
   flex-direction: column;
   min-height: 0;
   min-width: 0;
-  background: var(--panel);
+  /* Match the page (--base, via .workbench): as a big --panel block the
+     results area read as a mismatched patch under the stacked panels. */
+  background: transparent;
   /* Many stacked statement panels can exceed the area; let it scroll rather
      than clipping the later panels (.main is overflow:hidden). */
   overflow-y: auto;
