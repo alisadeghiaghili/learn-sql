@@ -20,7 +20,10 @@ declare global {
   }
 }
 
-const MIN_VISIBLE_MS = 800;
+// Long enough to avoid a flicker on fast loads, short enough not to gate a
+// build whose engine is already live (was 800 ms while hardening held loads at
+// ~17.5 s; the splash used to dominate every fast boot).
+const MIN_VISIBLE_MS = 350;
 const FADE_MS = 500;
 
 let dismissing = false;
