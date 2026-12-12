@@ -7,6 +7,7 @@
  */
 
 import type { Locale } from './i18n';
+import { DEFAULT_LOCALE } from './defaultLocale';
 
 export interface GuideRegion {
   id: string;
@@ -20,7 +21,7 @@ export interface GuideRegion {
 /**
  * Live regions the guide can highlight, with localized copy.
  */
-export function guideRegions(locale: Locale = 'fa'): GuideRegion[] {
+export function guideRegions(locale: Locale = DEFAULT_LOCALE): GuideRegion[] {
   if (locale === 'fa') {
     return [
       {

@@ -6,6 +6,7 @@
 import type { WinCheck, WinCondition } from '../engine/types';
 import type { Level } from '../levels/types';
 import { type Locale, t } from '../i18n';
+import { DEFAULT_LOCALE } from '../defaultLocale';
 import { isolateLatinParentheticals } from '../bidi';
 import { ResultGrid } from './ResultGrid';
 
@@ -61,7 +62,7 @@ export function GoalPanel({
   visible,
   currentMatch,
   cellMatches,
-  locale = 'fa',
+  locale = DEFAULT_LOCALE,
 }: GoalPanelProps) {
   if (!visible || !level) {
     return (

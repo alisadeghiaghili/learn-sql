@@ -4,6 +4,8 @@
  * Matches learn-dvc naming conventions and styling.
  */
 
+import { DEFAULT_LOCALE } from '../defaultLocale';
+
 export type Locale = 'fa' | 'en' | 'de';
 
 export const LOCALES: { code: Locale; label: string; name: string; dir: 'rtl' | 'ltr' }[] = [
@@ -426,6 +428,6 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
   },
 };
 
-export function t(key: string, locale: Locale = 'fa'): string {
+export function t(key: string, locale: Locale = DEFAULT_LOCALE): string {
   return UI_STRINGS[locale]?.[key] ?? UI_STRINGS.en?.[key] ?? key;
 }

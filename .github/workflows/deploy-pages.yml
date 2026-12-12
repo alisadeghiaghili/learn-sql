@@ -77,6 +77,12 @@ jobs:
             echo "::warning::counter service unreachable (HTTP $code); shipping without a fresh count"
           fi
 
+      - name: Smoke-test hardened build (English default + live engine)
+        # Post-harden gate: BLA checks structure, not behaviour. This runs the
+        # real UI against the hardened dist and fails the deploy if the
+        # English default (#88), the SQL engine, or the page itself broke.
+        run: node scripts/smoke.mjs --dir dist
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

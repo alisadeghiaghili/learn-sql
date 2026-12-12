@@ -6,6 +6,14 @@ All notable changes to LearnSQL are documented here.
 
 ### Added
 
+- **Post-harden smoke gate in the deploy workflow** — CI hardens the bundle
+  with BLA (bankrupt intensity + weave decoys) only after the tests ran, so
+  nothing verified the hardened artifact itself. `scripts/smoke.mjs` is revived
+  (fixed stale selectors, added a self-hosting `--dir` mode, wired as
+  `npm run smoke`) and the deploy workflow now runs it headless against the
+  hardened `dist`, failing the deploy unless the session opens in English
+  (#88), the SQL engine boots, a query returns rows, and no page errors occur.
+  Resolves TODO A4.
 - **Alternative solutions in the level-complete modal** — clearing a level can
   reveal 1–2 other valid solutions, each with a trilingual note on how it
   differs from the reference (`Level.altSolutions`). First batch covers
@@ -19,9 +27,10 @@ All notable changes to LearnSQL are documented here.
 - **Terminal-style boot splash** — while the page loads, a self-contained
   boot sequence (staggered log lines, shimmer progress bar, blinking cursor,
   the SQL logo with its glow) paints from `index.html` before the JS bundle,
-  fonts, and wasm arrive, so there is never a blank flash. It localizes
-  fa/en/de from the saved language preference before first paint (default
-  fa, matching the app), and fades out once the SQL engine is live
+  fonts, and wasm arrive, so there is never a blank flash. It is statically
+  English on every boot (the #88 English-default policy; the saved-language
+  splash localization it replaced was removed), and fades out once the SQL
+  engine is live
   (`src/boot.ts`, with a minimum visible time so fast loads do not flicker);
   a fallback timer guarantees a failed engine load can never wedge the page
   behind the splash. Honors `prefers-reduced-motion`.
@@ -167,6 +176,19 @@ All notable changes to LearnSQL are documented here.
 
 ### Fixed
 
+- **The English-default promise is now airtight (#88 follow-up)** — PR #88 made
+  every session open in English, but the fallbacks still said Persian: with
+  localStorage blocked or holding an unexpected value, `App` fell back to `fa`
+  (it now falls back to `DEFAULT_LOCALE`, i.e. English); restored editor drafts
+  kept their app-generated comments (placeholder, hint block, level/mission
+  header) in the language they were written in, because re-localization only
+  ran on a live language switch (it now also runs when a draft is restored —
+  and it translates the mission-task header, not just the level name); and
+  every latent default (`t()`, `localize()`, `resolveMarkdowns()`,
+  `guideRegions()`, and ten components' `locale` prop) still defaulted to `fa`.
+  They now default to `DEFAULT_LOCALE`, so no fallback path can silently open a
+  session in Persian. New tests: English boot with storage blocked, draft
+  re-localization on level entry, and mission-task header translation.
 - **Mobile navigation drawer alignment** — the `?` help button is centered, and
   the visitor count fills the drawer's width with its icon and number centered.
   ([#86](https://github.com/alisadeghiaghili/learn-sql/pull/86))

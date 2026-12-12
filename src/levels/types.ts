@@ -4,6 +4,7 @@
 
 import type { WinCondition } from '../engine/types';
 import type { Locale } from '../i18n';
+import { DEFAULT_LOCALE } from '../defaultLocale';
 
 export type { Locale };
 
@@ -79,7 +80,7 @@ export interface SequenceInfo {
   levels: Level[];
 }
 
-export function localize(text: Localized, locale: Locale = 'fa'): string {
+export function localize(text: Localized, locale: Locale = DEFAULT_LOCALE): string {
   if (typeof text === 'string') return text;
   if (locale === 'fa' && text.fa) return text.fa;
   if (locale === 'de' && text.de) return text.de;
@@ -89,7 +90,7 @@ export function localize(text: Localized, locale: Locale = 'fa'): string {
 
 export function resolveMarkdowns(
   lines?: string[] | { fa?: string[]; en?: string[]; de?: string[] },
-  locale: Locale = 'fa',
+  locale: Locale = DEFAULT_LOCALE,
 ): string[] {
   if (!lines) return [];
   if (Array.isArray(lines)) return lines;
