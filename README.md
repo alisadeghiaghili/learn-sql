@@ -59,7 +59,7 @@ Win conditions are `result` (columns + rows, order optional), `table`, or
 
 ## The curriculum
 
-Twenty-one guided sequences, **98 levels**, spanning the full SQL syllabus:
+Twenty-three guided sequences, **111 levels**, spanning the full SQL syllabus:
 
 | # | Sequence | Covers | Levels |
 |:-:|---|---|:-:|
@@ -70,25 +70,27 @@ Twenty-one guided sequences, **98 levels**, spanning the full SQL syllabus:
 | 5 | Functions & CASE | string / math / date functions, `CASE`, `COALESCE`/`IFNULL`, `CAST` | 10 |
 | 6 | Advanced Joins | `CROSS`, `SELF`, `RIGHT`, `FULL OUTER` | 4 |
 | 7 | Subqueries & CTEs | scalar / `IN` / `EXISTS`, derived tables, `WITH`, recursive CTEs | 6 |
-| 8 | Window Functions | `RANK`, running totals, `PARTITION BY`, `LAG`/`LEAD`, framed moving averages, `NTILE`, `FIRST_VALUE` | 7 |
+| 8 | Window Functions | `RANK`, running totals, `PARTITION BY`, `LAG`/`LEAD`, framed moving averages, `NTILE`, `FIRST_VALUE`, `PERCENT_RANK`/`CUME_DIST`, frame `EXCLUDE`, `FILTER` clause | 10 |
 | 9 | DDL & Schema Design | `CREATE`/`ALTER`/`DROP`, data types, constraints | 5 |
 | 10 | Modifying Data (DML) | `INSERT`, `UPDATE`, `DELETE`, upserts, `RETURNING`, foreign keys & `CASCADE`, SELECT-first habit | 8 |
 | 11 | Set Operations | `UNION`, `UNION ALL`, `INTERSECT`, `EXCEPT` | 4 |
 | 12 | Views | `CREATE VIEW`, complex views, materialized-view pattern | 3 |
-| 13 | Indexes & Performance | `CREATE INDEX`, `EXPLAIN QUERY PLAN`, composite indexes, sargable predicates, tuning | 5 |
-| 14 | Transactions & ACID | `BEGIN`/`COMMIT`/`ROLLBACK`, atomic ops, isolation | 4 |
+| 13 | Indexes & Performance | `CREATE INDEX`, `EXPLAIN QUERY PLAN`, composite indexes, sargable predicates, tuning, `ANALYZE` statistics, covering indexes | 6 |
+| 14 | Transactions & ACID | `BEGIN`/`COMMIT`/`ROLLBACK`, atomic ops, isolation anomalies (lost update) | 5 |
 | 15 | Debugging | broken-query repair: `= NULL`, LEFT JOIN + WHERE trap, `NOT IN` + NULL, fan-out SUM, missing `ORDER BY` | 5 |
 | 16 | Predict the Result | predict the row count of a given query before running it (`-- predict:`) | 3 |
 | 17 | Capstone | design a blog schema from spec, author/comment report, N:M tag counts | 3 |
-| 18 | Dialect Tour | concatenation, date formatting, and auto-increment keys across dialects | 3 |
+| 18 | Dialect Tour | concatenation, date formatting, auto-increment keys across dialects, and the portable toolkit + common-differences list | 4 |
 | 19 | Reporting Patterns | conditional-aggregation pivots, `GROUP_CONCAT`, keep-latest-per-group dedup, `LAG` month-over-month growth | 4 |
-| 20 | Trigger Automation | `CREATE TRIGGER`, `NEW.*`, audit logs, derived counters maintained by the database | 2 |
-| 21 | Data Modeling & Normalization | 3NF decomposition, update/insert/delete anomalies, `INSERT ... SELECT` migration | 2 |
+| 20 | Trigger Automation | `CREATE TRIGGER`, `NEW.*`/`OLD.*`, `UPDATE OF`, `WHEN` guards, audit logs, derived counters maintained by the database | 4 |
+| 21 | Data Modeling & Normalization | 3NF decomposition, update/insert/delete anomalies, `INSERT ... SELECT` migration, BCNF, denormalization trade-offs | 3 |
+| 22 | JSON in the Database | JSON documents in a column, `json_extract` (missing key = NULL), arrays exploded with `json_each` | 2 |
+| 23 | SQL Security | UNION injection exfiltration, login bypass via always-true condition, and the parameter-binding defense (read-only demos) | 2 |
 
 ## Features
 
 - **Sandbox** — free SQL against a small in-browser shop schema (customers, products, orders).
-- **Leveled challenges** — the 18 sequences above, each with a hint, a goal, and a reference solution.
+- **Leveled challenges** — the 23 sequences above, each with a hint, a goal, and a reference solution.
 - **Goal compare** — result sets diffed cell-by-cell; matching cells highlight green.
 - **Query pipeline** — clause stages (FROM, JOIN, WHERE, GROUP, HAVING, SELECT, DISTINCT, ORDER, LIMIT, plus WITH/UNION) light from your actual SQL; comments and string literals are ignored, and a failed run clears the bar.
 - **Stage row counts** — after a successful run, each row-changing pipeline stage (FROM, JOIN, WHERE, GROUP, HAVING, DISTINCT) shows a badge with the number of rows flowing out of it, so fan-out, filtering, and grouping become visible numbers.
@@ -143,11 +145,14 @@ visual system.
 
 ### Level format
 
+Prose fields (`name`, `hint`, dialog text) are trilingual `{ fa, en, de }`; SQL
+fields (`schema`, `seed`, `solution`) are plain strings shared by all locales.
+
 ```ts
 {
   id: 'intro-where',
-  name: 'Filter Rows',
-  hint: "SELECT name FROM customers WHERE city = 'London';",
+  name: { fa: '…', en: 'Filter Rows', de: '…' },
+  hint: { fa: '…', en: '…', de: '…' },   // points to the idea, not the answer
   schema: 'CREATE TABLE ...',
   seed: 'INSERT INTO ...',
   solution: "SELECT name FROM customers WHERE city = 'London';",
@@ -156,9 +161,12 @@ visual system.
     columns: ['name'],
     rows: [['Ada Lovelace']],
     orderMatters: false,
+    // requires: ['select'],  // optional: statement kinds that must appear
   },
-  startDialog: [{ type: 'modal', markdowns: ['...'] }],
+  startDialog: [{ type: 'modal', markdowns: { fa: ['…'], en: ['…'], de: ['…'] } }],
   golfPar: 1,
+  difficulty: 1, // 1–5 dots shown in the UI
+  // altSolutions: [{ note: { fa, en, de }, sql: '…' }], // engine-verified by tests
 }
 ```
 
@@ -171,10 +179,8 @@ Pushing to `main` runs [.github/workflows/deploy-pages.yml](./.github/workflows/
 
 - Level builder + import/export (like LGB `build level` / `import level`)
 - Shareable permalinks (`?level=...&sql=...`)
-- Persian (Farsi) locale for the dialogs
-- Deeper coverage of a few advanced corners: `NOT LIKE`, `DISTINCT`,
-  right/full joins in dialects that have them, execution-plan readouts, and
-  normalization theory
+- Deeper advanced tier and a practice problem bank — see
+  [docs/CONTENT-ROADMAP.md](./docs/CONTENT-ROADMAP.md) for the tracked plan
 
 ## Acknowledgments
 
