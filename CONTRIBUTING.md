@@ -84,6 +84,26 @@ enforces:
 - **Verify engine behaviour** in sql.js before writing a level that relies on an
   error message or a dialect quirk — record the exact text.
 
+### Dialogs (startDialog)
+
+Level dialogs follow the learnGitBranching philosophy — show, don't lecture:
+
+- **At most two modals per level.** A level's dialogs teach one idea
+  (orientation) and then state the mission. Multi-modal lectures make
+  beginners bounce before they type anything.
+- **Tie every concept to the screen.** Name the exact UI element (the
+  "Database Schema" panel, the goal grid) instead of describing it
+  abstractly. Concepts with a visual shape get a `CheatSheetDiagram`
+  (`diagram: '…'` on the step, or an inline `::diagram` line) — add new
+  diagram types to `CheatSheetDiagram.tsx` with fa/en/de rule text.
+- **The mission modal comes last** and carries a `##` heading matching
+  «مأموریت این مرحله» / «Challenge Objective» / «Ziel der Übung»:
+  `getLevelTask` lifts it into the editor comment, and `types.test.ts`
+  fails when any level lacks one in any locale.
+- **Every level still ends in a verifiable query.** The engine has no
+  "explore" goal type; orientation content lives in the dialogs, and the
+  mission must be a runnable statement that satisfies `goal`.
+
 ### Testing
 
 - New engine behaviour → add a unit test next to it.

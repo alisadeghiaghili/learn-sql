@@ -59,13 +59,13 @@ Win conditions are `result` (columns + rows, order optional), `table`, or
 
 ## The curriculum
 
-Twenty-one guided sequences, **97 levels**, spanning the full SQL syllabus:
+Twenty-one guided sequences, **98 levels**, spanning the full SQL syllabus:
 
 | # | Sequence | Covers | Levels |
 |:-:|---|---|:-:|
 | 1 | Introduction | `SELECT`, projection, `WHERE`, `ORDER BY`, `LIMIT`, `OFFSET`/pagination | 5 |
 | 2 | Filtering Rows | `AND`/`OR`, `IN`, `BETWEEN`, `LIKE`, `NOT LIKE`, `IS NULL`, `DISTINCT` | 5 |
-| 3 | Joining Tables | `INNER JOIN`, `LEFT JOIN`, fan-out counting, anti-join, cardinality & junction tables | 5 |
+| 3 | Joining Tables | PK/FK keys, `INNER JOIN`, `LEFT JOIN`, fan-out counting, anti-join, cardinality & junction tables | 6 |
 | 4 | Aggregation | `COUNT`/`SUM`/`AVG`, `GROUP BY`, `HAVING`, `COUNT(*)` vs `COUNT(col)`, multi-column grouping | 4 |
 | 5 | Functions & CASE | string / math / date functions, `CASE`, `COALESCE`/`IFNULL`, `CAST` | 10 |
 | 6 | Advanced Joins | `CROSS`, `SELF`, `RIGHT`, `FULL OUTER` | 4 |

@@ -23,6 +23,7 @@ const TOPICS: Record<string, string[]> = {
   'Multi-column GROUP BY': ['groups-multi'],
   'GROUP BY': ['groups-count'],
   'HAVING': ['groups-having'],
+  'Primary & foreign keys (PK/FK, manual link via WHERE)': ['joins-keys'],
   'JOINs (INNER/LEFT) + CROSS/SELF/RIGHT/FULL': [
     'joins-inner',
     'joins-left',
@@ -122,12 +123,12 @@ describe('syllabus coverage', () => {
     expect(missing, `Uncovered/unknown: ${missing.join(', ')}`).toEqual([]);
   });
 
-  it('teaches exactly 97 levels across the full syllabus', () => {
+  it('teaches exactly 98 levels across the full syllabus', () => {
     // B3: pin the exact count so the README number cannot silently drift.
-    // 21 sequences: intro 5, filters 5, joins 5, groups 4, functions 10,
+    // 21 sequences: intro 5, filters 5, joins 6, groups 4, functions 10,
     // advanced-joins 4, subqueries 6, window 7, ddl 5, dml 8, set-ops 4,
     // views 3, performance 5, transactions 4, debug 5, predict 3,
-    // capstone 3, dialects 3, reporting 4, triggers 2, modeling 2 = 97.
-    expect(allLevels.length).toBe(97);
+    // capstone 3, dialects 3, reporting 4, triggers 2, modeling 2 = 98.
+    expect(allLevels.length).toBe(98);
   });
 });

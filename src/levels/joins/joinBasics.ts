@@ -6,6 +6,87 @@
 import { shopSchema, shopSeed } from '../shopSchema';
 import type { Level } from '../types';
 
+/**
+ * Keys level — PK/FK orientation taught BEFORE any JOIN.
+ * Bridges the filters sequence and the join sequence: the learner follows a
+ * foreign key manually with WHERE, so JOIN arrives as the automation of
+ * something they have already done by hand.
+ */
+export const keysPkFk: Level = {
+  id: 'joins-keys',
+  name: {
+    fa: 'کلیدها: پیوند ردیف‌ها با PK و FK',
+    en: 'Keys: Primary & Foreign Keys (PK/FK)',
+    de: 'Schlüssel: Primär- und Fremdschlüssel (PK/FK)',
+  },
+  hint: {
+    fa: 'در دیاگرام این مرحله ببینید: ستون `customer_id` در `orders` به `customers.id` اشاره می‌کند. اول پیدا کنید کدام شناسه یعنی Ada Lovelace، بعد با `WHERE` فقط سفارش‌های همان مشتری را فیلتر کنید.',
+    en: 'Look at the diagram for this level: `customer_id` in `orders` points to `customers.id`. First find which id means Ada Lovelace, then use `WHERE` to filter the orders of only that customer.',
+    de: 'Schau dir das Diagramm an: `customer_id` in `orders` zeigt auf `customers.id`. Finde zuerst, welche ID Ada Lovelace bedeutet, und filtere dann mit `WHERE` nur die Bestellungen dieses Kunden.',
+  },
+  schema: shopSchema,
+  seed: shopSeed,
+  solution: 'SELECT * FROM orders WHERE customer_id = 1;',
+  golfPar: 1,
+  difficulty: 2,
+  goal: {
+    type: 'result',
+    columns: ['id', 'customer_id', 'product_id', 'quantity', 'order_date'],
+    rows: [
+      [1, 1, 1, 1, '2024-01-12'],
+      [2, 1, 3, 2, '2024-02-03'],
+      [9, 1, 4, 1, '2024-05-19'],
+    ],
+    orderMatters: false,
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      diagram: 'pk-fk',
+      markdowns: {
+        fa: [
+          '## کلیدها: چه چیزی ردیف‌ها را به هم وصل می‌کند؟ 🔑',
+          'جدول `orders` نام مشتری را ذخیره نمی‌کند — تا داده تکرار نشود. به جای آن، ستون **کلید خارجی (FK)** به نام `customer_id` را نگه می‌دارد: شناسه‌ای که به **کلید اصلی (PK)** جدول `customers` یعنی `customers.id` اشاره می‌کند.',
+          '- برچسب **PK** را در پنل «طرح پایگاه‌داده» کنار `customers.id` می‌بینید: کد یکتای هر مشتری.',
+          '- در دیاگرام، مقدار یکسانِ کلید با **رنگ یکسان** نشان داده شده: `customer_id = 1` در `orders` یعنی ردیف `id = 1` در `customers` — یعنی Ada Lovelace.',
+          'پس رابطهٔ «مشتری ← سفارش» یک قرارداد است: هر مقدار در `customer_id` باید در `customers.id` وجود داشته باشد.',
+        ],
+        en: [
+          '## Keys: What Links Rows Together? 🔑',
+          'The `orders` table does not store customer names — that would duplicate data. Instead it keeps the **foreign key (FK)** column `customer_id`: an id that points at the **primary key (PK)** of `customers`, namely `customers.id`.',
+          '- You can see the **PK** badge in the "Database Schema" panel next to `customers.id`: the unique code of each customer.',
+          '- In the diagram, the same key value has the **same color**: `customer_id = 1` in `orders` means the row `id = 1` in `customers` — Ada Lovelace.',
+          'So the "customer ← order" relation is a contract: every `customer_id` value must exist in `customers.id`.',
+        ],
+        de: [
+          '## Schlüssel: Was verbindet die Zeilen? 🔑',
+          'Die Tabelle `orders` speichert keine Kundennamen — das würde Daten duplizieren. Stattdessen behält sie die **Fremdschlüssel-Spalte (FK)** `customer_id`: eine ID, die auf den **Primärschlüssel (PK)** von `customers`, also `customers.id`, zeigt.',
+          '- Das **PK**-Badge siehst du im Panel „Datenbankschema" neben `customers.id`: der eindeutige Code jedes Kunden.',
+          '- Im Diagramm hat derselbe Schlüsselwert **dieselbe Farbe**: `customer_id = 1` in `orders` bedeutet die Zeile `id = 1` in `customers` — Ada Lovelace.',
+          'Die Beziehung „Kunde ← Bestellung" ist also ein Vertrag: Jeder `customer_id`-Wert muss in `customers.id` existieren.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## مأموریت این مرحله 🎯',
+          'خودتان پیوند را دنبال کنید: همهٔ سفارش‌های مشتری شمارهٔ ۱ (Ada Lovelace) را از جدول `orders` پیدا کنید. `WHERE` را در مرحلهٔ قبل یاد گرفته‌اید — حالا روی ستون کلید خارجی به کار بگیرید. در مرحلهٔ بعد، `JOIN` همین کار را خودکار انجام می‌دهد.',
+        ],
+        en: [
+          '## Challenge Objective 🎯',
+          'Follow the link yourself: find every order of customer id 1 (Ada Lovelace) in the `orders` table. You already learned `WHERE` in the previous sequence — now apply it to the foreign key column. In the next level, `JOIN` does this automatically.',
+        ],
+        de: [
+          '## Ziel der Übung 🎯',
+          'Folge der Verknüpfung selbst nach: Finde alle Bestellungen von Kunde mit der ID 1 (Ada Lovelace) in der Tabelle `orders`. `WHERE` hast du in der vorherigen Sequenz gelernt — wende es jetzt auf die Fremdschlüsselspalte an. Im nächsten Level erledigt `JOIN` das automatisch.',
+        ],
+      },
+    },
+  ],
+};
+
 export const innerJoin: Level = {
   id: 'joins-inner',
   name: {
@@ -459,4 +540,4 @@ JOIN products ON products.id = orders.product_id;`,
   ],
 };
 
-export const joinsLevels: Level[] = [innerJoin, leftJoin, fanoutJoin, antiJoin, cardinalityJunction];
+export const joinsLevels: Level[] = [keysPkFk, innerJoin, leftJoin, fanoutJoin, antiJoin, cardinalityJunction];
