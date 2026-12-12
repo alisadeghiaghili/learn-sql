@@ -34,6 +34,7 @@ SELECT customers.name, orders.id
 FROM customers
 LEFT JOIN orders ON orders.customer_id = customers.id;`,
   golfPar: 1,
+  difficulty: 4,
   goal: { type: 'predict', rows: 10 },
   startDialog: [
     {
@@ -101,6 +102,7 @@ SELECT category, COUNT(*) AS n
 FROM products
 GROUP BY category;`,
   golfPar: 1,
+  difficulty: 3,
   goal: { type: 'predict', rows: 2 },
   startDialog: [
     {
@@ -162,6 +164,7 @@ FROM orders
 JOIN products ON products.id = orders.product_id
 WHERE products.category = 'Hardware';`,
   golfPar: 1,
+  difficulty: 4,
   goal: { type: 'predict', rows: 6 },
   startDialog: [
     {

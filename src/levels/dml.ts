@@ -21,6 +21,7 @@ export const insertOne: Level = {
   seed: '',
   solution: "INSERT INTO users (id, name) VALUES (1, 'Ada'); SELECT id, name FROM users;",
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'result',
     columns: ['id', 'name'],
@@ -98,6 +99,7 @@ export const insertMany: Level = {
   solution:
     "INSERT INTO users (id, name) VALUES (1, 'Ada'), (2, 'Alan'), (3, 'Grace'); SELECT id, name FROM users ORDER BY id;",
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'result',
     columns: ['id', 'name'],
@@ -185,6 +187,7 @@ export const update: Level = {
   solution:
     "UPDATE users SET city = 'Paris' WHERE name = 'Ada'; SELECT name, city FROM users ORDER BY id;",
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'result',
     columns: ['name', 'city'],
@@ -262,6 +265,7 @@ export const deleteRows: Level = {
   solution:
     "DELETE FROM users WHERE name = 'Alan'; SELECT name FROM users ORDER BY id;",
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'result',
     columns: ['name'],
@@ -339,6 +343,7 @@ export const upsert: Level = {
   solution:
     "INSERT INTO users (id, name, visits) VALUES (1, 'Ada', 2) ON CONFLICT(id) DO UPDATE SET visits = visits + excluded.visits; SELECT name, visits FROM users;",
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['name', 'visits'],
@@ -419,6 +424,7 @@ export const insertReturning: Level = {
   seed: '',
   solution: "INSERT INTO users (name) VALUES ('Ada'), ('Alan') RETURNING id, name;",
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'result',
     columns: ['id', 'name'],
@@ -514,6 +520,7 @@ INSERT INTO books (id, author_id, title) VALUES
 DELETE FROM authors WHERE id = 2;
 SELECT id, author_id, title FROM books;`,
   golfPar: 3,
+  difficulty: 3,
   goal: {
     type: 'table',
     table: 'books',
@@ -622,6 +629,7 @@ INSERT INTO users (id, name, role) VALUES
 UPDATE users SET role = 'user' WHERE role = 'admin';
 SELECT id, name, role FROM users ORDER BY id;`,
   golfPar: 3,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['id', 'name', 'role'],

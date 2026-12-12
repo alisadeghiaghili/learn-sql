@@ -24,6 +24,7 @@ export const stringFns: Level = {
   solution:
     "SELECT name, UPPER(name) AS upper_name, LENGTH(name) AS len FROM products WHERE name = 'Keyboard';",
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'result',
     columns: ['name', 'upper_name', 'len'],
@@ -97,6 +98,7 @@ export const concat: Level = {
   solution:
     "SELECT name, 'costs ' || price || ' dollars' AS price_text FROM products WHERE id = 1;",
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'result',
     columns: ['name', 'price_text'],
@@ -173,6 +175,7 @@ export const mathFns: Level = {
   solution:
     'SELECT price, ROUND(price * 1.1) AS with_tax, ABS(price - 249) AS diff FROM products WHERE id = 2;',
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'result',
     columns: ['price', 'with_tax', 'diff'],
@@ -243,6 +246,7 @@ export const dateFns: Level = {
   solution:
     "SELECT order_date, strftime('%Y-%m', order_date) AS month, date(order_date, '+1 day') AS next_day FROM orders WHERE id = 1;",
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['order_date', 'month', 'next_day'],
@@ -313,6 +317,7 @@ export const dateTimeFns: Level = {
   solution:
     "SELECT order_date, datetime(order_date) AS dt, datetime(order_date, '+1 month') AS next_month FROM orders WHERE id = 1;",
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['order_date', 'dt', 'next_month'],
@@ -383,6 +388,7 @@ export const julianDayFns: Level = {
   solution:
     "SELECT order_date, julianday('2024-05-19') - julianday(order_date) AS days FROM orders WHERE id = 1;",
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['order_date', 'days'],
@@ -459,6 +465,7 @@ export const caseWhen: Level = {
   solution:
     "SELECT name, CASE WHEN price >= 200 THEN 'expensive' WHEN price >= 50 THEN 'mid' ELSE 'cheap' END AS tier FROM products ORDER BY id;",
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['name', 'tier'],
@@ -550,6 +557,7 @@ export const nullFns: Level = {
   solution:
     "SELECT name, COALESCE(city, 'unknown') AS city, COALESCE(age, 0) AS age FROM people;",
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'result',
     columns: ['name', 'city', 'age'],
@@ -632,6 +640,7 @@ export const ifNullFns: Level = {
   solution:
     "SELECT name, IFNULL(phone, COALESCE(email, 'no way to reach')) AS contact FROM support ORDER BY id;",
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['name', 'contact'],
@@ -720,6 +729,7 @@ export const castType: Level = {
   solution:
     'SELECT name, CAST(price AS INTEGER) AS int_price, typeof(price) AS t FROM products WHERE id = 1;',
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'result',
     columns: ['name', 'int_price', 't'],

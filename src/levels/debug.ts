@@ -38,6 +38,7 @@ export const debugNullEquality: Level = {
   initialSql: `SELECT name FROM customers WHERE city = NULL;`,
   solution: `SELECT name FROM customers WHERE city IS NULL;`,
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['name'],
@@ -101,6 +102,7 @@ WHERE orders.id > 0;`,
 FROM customers
 LEFT JOIN orders ON orders.customer_id = customers.id;`,
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['name', 'id'],
@@ -177,6 +179,7 @@ WHERE city IS NOT NULL
     WHERE signup_year >= 2021 AND city IS NOT NULL
   );`,
   golfPar: 1,
+  difficulty: 5,
   goal: {
     type: 'result',
     columns: ['name'],
@@ -277,6 +280,7 @@ FROM customers c
 JOIN visits v ON v.customer_id = c.id
 GROUP BY c.name;`,
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['name', 'total_minutes'],
@@ -343,6 +347,7 @@ export const debugOrderMissing: Level = {
   initialSql: `SELECT name FROM customers LIMIT 3;`,
   solution: `SELECT name FROM customers ORDER BY signup_year DESC LIMIT 3;`,
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['name'],

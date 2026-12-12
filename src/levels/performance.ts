@@ -27,6 +27,7 @@ export const indexCreate: Level = {
   solution:
     "CREATE INDEX idx_city ON customers(city); SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_city';",
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['name'],
@@ -98,6 +99,7 @@ export const indexExplain: Level = {
   solution:
     "CREATE INDEX idx_city ON customers(city); EXPLAIN QUERY PLAN SELECT name FROM customers WHERE city = 'London';",
   golfPar: 1,
+  difficulty: 4,
   // EXPLAIN returns 4 columns; the first three are sqlite-internal (flexible),
   // `detail` is the proof. The `requires` gate stops a hardcoded constant.
   goal: {
@@ -179,6 +181,7 @@ export const compositeIndex: Level = {
   solution:
     "CREATE INDEX idx_cat_price ON products(category, price); EXPLAIN QUERY PLAN SELECT name FROM products WHERE category = 'Books';",
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['null', 'null', 'null', 'detail'],
@@ -253,6 +256,7 @@ export const noSelectStar: Level = {
   solution:
     "SELECT name FROM products WHERE category = 'Books' ORDER BY name;",
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['name'],
@@ -341,6 +345,7 @@ SELECT id FROM orders
 WHERE order_date >= '2024-06-01' AND order_date < '2024-07-01'
 ORDER BY id;`,
   golfPar: 2,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['id'],
@@ -404,10 +409,124 @@ ORDER BY id;`,
   ],
 };
 
+/**
+ * P6 (R7 content roadmap) — the optimizer decides with statistics, not
+ * magic: ANALYZE feeds it sqlite_stat1, and a covering index can answer a
+ * query without touching the table at all. The goal pins the exact EQP
+ * readout (verified against the live engine before writing, C6 discipline).
+ */
+export const perfAnalyze: Level = {
+  id: 'perf-analyze',
+  name: {
+    fa: 'آمار بهینه‌ساز: ANALYZE و ایندکس پوششی',
+    en: 'Feeding the optimizer: ANALYZE and covering indexes',
+    de: 'Den Optimizer füttern: ANALYZE und abdeckende Indizes',
+  },
+  hint: {
+    fa: 'اول `CREATE INDEX idx_orders_cust ON orders(customer_id)` بزنید، بعد `ANALYZE` را اجرا کنید تا آمار جدول‌ها و ایندکس‌ها در `sqlite_stat1` جمع شود، و بعد `EXPLAIN QUERY PLAN` کوئری join را بگیرید — باید `SEARCH o USING COVERING INDEX idx_orders_cust` و یک `USE TEMP B-TREE FOR GROUP BY` ببینید.',
+    en: 'First `CREATE INDEX idx_orders_cust ON orders(customer_id)`, then run `ANALYZE` so table and index statistics land in `sqlite_stat1`, then take `EXPLAIN QUERY PLAN` of the join query — you should see `SEARCH o USING COVERING INDEX idx_orders_cust` and a `USE TEMP B-TREE FOR GROUP BY`.',
+    de: 'Zuerst `CREATE INDEX idx_orders_cust ON orders(customer_id)`, dann `ANALYZE` ausführen, damit Tabellen- und Indexstatistiken in `sqlite_stat1` landen, danach `EXPLAIN QUERY PLAN` der Join-Abfrage — du solltest `SEARCH o USING COVERING INDEX idx_orders_cust` und ein `USE TEMP B-TREE FOR GROUP BY` sehen.',
+  },
+  schema: shopSchema,
+  seed: shopSeed,
+  solution: `CREATE INDEX idx_orders_cust ON orders(customer_id);
+ANALYZE;
+EXPLAIN QUERY PLAN
+SELECT c.name, COUNT(*) AS n
+FROM customers c
+JOIN orders o ON o.customer_id = c.id
+GROUP BY c.name;`,
+  golfPar: 3,
+  difficulty: 4,
+  // EXPLAIN returns 4 columns; the first three are sqlite-internal (flexible),
+  // `detail` is the proof — same convention as perf-explain.
+  goal: {
+    type: 'result',
+    columns: ['null', 'null', 'null', 'detail'],
+    rows: [
+      [null, null, null, 'SCAN c'],
+      [null, null, null, 'SEARCH o USING COVERING INDEX idx_orders_cust (customer_id=?)'],
+      [null, null, null, 'USE TEMP B-TREE FOR GROUP BY'],
+    ],
+    orderMatters: false,
+    requires: ['create', 'explain'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## بهینه‌ساز با آمار تصمیم می‌گیرد، نه با جادو',
+          'موتور برای انتخاب پلن، هزینهٔ هر راه را **تخمین** می‌زند — و برای تخمین به آمار نیاز دارد: چند ردیف، چه توزیعی، ایندکس چند ردیف را پوشش می‌دهد. دستور `ANALYZE` همین آمار را جمع می‌کند و در جدول سیستمی `sqlite_stat1` می‌ریزد؛ از به بعد بهینه‌ساز روی داده‌ی واقعی فکر می‌کند نه على‌رسم.',
+          'در پلنی که در این مرحله می‌سازی سه چیز می‌بینی:',
+          '- `SCAN c`: جدول مشتریان کوچک است — پویش کامل برای‌اش می‌ارزد.',
+          '- `SEARCH o USING COVERING INDEX idx_orders_cust`: ایندکس روی `customer_id` **پوششی** (covering) است؛ یعنی کوئری فقط ستون‌هایی از `orders` را می‌خواست که در خود ایندکس بودند — موتور اصلاً به ردیف‌های جدول رفت‌وبرگشت نکرد.',
+          '- `USE TEMP B-TREE FOR GROUP BY`: خروجی به ترتیب گروه‌ها آماده نبود، پس موتور یک درخت موقت برای گروه‌بندی ساخت.',
+        ],
+        en: [
+          '## The optimizer decides with statistics, not magic',
+          'The engine **estimates** the cost of every plan it considers — and estimating needs statistics: how many rows, what distribution, what an index covers. `ANALYZE` collects exactly that and stores it in the system table `sqlite_stat1`; from then on the optimizer reasons about real data instead of guesses.',
+          'The plan you build in this level shows three things:',
+          '- `SCAN c`: the customers table is tiny — a full scan is worth it.',
+          '- `SEARCH o USING COVERING INDEX idx_orders_cust`: the index on `customer_id` is **covering** — the query only asked for columns from `orders` that live inside the index itself, so the engine never had to visit the table rows.',
+          '- `USE TEMP B-TREE FOR GROUP BY`: the rows were not in group order, so the engine built a temporary B-tree to group them.',
+        ],
+        de: [
+          '## Der Optimizer entscheidet mit Statistiken, nicht mit Magie',
+          'Die Engine **schätzt** die Kosten jedes geplanten Wegs — und zum Schätzen braucht sie Statistiken: wie viele Zeilen, welche Verteilung, was ein Index abdeckt. `ANALYZE` sammelt genau das und legt es in die Systemtabelle `sqlite_stat1`; ab dann rechnet der Optimizer mit echten Daten statt mit Vermutungen.',
+          'Der Plan, den du in diesem Level baust, zeigt drei Dinge:',
+          '- `SCAN c`: die Kundentabelle ist winzig — ein Vollscan lohnt sich.',
+          '- `SEARCH o USING COVERING INDEX idx_orders_cust`: der Index auf `customer_id` ist **abdeckend** — die Abfrage fragte nur Spalten aus `orders`, die im Index selbst liegen; die Engine musste die Tabellenzeilen nie besuchen.',
+          '- `USE TEMP B-TREE FOR GROUP BY`: die Zeilen waren nicht in Gruppenreihenfolge, also baute die Engine einen temporären B-Baum zum Gruppieren.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## مأموریت این مرحله',
+          'سه کار به ترتیب: ایندکس `idx_orders_cust` را روی `orders(customer_id)` بسازید؛ `ANALYZE` را اجرا کنید؛ و بعد `EXPLAIN QUERY PLAN` را برای این کوئری بگیرید:',
+          '```sql',
+          'SELECT c.name, COUNT(*) AS n',
+          'FROM customers c',
+          'JOIN orders o ON o.customer_id = c.id',
+          'GROUP BY c.name;',
+          '```',
+          'پلن باید هر سه سطر `SCAN c`، `SEARCH o USING COVERING INDEX idx_orders_cust (customer_id=?)` و `USE TEMP B-TREE FOR GROUP BY` را در ستون `detail` نشان دهد.',
+        ],
+        en: [
+          '## Challenge Objective',
+          'Three steps in order: create the index `idx_orders_cust` on `orders(customer_id)`; run `ANALYZE`; then take `EXPLAIN QUERY PLAN` of this query:',
+          '```sql',
+          'SELECT c.name, COUNT(*) AS n',
+          'FROM customers c',
+          'JOIN orders o ON o.customer_id = c.id',
+          'GROUP BY c.name;',
+          '```',
+          'The plan must show all three lines in the `detail` column: `SCAN c`, `SEARCH o USING COVERING INDEX idx_orders_cust (customer_id=?)` and `USE TEMP B-TREE FOR GROUP BY`.',
+        ],
+        de: [
+          '## Ziel der Übung',
+          'Drei Schritte in Reihenfolge: Erstelle den Index `idx_orders_cust` auf `orders(customer_id)`; führe `ANALYZE` aus; nimm dann `EXPLAIN QUERY PLAN` dieser Abfrage:',
+          '```sql',
+          'SELECT c.name, COUNT(*) AS n',
+          'FROM customers c',
+          'JOIN orders o ON o.customer_id = c.id',
+          'GROUP BY c.name;',
+          '```',
+          'Der Plan muss alle drei Zeilen in der Spalte `detail` zeigen: `SCAN c`, `SEARCH o USING COVERING INDEX idx_orders_cust (customer_id=?)` und `USE TEMP B-TREE FOR GROUP BY`.',
+        ],
+      },
+    },
+  ],
+};
+
 export const performanceLevels: Level[] = [
   indexCreate,
   indexExplain,
   compositeIndex,
   noSelectStar,
   sargablePredicate,
+  perfAnalyze,
 ];

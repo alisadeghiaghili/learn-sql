@@ -117,6 +117,13 @@ Win conditions:
 - `schema` — required tables exist **and** (if `goal.columns` is set) their
   required columns exist
 
+Difficulty: every level carries an explicit `difficulty: 1..5` (judged per
+level, guarded by `src/levels/ramp.test.ts`). Sequence registry order is
+pedagogical, **not** difficulty-ordered: `ddl`/`dml` intentionally follow
+`window`/`subqueries` because learners need query fluency before mutating
+data, so the difficulty dots may dip between sequences. That is by design,
+not drift.
+
 ## Engine
 
 - Client-only (same constraint as LGB)
@@ -124,7 +131,7 @@ Win conditions:
 - Dialect: SQLite
 - No backend, no network required after asset load
 
-## Sequences (21, 98 levels)
+## Sequences (23, 111 levels)
 
 1. `intro` — SELECT, columns, WHERE, ORDER BY, LIMIT, OFFSET/pagination
 2. `filters` — AND/OR, IN, BETWEEN, LIKE, NOT LIKE, DISTINCT, NULL (three-valued logic)
@@ -133,19 +140,21 @@ Win conditions:
 5. `functions` — string / math / date, CASE, COALESCE/IFNULL, CAST
 6. `advanced-joins` — CROSS, SELF, RIGHT, FULL OUTER
 7. `subqueries` — scalar, IN, EXISTS, derived tables, CTEs, recursive
-8. `window` — ROW_NUMBER/RANK/DENSE_RANK, running totals, PARTITION BY, LAG/LEAD, frames, NTILE, FIRST_VALUE
+8. `window` — ROW_NUMBER/RANK/DENSE_RANK, running totals, PARTITION BY, LAG/LEAD, frames, NTILE, FIRST_VALUE, PERCENT_RANK/CUME_DIST, frame EXCLUDE, FILTER clause
 9. `ddl` — CREATE/ALTER/DROP, storage classes, constraints
 10. `dml` — INSERT, UPDATE, DELETE, UPSERT, RETURNING, FK + CASCADE, SELECT-first habit
 11. `set-ops` — UNION, UNION ALL, INTERSECT, EXCEPT
 12. `views` — CREATE VIEW, complex views, materialized-view pattern
-13. `performance` — CREATE INDEX, EXPLAIN QUERY PLAN, composite, sargable
-14. `transactions` — BEGIN/COMMIT/ROLLBACK, atomicity, ACID
+13. `performance` — CREATE INDEX, EXPLAIN QUERY PLAN, composite, sargable, ANALYZE statistics, covering indexes
+14. `transactions` — BEGIN/COMMIT/ROLLBACK, atomicity, ACID, isolation anomalies (lost update)
 15. `debug` — five broken-but-running queries to repair (`initialSql` prefill)
 16. `predict` — predict the row count of a given query (`-- predict:`)
 17. `capstone` — design the blog schema, author report, N:M tag counts
-18. `dialects` — concat / date format / auto-increment across dialects
+18. `dialects` — concat / date format / auto-increment across dialects, portable toolkit + common-differences list
 19. `reporting` — conditional-aggregation pivot, GROUP_CONCAT, keep-latest-per-group, LAG growth
-20. `triggers` — AFTER INSERT audit log, derived counter (first trigger-body levels)
-21. `modeling` — 3NF decomposition, anomalies, INSERT ... SELECT migration
+20. `triggers` — AFTER INSERT audit log, derived counter, AFTER UPDATE OF with OLD/NEW, WHEN guards
+21. `modeling` — 3NF decomposition, anomalies, INSERT ... SELECT migration, BCNF, denormalization trade-offs
+22. `json` — json_extract (missing key = NULL + COALESCE), json_each array explosion
+23. `security` — UNION injection, login bypass, parameter-binding defense (read-only)
 
 Plus the sandbox (free play on the shop schema) and meta commands.

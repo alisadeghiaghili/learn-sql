@@ -25,6 +25,7 @@ export const scalarSubquery: Level = {
   solution:
     'SELECT name, price, (SELECT MAX(price) FROM products) AS max_price FROM products;',
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['name', 'price', 'max_price'],
@@ -142,6 +143,7 @@ export const inSubquery: Level = {
   solution:
     "SELECT name FROM customers WHERE id IN (SELECT customer_id FROM orders WHERE product_id IN (SELECT id FROM products WHERE category = 'Books'));",
   golfPar: 1,
+  difficulty: 5,
   goal: {
     type: 'result',
     columns: ['name'],
@@ -277,6 +279,7 @@ export const existsSubquery: Level = {
   solution:
     'SELECT name FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id);',
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['name'],
@@ -395,6 +398,7 @@ export const derivedTable: Level = {
   solution:
     'SELECT category, n FROM (SELECT category, COUNT(*) AS n FROM products GROUP BY category) t ORDER BY n DESC;',
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['category', 'n'],
@@ -504,6 +508,7 @@ export const cteBasic: Level = {
   solution:
     'WITH expensive AS (SELECT id, name, price FROM products WHERE price > 50) SELECT name, price FROM expensive ORDER BY price DESC;',
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['name', 'price'],
@@ -625,6 +630,7 @@ export const recursiveCte: Level = {
   solution:
     "WITH RECURSIVE r AS (\n  SELECT id, name, manager_id, 0 AS depth FROM employees WHERE manager_id IS NULL\n  UNION ALL\n  SELECT e.id, e.name, e.manager_id, r.depth + 1 FROM employees e JOIN r ON e.manager_id = r.id\n)\nSELECT id, name, depth FROM r ORDER BY depth, id;",
   golfPar: 1,
+  difficulty: 5,
   goal: {
     type: 'result',
     columns: ['id', 'name', 'depth'],

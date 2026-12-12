@@ -23,6 +23,7 @@ export const groupBy: Level = {
   seed: shopSeed,
   solution: 'SELECT category, COUNT(*) FROM products GROUP BY category;',
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['category', 'COUNT(*)'],
@@ -135,6 +136,7 @@ FROM orders
 GROUP BY customer_id
 HAVING SUM(quantity) > 2;`,
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['customer_id', 'SUM(quantity)'],
@@ -284,6 +286,7 @@ INSERT INTO events (id, user_id, action, note) VALUES
 FROM events
 GROUP BY action;`,
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['action', 'total', 'noted', 'users'],
@@ -357,6 +360,7 @@ FROM orders
 GROUP BY customer_id, strftime('%Y-%m', order_date)
 ORDER BY customer_id, month;`,
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['customer_id', 'month', 'n'],

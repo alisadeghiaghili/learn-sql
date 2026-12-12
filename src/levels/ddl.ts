@@ -21,6 +21,7 @@ export const createTable: Level = {
   solution:
     "CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT NOT NULL); INSERT INTO users (id, name) VALUES (1, 'Ada'); SELECT id, name FROM users;",
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'schema',
     tables: ['users'],
@@ -105,6 +106,7 @@ export const dataTypes: Level = {
   solution:
     "CREATE TABLE mixed (a INTEGER, b TEXT, c REAL); INSERT INTO mixed VALUES (1, 'hello', 3.14); SELECT typeof(a) AS a_t, typeof(b) AS b_t, typeof(c) AS c_t FROM mixed;",
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'result',
     columns: ['a_t', 'b_t', 'c_t'],
@@ -185,6 +187,7 @@ export const alterTable: Level = {
   solution:
     'ALTER TABLE books ADD COLUMN pages INTEGER; SELECT title, pages FROM books ORDER BY id;',
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'result',
     columns: ['title', 'pages'],
@@ -261,6 +264,7 @@ export const dropTable: Level = {
   solution:
     "DROP TABLE temp; SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name;",
   golfPar: 1,
+  difficulty: 1,
   goal: {
     type: 'result',
     columns: ['name'],
@@ -325,6 +329,7 @@ export const constraints: Level = {
   solution:
     "CREATE TABLE accounts (id INTEGER PRIMARY KEY, balance REAL NOT NULL DEFAULT 0, code TEXT UNIQUE, note TEXT CHECK(length(note) < 10)); INSERT INTO accounts (id, code, note) VALUES (1, 'A', 'ok'); SELECT id, balance, code, note FROM accounts;",
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['id', 'balance', 'code', 'note'],

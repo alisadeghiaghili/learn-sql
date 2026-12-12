@@ -23,6 +23,7 @@ export const selectAll: Level = {
   seed: shopSeed,
   solution: 'SELECT * FROM customers;',
   golfPar: 1,
+  difficulty: 1,
   goal: {
     type: 'result',
     columns: ['id', 'name', 'city', 'signup_year'],
@@ -125,6 +126,7 @@ export const selectColumns: Level = {
   seed: shopSeed,
   solution: 'SELECT name, city FROM customers;',
   golfPar: 1,
+  difficulty: 1,
   goal: {
     type: 'result',
     columns: ['name', 'city'],
@@ -233,6 +235,7 @@ export const whereBasic: Level = {
   seed: shopSeed,
   solution: "SELECT name FROM customers WHERE city = 'London';",
   golfPar: 1,
+  difficulty: 1,
   goal: {
     type: 'result',
     columns: ['name'],
@@ -342,6 +345,7 @@ export const orderLimit: Level = {
   solution:
     'SELECT name, price FROM products ORDER BY price DESC LIMIT 2;',
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'result',
     columns: ['name', 'price'],
@@ -460,6 +464,7 @@ export const offsetPagination: Level = {
   seed: shopSeed,
   solution: `SELECT name FROM customers ORDER BY name LIMIT 2 OFFSET 2;`,
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'result',
     columns: ['name'],

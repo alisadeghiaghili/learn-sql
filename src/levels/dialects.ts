@@ -39,6 +39,7 @@ INSERT INTO people (id, name, city) VALUES
 FROM people
 ORDER BY id;`,
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'result',
     columns: ['label'],
@@ -111,6 +112,7 @@ export const dialectDates: Level = {
 FROM orders
 ORDER BY id;`,
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['id', 'ym'],
@@ -198,6 +200,7 @@ export const dialectAutoinc: Level = {
 INSERT INTO logs (msg) VALUES ('a'), ('b');
 SELECT id, msg FROM logs;`,
   golfPar: 3,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['id', 'msg'],
@@ -252,4 +255,117 @@ SELECT id, msg FROM logs;`,
   ],
 };
 
-export const dialectLevels: Level[] = [dialectStrings, dialectDates, dialectAutoinc];
+/**
+ * D4 (R9 content roadmap) — the big picture: dialect differences are small
+ * and learnable; the portable toolkit (COALESCE/CASE/UPPER) works everywhere.
+ * Dialog-driven, with the list of common differences the owner asked for.
+ */
+export const dialectPortable: Level = {
+  id: 'dialect-portable',
+  name: {
+    fa: 'تور دیالکت ۴: تفاوت‌ها کوچک‌اند — قابل انتقال بنویس',
+    en: 'Dialect tour 4: the differences are small — write portably',
+    de: 'Dialekt-Tour 4: Die Unterschiede sind klein — portabel schreiben',
+  },
+  hint: {
+    fa: 'از جعبه‌ابزار مشترک استفاده کنید: `COALESCE(nickname, name)` به‌جای IFNULL (که در SQL Server نیست)، `CASE WHEN` برای رده‌بندی (همه‌جا هست) و `UPPER` برای یکدست‌سازی متن. هیچ‌کدام مخصوص یک دیالکت نیستند.',
+    en: 'Use the shared toolbox: `COALESCE(nickname, name)` instead of IFNULL (which SQL Server lacks), `CASE WHEN` for the tier (it is everywhere), and `UPPER` for consistent text. None of these belongs to one dialect only.',
+    de: 'Nutzen Sie die gemeinsame Werkzeugkiste: `COALESCE(nickname, name)` statt IFNULL (das SQL Server fehlt), `CASE WHEN` für die Stufe (ist überall) und `UPPER` für einheitlichen Text. Keins davon gehört nur zu einem Dialekt.',
+  },
+  schema: `
+CREATE TABLE staff (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  nickname TEXT,
+  hire_year INTEGER NOT NULL
+);
+
+INSERT INTO staff (id, name, nickname, hire_year) VALUES
+  (1, 'Ada Lovelace', NULL, 2012),
+  (2, 'Alan Turing', 'Al', 2016),
+  (3, 'Grace Hopper', NULL, 2009);
+`,
+  seed: '',
+  solution: `SELECT UPPER(COALESCE(nickname, name)) AS display_name,
+       CASE WHEN hire_year < 2015 THEN 'veteran' ELSE 'newcomer' END AS tenure
+FROM staff
+ORDER BY id;`,
+  golfPar: 1,
+  difficulty: 3,
+  goal: {
+    type: 'result',
+    columns: ['display_name', 'tenure'],
+    rows: [
+      ['ADA LOVELACE', 'veteran'],
+      ['AL', 'newcomer'],
+      ['GRACE HOPPER', 'veteran'],
+    ],
+    orderMatters: true,
+    requires: ['select'],
+  },
+  startDialog: [
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## خبر خوب: تفاوت دیالکت‌ها از آنچه به نظر می‌رسد کوچک‌تر است',
+          'هر بار که یک تفاوت جدید یاد می‌گیرید، حس می‌کنید SQL چهار زبان جداست. ولی واقعیت نزدیک‌تر است: **مفاهیم مرکزی یکی هستند** — SELECT، JOIN، GROUP BY، CASE، COALESCE در هر چهار دیالکت بزرگ یک معنی دارند. تفاوت‌ها در **لبه‌ها**اند: اپراتورها، توابع تاریخ، کلید خودافزا، نقل‌قول و صفحه‌بندی.',
+          'فهرست تفاوت‌های رایج (که در این تور تا حالا دیدید):',
+          '- **الحاق رشته:** SQLite/PostgreSQL با `||`؛ MySQL با `CONCAT`؛ SQL Server با `+` یا `CONCAT`.',
+          '- **قالب تاریخ:** SQLite با `strftime`؛ PostgreSQL با `to_char`؛ MySQL با `DATE_FORMAT`؛ SQL Server با `FORMAT`.',
+          '- **کلید خودافزا:** SQLite با `AUTOINCREMENT`؛ PostgreSQL با `IDENTITY`/`SERIAL`؛ MySQL با `AUTO_INCREMENT`؛ SQL Server با `IDENTITY(1,1)`.',
+          '- **صفحه‌بندی:** SQLite/PostgreSQL با `LIMIT ... OFFSET ...`؛ MySQL با `LIMIT ... OFFSET ...` (یا `LIMIT m, n`)؛ SQL Server با `TOP n` یا `FETCH FIRST n ROWS ONLY`.',
+          '- **جایگزین NULL:** `COALESCE` در همه هست؛ `IFNULL` فقط SQLite/MySQL؛ `ISNULL` فقط SQL Server.',
+          '- **تجمیع رشته:** SQLite/MySQL با `GROUP_CONCAT`؛ PostgreSQL/SQL Server با `STRING_AGG`.',
+          '- **نقل‌قول نام:** PostgreSQL با `"`؛ MySQL با `` ` ``؛ SQL Server با `[...]` یا `"`؛ SQLite با `"`.',
+          'مهارت واقعی حفظ کردن این جدول نیست — **نقشه‌ی مفاهیم** است: بدانید «قالب تاریخ» یک مفهوم است و هر دیالکت نام ابزار خودش را دارد. بعد در مستندات همان دیالکت، دو دقیقه جستجو کافی است.',
+        ],
+        en: [
+          '## Good news: dialect differences are smaller than they look',
+          'Every time you learn a new difference, SQL feels like four separate languages. But the reality is closer: **the central concepts are identical** — SELECT, JOIN, GROUP BY, CASE, COALESCE mean the same thing in all four major dialects. The differences live at the **edges**: operators, date functions, auto-increment keys, quoting, pagination.',
+          'The list of common differences (the ones this tour has shown you so far):',
+          '- **String concatenation:** SQLite/PostgreSQL use `||`; MySQL uses `CONCAT`; SQL Server uses `+` or `CONCAT`.',
+          '- **Date formatting:** SQLite uses `strftime`; PostgreSQL `to_char`; MySQL `DATE_FORMAT`; SQL Server `FORMAT`.',
+          '- **Auto-increment keys:** SQLite `AUTOINCREMENT`; PostgreSQL `IDENTITY`/`SERIAL`; MySQL `AUTO_INCREMENT`; SQL Server `IDENTITY(1,1)`.',
+          '- **Pagination:** SQLite/PostgreSQL `LIMIT ... OFFSET ...`; MySQL `LIMIT ... OFFSET ...` (or `LIMIT m, n`); SQL Server `TOP n` or `FETCH FIRST n ROWS ONLY`.',
+          '- **NULL fallback:** `COALESCE` is everywhere; `IFNULL` is SQLite/MySQL only; `ISNULL` is SQL Server only.',
+          '- **String aggregation:** SQLite/MySQL `GROUP_CONCAT`; PostgreSQL/SQL Server `STRING_AGG`.',
+          '- **Name quoting:** PostgreSQL `"`; MySQL `` ` ``; SQL Server `[...]` or `"`; SQLite `"`.',
+          'The real skill is not memorizing this table — it is the **concept map**: know that "date formatting" is one concept and each dialect has its own tool name. Then a two-minute search in that dialect\u2019s docs is enough.',
+        ],
+        de: [
+          '## Gute Nachricht: Dialekt-Unterschiede sind kleiner, als sie aussehen',
+          'Jeden Tag lernt man einen neuen Unterschied, und SQL fühlt sich wie vier getrennte Sprachen an. Die Realität ist aber näher: **Die Kernkonzepte sind identisch** — SELECT, JOIN, GROUP BY, CASE, COALESCE bedeuten in allen vier großen Dialekten dasselbe. Die Unterschiede leben an den **Rändern**: Operatoren, Datumsfunktionen, Auto-Inkrement-Schlüssel, Anführungszeichen, Paginierung.',
+          'Die Liste der gängigen Unterschiede (die diese Tour bisher gezeigt hat):',
+          '- **Textverkettung:** SQLite/PostgreSQL mit `||`; MySQL mit `CONCAT`; SQL Server mit `+` oder `CONCAT`.',
+          '- **Datumsformatierung:** SQLite mit `strftime`; PostgreSQL mit `to_char`; MySQL mit `DATE_FORMAT`; SQL Server mit `FORMAT`.',
+          '- **Auto-Inkrement-Schlüssel:** SQLite `AUTOINCREMENT`; PostgreSQL `IDENTITY`/`SERIAL`; MySQL `AUTO_INCREMENT`; SQL Server `IDENTITY(1,1)`.',
+          '- **Paginierung:** SQLite/PostgreSQL `LIMIT ... OFFSET ...`; MySQL `LIMIT ... OFFSET ...` (oder `LIMIT m, n`); SQL Server `TOP n` oder `FETCH FIRST n ROWS ONLY`.',
+          '- **NULL-Ersatz:** `COALESCE` ist überall; `IFNULL` nur SQLite/MySQL; `ISNULL` nur SQL Server.',
+          '- **Textaggregation:** SQLite/MySQL `GROUP_CONCAT`; PostgreSQL/SQL Server `STRING_AGG`.',
+          '- **Namen in Anführungszeichen:** PostgreSQL `"`; MySQL `` ` ``; SQL Server `[...]` oder `"`; SQLite `"`.',
+          'Die echte Fähigkeit ist nicht, diese Tabelle auswendig zu lernen — es ist die **Konzeptkarte**: zu wissen, dass „Datumsformatierung" ein Konzept ist und jeder Dialekt seinen eigenen Werkzeugnamen hat. Dann genügen zwei Minuten Suche in der Dokumentation dieses Dialekts.',
+        ],
+      },
+    },
+    {
+      type: 'modal',
+      markdowns: {
+        fa: [
+          '## مأموریت این مرحله',
+          'گزارشی از `staff` بسازید که **فقط با ابزارهای مشترک بین همه‌ی دیالکت‌ها** نوشته شده باشد: ستون `display_name` = نام بزرگ‌شده‌ی فرد (اگر nickname نداشت، نام خودش — با `COALESCE` و `UPPER`) و ستون `tenure` = اگر سال استخدام قبل از ۲۰۱۵ بود `\'veteran\'` وگرنه `\'newcomer\'` (با `CASE`). به‌ترتیب id.',
+        ],
+        en: [
+          '## Challenge Objective',
+          'Build a report from `staff` written **only with tools shared by every dialect**: the `display_name` column = the person\u2019s name uppercased (their own name if there is no nickname — via `COALESCE` and `UPPER`) and the `tenure` column = `\'veteran\'` if hired before 2015, otherwise `\'newcomer\'` (via `CASE`). Ordered by id.',
+        ],
+        de: [
+          '## Ziel der Übung',
+          'Erstellen Sie einen Bericht aus `staff`, der **nur mit Werkzeugen geschrieben ist, die alle Dialekte teilen**: Die Spalte `display_name` = der Name der Person in Großbuchstaben (der eigene Name, falls kein Spitzname existiert — per `COALESCE` und `UPPER`) und die Spalte `tenure` = `\'veteran\'`, wenn die Einstellung vor 2015 war, sonst `\'newcomer\'` (per `CASE`). Sortiert nach id.',
+        ],
+      },
+    },
+  ],
+};
+
+export const dialectLevels: Level[] = [dialectStrings, dialectDates, dialectAutoinc, dialectPortable];

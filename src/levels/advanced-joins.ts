@@ -27,6 +27,7 @@ export const crossJoin: Level = {
   solution:
     'SELECT COUNT(*) AS pairs FROM customers c CROSS JOIN products p;',
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['pairs'],
@@ -99,6 +100,7 @@ export const selfJoin: Level = {
   solution:
     'SELECT e.name AS employee, m.name AS manager FROM employees e JOIN employees m ON e.manager_id = m.id ORDER BY e.id;',
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['employee', 'manager'],
@@ -171,6 +173,7 @@ export const rightJoin: Level = {
   solution:
     'SELECT customers.id AS customer_id, orders.id AS order_id FROM orders RIGHT JOIN customers ON orders.customer_id = customers.id ORDER BY customers.id;',
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['customer_id', 'order_id'],
@@ -243,6 +246,7 @@ export const fullJoin: Level = {
   solution:
     'SELECT e.id AS id, e.name AS name, m.name AS manager FROM employees e FULL OUTER JOIN employees m ON e.manager_id = m.id ORDER BY e.id;',
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['id', 'name', 'manager'],

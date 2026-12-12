@@ -100,6 +100,7 @@ export const capstoneSchema: Level = {
   seed: '',
   solution: blogSchemaDef,
   golfPar: 5,
+  difficulty: 5,
   goal: {
     type: 'schema',
     tables: ['users', 'posts', 'comments', 'tags', 'post_tags'],
@@ -182,6 +183,7 @@ JOIN users ON users.id = posts.user_id
 LEFT JOIN comments ON comments.post_id = posts.id
 GROUP BY posts.id, posts.title, users.name;`,
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['title', 'author', 'comments'],
@@ -268,6 +270,7 @@ FROM tags
 JOIN post_tags ON post_tags.tag_id = tags.id
 GROUP BY tags.name;`,
   golfPar: 1,
+  difficulty: 4,
   goal: {
     type: 'result',
     columns: ['tag', 'post_count'],

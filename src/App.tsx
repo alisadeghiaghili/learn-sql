@@ -31,6 +31,10 @@ import { PipelineBar } from './components/PipelineBar';
 import { detectStages, type PipeStage } from './components/pipelineStages';
 import { GoalPanel } from './components/GoalPanel';
 import { LevelsModal } from './components/LevelsModal';
+import { PracticeModal } from './components/PracticeModal';
+import { buildChallenge } from './practice/challenge';
+import { challengeToLevel } from './practice/mapLevel';
+import { pushPracticeHistory } from './practice/history';
 import { DialogModal } from './components/DialogModal';
 import {
   WelcomeDialog,
@@ -168,6 +172,7 @@ export function App() {
   const [syntaxError, setSyntaxError] = useState<SqlHint | null>(null);
   const [showGoal, setShowGoal] = useState(true);
   const [showLevels, setShowLevels] = useState(false);
+  const [showPractice, setShowPractice] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [complete, setComplete] = useState<{ level: Level; next: Level | null } | null>(null);
   const [solvedIds, setSolvedIds] = useState<Set<string>>(() => loadSolved());
@@ -854,6 +859,15 @@ export function App() {
             </button>
             <button
               type="button"
+              onClick={() => {
+                setIsNavOpen(false);
+                setShowPractice(true);
+              }}
+            >
+              {t('practice', locale)}
+            </button>
+            <button
+              type="button"
               disabled={!activeLevel}
               title={!activeLevel ? t('sandboxNoGoal', locale) : undefined}
               onClick={() => {
@@ -1243,6 +1257,23 @@ export function App() {
           const level = getLevel(id);
           setShowLevels(false);
           if (level) void enterLevel(level, true);
+        }}
+        locale={locale}
+      />
+
+      <PracticeModal
+        open={showPractice}
+        solvedIds={solvedIds}
+        onClose={() => setShowPractice(false)}
+        onStart={(templateId, seed) => {
+          setShowPractice(false);
+          void (async () => {
+            // The panel already validated the template/seed; build is fast
+            // (one engine run) and deterministic for the identity.
+            const challenge = await buildChallenge(seed, templateId);
+            pushPracticeHistory({ templateId, seed });
+            await enterLevel(challengeToLevel(challenge), true);
+          })();
         }}
         locale={locale}
       />

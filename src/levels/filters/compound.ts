@@ -24,6 +24,7 @@ export const andOr: Level = {
   solution:
     "SELECT name FROM customers WHERE city = 'London' OR city = 'New York';",
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'result',
     columns: ['name'],
@@ -129,6 +130,7 @@ export const inBetween: Level = {
   solution:
     "SELECT name FROM products WHERE category = 'Books' AND price BETWEEN 30 AND 50;",
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'result',
     columns: ['name'],
@@ -242,6 +244,7 @@ INSERT INTO customers (id, name, city, signup_year) VALUES
   solution:
     "SELECT name, city FROM customers WHERE name LIKE 'A%' OR city IS NULL;",
   golfPar: 1,
+  difficulty: 3,
   goal: {
     type: 'result',
     columns: ['name', 'city'],
@@ -343,6 +346,7 @@ export const notLike: Level = {
   seed: shopSeed,
   solution: "SELECT name FROM customers WHERE name NOT LIKE 'A%' ORDER BY name;",
   golfPar: 1,
+  difficulty: 2,
   goal: {
     type: 'result',
     columns: ['name'],
@@ -419,6 +423,7 @@ export const distinct: Level = {
   seed: shopSeed,
   solution: 'SELECT DISTINCT category FROM products ORDER BY category;',
   golfPar: 1,
+  difficulty: 1,
   goal: {
     type: 'result',
     columns: ['category'],
