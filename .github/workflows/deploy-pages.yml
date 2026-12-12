@@ -42,11 +42,13 @@ jobs:
         run: npm run build
 
       - name: Harden build output (BLA Counter-REA)
-        # Bankrupt-intensity hardening of the grown bundle exceeded Node's
-        # default ~4 GB heap (exit 134, run on 4c6fdae); the runners have 16 GB.
+        # maximum intensity: BLA scores it identically to bankrupt (92/88) at
+        # ~1/3 the artifact size — bankrupt's extra ~16 MB bought no measured
+        # defense but held production loads at ~17.5 s. The 8 GB heap (added
+        # when bankrupt OOMed at exit 134 on run 4c6fdae) stays as headroom.
         env:
           NODE_OPTIONS: --max-old-space-size=8192
-        run: npx --yes bla-agents@3.8.0 harden . --apply --intensity bankrupt --weave-decoys
+        run: npx --yes bla-agents@3.8.0 harden . --apply --intensity maximum --weave-decoys
 
       - name: Bake visitor count into dist
         run: |
