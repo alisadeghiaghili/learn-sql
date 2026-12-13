@@ -8,7 +8,7 @@
 import { createDatabase } from '../engine/db';
 import type { WinCondition } from '../engine/types';
 import type { Localized } from '../levels/types';
-import { generateShop } from './generator';
+import { generateDataset } from './datasets';
 import { practiceTemplates, type PracticeTemplate } from './templates';
 
 export interface PracticeChallenge {
@@ -46,8 +46,8 @@ export async function buildChallenge(
   const template = getTemplate(templateId);
   if (!template) throw new Error(`unknown practice template: ${templateId}`);
 
-  const shop = generateShop(seed);
-  const db = await createDatabase(shop.schema, shop.seedSql);
+  const data = generateDataset(template.dataset, seed);
+  const db = await createDatabase(data.schema, data.seedSql);
   try {
     const res = db.run(template.referenceSolution).result;
     const goal: WinCondition = {
@@ -61,8 +61,8 @@ export async function buildChallenge(
       templateId,
       seed,
       prompt: template.prompt,
-      schema: shop.schema,
-      seedSql: shop.seedSql,
+      schema: data.schema,
+      seedSql: data.seedSql,
       solution: template.referenceSolution,
       golfPar: template.golfPar,
       goal,

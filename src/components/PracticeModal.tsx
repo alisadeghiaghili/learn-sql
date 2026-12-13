@@ -12,10 +12,33 @@ import { localize, type Locale } from '../levels/types';
 import { t } from '../i18n';
 import { DEFAULT_LOCALE } from '../defaultLocale';
 import { isolateLatinParentheticals } from '../bidi';
-import { practiceTemplates } from '../practice/templates';
+import { practiceTemplates, type SkillCluster } from '../practice/templates';
 import { buildChallenge } from '../practice/challenge';
 import { challengeId } from '../practice/mapLevel';
 import { loadPracticeHistory, randomSeed, type PracticeHistoryEntry } from '../practice/history';
+
+/**
+ * Skill clusters in display order, with their i18n label keys. The practice
+ * library is grouped by these so a growing template set stays scannable
+ * (roadmap: practice expansion).
+ */
+const SKILL_ORDER: { skill: SkillCluster; labelKey: string }[] = [
+  { skill: 'aggregation', labelKey: 'skillAggregation' },
+  { skill: 'joins', labelKey: 'skillJoins' },
+  { skill: 'window', labelKey: 'skillWindow' },
+  { skill: 'ctes', labelKey: 'skillCtes' },
+  { skill: 'conditional', labelKey: 'skillConditional' },
+  { skill: 'strings', labelKey: 'skillStrings' },
+  { skill: 'dates', labelKey: 'skillDates' },
+  { skill: 'subqueries', labelKey: 'skillSubqueries' },
+  { skill: 'setops', labelKey: 'skillSetops' },
+];
+
+/** Templates grouped by skill (empty clusters dropped), computed once. */
+const SKILL_GROUPS = SKILL_ORDER.map((s) => ({
+  ...s,
+  templates: practiceTemplates.filter((tpl) => tpl.skill === s.skill),
+})).filter((g) => g.templates.length > 0);
 
 interface PracticeModalProps {
   open: boolean;
@@ -99,23 +122,43 @@ export function PracticeModal({
           <p className="pick-challenge-p">{t('practiceIntro', locale)}</p>
 
           <div className="practice-section-title">{t('practiceTemplate', locale)}</div>
-          <div className="practice-templates" role="radiogroup" aria-label={t('practiceTemplate', locale)}>
-            {practiceTemplates.map((tpl) => (
-              <button
-                key={tpl.id}
-                type="button"
-                role="radio"
-                aria-checked={templateId === tpl.id}
-                className={`practice-template${templateId === tpl.id ? ' on' : ''}`}
-                onClick={() => setTemplateId(tpl.id)}
+          {SKILL_GROUPS.map((group) => (
+            <div key={group.skill} className="practice-skill-group">
+              <div className="practice-skill-label">{t(group.labelKey, locale)}</div>
+              <div
+                className="practice-templates"
+                role="radiogroup"
+                aria-label={t(group.labelKey, locale)}
               >
-                <span className="name">
-                  {isolateLatinParentheticals(localize(tpl.title, locale))}
-                </span>
-                <span className="id">{tpl.id}</span>
-              </button>
-            ))}
-          </div>
+                {group.templates.map((tpl) => (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={templateId === tpl.id}
+                    className={`practice-template${templateId === tpl.id ? ' on' : ''}`}
+                    onClick={() => setTemplateId(tpl.id)}
+                  >
+                    <span className="name">
+                      {isolateLatinParentheticals(localize(tpl.title, locale))}
+                    </span>
+                    <span className="practice-meta">
+                      <span
+                        className="diff-dots"
+                        title={t('difficultyOf', locale).replace('{n}', String(tpl.difficulty))}
+                        aria-label={t('difficultyOf', locale).replace('{n}', String(tpl.difficulty))}
+                      >
+                        {Array.from({ length: 5 }, (_, i) => (
+                          <i key={i} className={`diff-dot${i < tpl.difficulty ? ' on' : ''}`} />
+                        ))}
+                      </span>
+                      <span className="id">{tpl.id}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
 
           <div className="practice-seed-row">
             <label className="practice-seed-label" htmlFor="practice-seed-input">
