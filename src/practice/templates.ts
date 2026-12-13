@@ -112,4 +112,80 @@ GROUP BY category
 ORDER BY category;`,
     golfPar: 1,
   },
+  {
+    id: 'top-customer-revenue',
+    title: { fa: 'پرهزینه‌ترین مشتری', en: 'Top spender', de: 'Umsatzstärkster Kunde' },
+    prompt: {
+      fa: 'کدام مشتری بیشترین مجموع **هزینه** را داشته؟ (`customer_id` و مجموع `quantity × price` با نام ستون `total_spend` و `ROUND(..., 2)`؛ در تساوی، کوچک‌ترین `customer_id`.)',
+      en: 'Which customer spent the most in total? Return `customer_id` and the sum of `quantity × price` in a column named `total_spend` (with `ROUND(..., 2)`); on ties, the smallest `customer_id`.',
+      de: 'Welcher Kunde hat insgesamt am meisten ausgegeben? Gib `customer_id` und die Summe aus `quantity × price` in einer Spalte namens `total_spend` (mit `ROUND(..., 2)`) zurück; bei Gleichstand die kleinste `customer_id`.',
+    },
+    referenceSolution: `SELECT customer_id, ROUND(SUM(orders.quantity * products.price), 2) AS total_spend
+FROM orders
+JOIN products ON products.id = orders.product_id
+GROUP BY customer_id
+ORDER BY total_spend DESC, customer_id
+LIMIT 1;`,
+    golfPar: 1,
+  },
+  {
+    id: 'avg-order-value',
+    title: { fa: 'میانگین ارزش سفارش', en: 'Average order value', de: 'Durchschnittlicher Bestellwert' },
+    prompt: {
+      fa: 'میانگین ارزش هر سفارش را حساب کنید: میانگین `quantity × price` با نام ستون `avg_value` و `ROUND(..., 2)` — یک ردیف، یک ستون.',
+      en: 'Compute the average value per order: the average of `quantity × price` in a column named `avg_value` (with `ROUND(..., 2)`) — one row, one column.',
+      de: 'Berechne den durchschnittlichen Wert pro Bestellung: der Durchschnitt aus `quantity × price` in einer Spalte namens `avg_value` (mit `ROUND(..., 2)`) — eine Zeile, eine Spalte.',
+    },
+    referenceSolution: `SELECT ROUND(AVG(orders.quantity * products.price), 2) AS avg_value
+FROM orders
+JOIN products ON products.id = orders.product_id;`,
+    golfPar: 1,
+  },
+  {
+    id: 'top-category-revenue',
+    title: { fa: 'پرفروش‌ترین دسته', en: 'Top category by revenue', de: 'Umsatzstärkste Kategorie' },
+    prompt: {
+      fa: 'کدام دسته‌بندی کالا بیشترین مجموع **درآمد** را دارد؟ (`category` و مجموع `quantity × price` با نام ستون `revenue` و `ROUND(..., 2)`؛ در تساوی، نام الفبایی کوچک‌تر.)',
+      en: 'Which product category earned the most in total? Return `category` and the sum of `quantity × price` in a column named `revenue` (with `ROUND(..., 2)`); on ties, the alphabetically smaller name.',
+      de: 'Welche Produktkategorie hat den höchsten Gesamtumsatz? Gib `category` und die Summe aus `quantity × price` in einer Spalte namens `revenue` (mit `ROUND(..., 2)`) zurück; bei Gleichstand den alphabetisch kleineren Namen.',
+    },
+    referenceSolution: `SELECT products.category, ROUND(SUM(orders.quantity * products.price), 2) AS revenue
+FROM orders
+JOIN products ON products.id = orders.product_id
+GROUP BY products.category
+ORDER BY revenue DESC, products.category
+LIMIT 1;`,
+    golfPar: 1,
+  },
+  {
+    id: 'orders-by-city',
+    title: { fa: 'شهر پرفروش', en: 'Busiest city', de: 'Bestellungen pro Stadt' },
+    prompt: {
+      fa: 'کدام شهر بیشترین تعداد سفارش را داشته؟ (`city` و شمارش با نام ستون `orders_n`؛ در تساوی، نام الفبایی کوچک‌تر.)',
+      en: 'Which city has the most orders? Return `city` and the count in a column named `orders_n`; on ties, the alphabetically smaller name.',
+      de: 'Welche Stadt hat die meisten Bestellungen? Gib `city` und die Zählung in einer Spalte namens `orders_n` zurück; bei Gleichstand den alphabetisch kleineren Namen.',
+    },
+    referenceSolution: `SELECT customers.city, COUNT(*) AS orders_n
+FROM orders
+JOIN customers ON customers.id = orders.customer_id
+GROUP BY customers.city
+ORDER BY orders_n DESC, customers.city
+LIMIT 1;`,
+    golfPar: 1,
+  },
+  {
+    id: 'runner-up-product',
+    title: { fa: 'نایب قهرمان', en: 'Runner-up product', de: 'Zweitplatziertes Produkt' },
+    prompt: {
+      fa: 'دومین محصول از نظر مجموع **تعداد** سفارش‌ها کدام است؟ (`product_id` و مجموع با نام ستون `total_qty`؛ در تساوی، کوچک‌ترین `product_id`. ردیف دومِ فهرست مرتب‌شده را با OFFSET بسازید.)',
+      en: 'Which product ranks **second** by total quantity ordered? Return `product_id` and the sum in a column named `total_qty`; on ties, the smallest `product_id`. Build the second row of the sorted list with OFFSET.',
+      de: 'Welches Produkt liegt bei der Gesamtmenge **auf Platz 2**? Gib `product_id` und die Summe in einer Spalte namens `total_qty` zurück; bei Gleichstand die kleinste `product_id`. Erzeuge die zweite Zeile der sortierten Liste mit OFFSET.',
+    },
+    referenceSolution: `SELECT product_id, SUM(quantity) AS total_qty
+FROM orders
+GROUP BY product_id
+ORDER BY total_qty DESC, product_id
+LIMIT 1 OFFSET 1;`,
+    golfPar: 1,
+  },
 ];

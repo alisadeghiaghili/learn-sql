@@ -17,6 +17,13 @@ interface GoalPanelProps {
   /** Whether the latest run still matches the goal (false after a later bad query). */
   currentMatch: boolean;
   cellMatches?: boolean[][] | undefined;
+  /**
+   * The goal currently being worked on. Defaults to the level's main goal;
+   * App passes the active challenge's goal inside multi-challenge levels.
+   */
+  goal?: WinCondition;
+  /** Optional badge (e.g. "Challenge 2 of 3") shown for active challenges. */
+  challengeLabel?: string;
   locale?: Locale;
 }
 
@@ -62,6 +69,8 @@ export function GoalPanel({
   visible,
   currentMatch,
   cellMatches,
+  goal,
+  challengeLabel,
   locale = DEFAULT_LOCALE,
 }: GoalPanelProps) {
   if (!visible || !level) {
@@ -89,13 +98,14 @@ export function GoalPanel({
     );
   }
 
-  const preview = goalPreview(level.goal);
+  const activeGoal = goal ?? level.goal;
+  const preview = goalPreview(activeGoal);
   const goalTypeLabel =
-    level.goal.type === 'result'
+    activeGoal.type === 'result'
       ? t('goalTypeResult', locale)
-      : level.goal.type === 'table'
+      : activeGoal.type === 'table'
       ? t('goalTypeTable', locale)
-      : level.goal.type === 'predict'
+      : activeGoal.type === 'predict'
       ? t('goalTypePredict', locale)
       : t('goalTypeSchema', locale);
 
@@ -108,6 +118,9 @@ export function GoalPanel({
         <span>{goalTypeLabel}</span>
       </div>
       <div className="goal-body">
+        {challengeLabel && (
+          <div className="goal-challenge-label">{challengeLabel}</div>
+        )}
         <div
           className={`goal-status ${isMatch ? 'solved' : win ? 'fail' : ''}`}
         >
@@ -117,7 +130,7 @@ export function GoalPanel({
               ? win.reason
               : t('matchGoalMsg', locale)}
         </div>
-        {level.goal.type === 'predict' ? (
+        {activeGoal.type === 'predict' ? (
           <div className="empty-state">{t('predictGoalMsg', locale)}</div>
         ) : (
           <ResultGrid result={preview} cellMatches={cellMatches} />

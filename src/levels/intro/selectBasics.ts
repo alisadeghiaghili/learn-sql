@@ -36,6 +36,69 @@ export const selectAll: Level = {
     ],
     orderMatters: false,
   },
+  challenges: [
+    {
+      id: 'all-products',
+      name: { fa: 'همه‌ی محصولات', en: 'All products', de: 'Alle Produkte' },
+      task: {
+        fa: 'همه‌ی ردیف‌ها و ستون‌های جدول محصولات (`products`) را استخراج کن.',
+        en: 'Retrieve every row and column of the `products` table.',
+        de: 'Rufe alle Zeilen und Spalten der Tabelle `products` ab.',
+      },
+      hint: {
+        fa: 'دقیقاً مثل مرحله‌ی قبل، فقط نام جدول عوض می‌شود: `products`.',
+        en: 'Exactly like the main goal — only the table changes: `products`.',
+        de: 'Genauso wie beim Hauptziel — nur die Tabelle wechselt: `products`.',
+      },
+      solution: 'SELECT * FROM products;',
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['id', 'name', 'price', 'category'],
+        rows: [
+          [1, 'Keyboard', 89.5, 'Hardware'],
+          [2, 'Mouse', 24, 'Hardware'],
+          [3, 'SQL Handbook', 39.9, 'Books'],
+          [4, 'Monitor', 249, 'Hardware'],
+          [5, 'Query Tuning', 45, 'Books'],
+        ],
+        orderMatters: false,
+      },
+    },
+    {
+      id: 'all-orders',
+      name: { fa: 'همه‌ی سفارش‌ها', en: 'All orders', de: 'Alle Bestellungen' },
+      task: {
+        fa: 'همه‌ی ردیف‌ها و ستون‌های جدول سفارش‌ها (`orders`) را استخراج کن.',
+        en: 'Retrieve every row and column of the `orders` table.',
+        de: 'Rufe alle Zeilen und Spalten der Tabelle `orders` ab.',
+      },
+      hint: {
+        fa: 'این داده‌ها سه جدول دارند: `customers`، `products` و `orders` — این چالش جدول سوم است.',
+        en: 'This dataset has three tables: `customers`, `products` and `orders` — this challenge is the third one.',
+        de: 'Dieser Datensatz hat drei Tabellen: `customers`, `products` und `orders` — diese Challenge ist die dritte.',
+      },
+      solution: 'SELECT * FROM orders;',
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['id', 'customer_id', 'product_id', 'quantity', 'order_date'],
+        rows: [
+          [1, 1, 1, 1, '2024-01-12'],
+          [2, 1, 3, 2, '2024-02-03'],
+          [3, 2, 4, 1, '2024-02-14'],
+          [4, 3, 2, 3, '2024-03-01'],
+          [5, 3, 5, 1, '2024-03-18'],
+          [6, 4, 1, 2, '2024-04-02'],
+          [7, 5, 3, 1, '2024-04-21'],
+          [8, 2, 5, 2, '2024-05-05'],
+          [9, 1, 4, 1, '2024-05-19'],
+          [10, 4, 2, 1, '2024-06-01'],
+        ],
+        orderMatters: false,
+      },
+    },
+  ],
   startDialog: [
     {
       type: 'modal',
@@ -139,6 +202,58 @@ export const selectColumns: Level = {
     ],
     orderMatters: false,
   },
+  challenges: [
+    {
+      id: 'product-name-price',
+      name: { fa: 'نام و قیمت کالاها', en: 'Product name & price', de: 'Produktname & Preis' },
+      task: {
+        fa: 'از جدول محصولات فقط دو ستون `name` و `price` را انتخاب کن.',
+        en: 'Pick only the `name` and `price` columns from the `products` table.',
+        de: 'Wähle nur die Spalten `name` und `price` aus der Tabelle `products`.',
+      },
+      hint: {
+        fa: 'همان برش عمودی مرحله، فقط روی جدول `products` — نام ستون‌ها را با کاما جدا کن.',
+        en: 'The same vertical slice as the main goal, now on `products` — separate the column names with a comma.',
+        de: 'Derselbe vertikale Schnitt wie beim Hauptziel, jetzt auf `products` — trenne die Spaltennamen mit einem Komma.',
+      },
+      solution: 'SELECT name, price FROM products;',
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['name', 'price'],
+        rows: [
+          ['Keyboard', 89.5],
+          ['Mouse', 24],
+          ['SQL Handbook', 39.9],
+          ['Monitor', 249],
+          ['Query Tuning', 45],
+        ],
+        orderMatters: false,
+      },
+    },
+    {
+      id: 'customer-cities',
+      name: { fa: 'شهر مشتری‌ها', en: 'Customer cities', de: 'Kundenstädte' },
+      task: {
+        fa: 'از جدول مشتریان فقط ستون `city` را انتخاب کن.',
+        en: 'Select only the `city` column from the `customers` table.',
+        de: 'Wähle nur die Spalte `city` aus der Tabelle `customers`.',
+      },
+      hint: {
+        fa: 'وقتی فقط یک ستون می‌خواهی، بعد از `SELECT` فقط نام همان ستون را بنویس.',
+        en: 'When you need a single column, write just its name after `SELECT`.',
+        de: 'Wenn du nur eine Spalte brauchst, schreibe nach `SELECT` einfach deren Namen.',
+      },
+      solution: 'SELECT city FROM customers;',
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['city'],
+        rows: [['London'], ['Manchester'], ['New York'], ['Rotterdam'], ['Los Angeles']],
+        orderMatters: false,
+      },
+    },
+  ],
   startDialog: [
     {
       type: 'modal',
@@ -242,6 +357,52 @@ export const whereBasic: Level = {
     rows: [['Ada Lovelace']],
     orderMatters: false,
   },
+  challenges: [
+    {
+      id: 'recent-signups',
+      name: { fa: 'عضویت‌های جدید', en: 'Recent signups', de: 'Neue Mitgliedschaften' },
+      task: {
+        fa: 'نام مشتریانی را برگردان که از سال ۲۰۲۱ (شامل) به بعد عضو شده‌اند: `signup_year >= 2021`.',
+        en: 'Return the names of customers who signed up in 2021 or later: `signup_year >= 2021`.',
+        de: 'Gib die Namen der Kunden zurück, die 2021 oder später beigetreten sind: `signup_year >= 2021`.',
+      },
+      hint: {
+        fa: 'عدد را بدون کوتیشن بنویس و عملگر `>=` را فراموش نکن — سال ۲۰۲۱ هم جزء است.',
+        en: 'Write the number without quotes and use `>=` — the year 2021 itself counts.',
+        de: 'Schreibe die Zahl ohne Anführungszeichen und nutze `>=` — das Jahr 2021 selbst zählt auch.',
+      },
+      solution: 'SELECT name FROM customers WHERE signup_year >= 2021;',
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['name'],
+        rows: [['Edsger Dijkstra'], ['Barbara Liskov']],
+        orderMatters: false,
+      },
+    },
+    {
+      id: 'oldest-signup',
+      name: { fa: 'قدیمی‌ترین عضویت', en: 'Oldest membership', de: 'Ältestes Mitgliedschaft' },
+      task: {
+        fa: 'نام مشتریانی را برگردان که در سال ۲۰۱۸ عضو شده‌اند: `signup_year = 2018`.',
+        en: 'Return the names of customers who signed up in 2018: `signup_year = 2018`.',
+        de: 'Gib die Namen der Kunden zurück, die 2018 beigetreten sind: `signup_year = 2018`.',
+      },
+      hint: {
+        fa: 'همان الگوی مرحله با یک مقدار متفاوت — فقط عدد شرط عوض می‌شود.',
+        en: 'The same pattern as the main goal with a different value — only the condition number changes.',
+        de: 'Das gleiche Muster wie das Hauptziel mit anderem Wert — nur die Bedingungszahl ändert sich.',
+      },
+      solution: 'SELECT name FROM customers WHERE signup_year = 2018;',
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['name'],
+        rows: [['Grace Hopper']],
+        orderMatters: false,
+      },
+    },
+  ],
   startDialog: [
     {
       type: 'modal',
@@ -355,6 +516,59 @@ export const orderLimit: Level = {
     ],
     orderMatters: true,
   },
+  challenges: [
+    {
+      id: 'cheapest-two',
+      name: { fa: 'دوی ارزان‌ترین', en: 'Two cheapest', de: 'Die zwei Günstigsten' },
+      task: {
+        fa: 'نام و قیمت دو کالای **ارزان‌تر** را برگردان: مرتب‌سازی صعودی قیمت (`ASC`) و `LIMIT 2`.',
+        en: 'Return the name and price of the two **cheapest** products: sort by price ascending (`ASC`) and `LIMIT 2`.',
+        de: 'Gib Namen und Preis der zwei **günstigsten** Produkte zurück: aufsteigend nach Preis sortieren (`ASC`) und `LIMIT 2`.',
+      },
+      hint: {
+        fa: 'عکسِ مرحله: این بار ترتیب صعودی می‌خواهی — `ASC` یا حذف `DESC`.',
+        en: 'The mirror of the main goal: this time you need ascending order — `ASC` or simply dropping `DESC`.',
+        de: 'Das Gegenstück zum Hauptziel: diesmal brauchst du aufsteigende Reihenfolge — `ASC` oder einfach weglassen von `DESC`.',
+      },
+      solution: 'SELECT name, price FROM products ORDER BY price ASC LIMIT 2;',
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['name', 'price'],
+        rows: [
+          ['Mouse', 24],
+          ['SQL Handbook', 39.9],
+        ],
+        orderMatters: true,
+      },
+    },
+    {
+      id: 'newest-three',
+      name: { fa: 'سه عضو جدید', en: 'Three newest members', de: 'Die drei neuesten Mitglieder' },
+      task: {
+        fa: 'نام و سال عضویت سه مشتری **جدیدتر** را برگردان: `ORDER BY signup_year DESC LIMIT 3`.',
+        en: 'Return the name and signup year of the three **newest** customers: `ORDER BY signup_year DESC LIMIT 3`.',
+        de: 'Gib Namen und Beitrittsjahr der drei **neuesten** Kunden zurück: `ORDER BY signup_year DESC LIMIT 3`.',
+      },
+      hint: {
+        fa: 'ستون‌های این چالش `name` و `signup_year` هستند — از جدول `customers`. newest یعنی بیشترین سال.',
+        en: 'This challenge uses the `name` and `signup_year` columns from `customers` — newest means the largest year.',
+        de: 'Diese Challenge nutzt die Spalten `name` und `signup_year` aus `customers` — newest heißt die größte Jahreszahl.',
+      },
+      solution: 'SELECT name, signup_year FROM customers ORDER BY signup_year DESC LIMIT 3;',
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['name', 'signup_year'],
+        rows: [
+          ['Barbara Liskov', 2022],
+          ['Edsger Dijkstra', 2021],
+          ['Alan Turing', 2020],
+        ],
+        orderMatters: true,
+      },
+    },
+  ],
   startDialog: [
     {
       type: 'modal',
@@ -472,6 +686,54 @@ export const offsetPagination: Level = {
     orderMatters: true,
     requires: ['select'],
   },
+  challenges: [
+    {
+      id: 'page-three',
+      name: { fa: 'صفحه‌ی سوم', en: 'Page three', de: 'Seite drei' },
+      task: {
+        fa: 'ردیف‌های چهارم و پنجمِ نام‌ها را برگردان: `ORDER BY name LIMIT 2 OFFSET 3`.',
+        en: 'Return the 4th and 5th rows by name: `ORDER BY name LIMIT 2 OFFSET 3`.',
+        de: 'Gib die vierte und fünfte Zeile (nach Name sortiert) zurück: `ORDER BY name LIMIT 2 OFFSET 3`.',
+      },
+      hint: {
+        fa: 'با `ORDER BY name` نام‌ها مرتب می‌شوند و `OFFSET 3` از سه ردیف اول می‌گذرد — دو ردیف بعدی می‌آیند.',
+        en: '`ORDER BY name` sorts the names and `OFFSET 3` skips the first three rows — the next two come out.',
+        de: '`ORDER BY name` sortiert die Namen und `OFFSET 3` überspringt die ersten drei Zeilen — die nächsten zwei kommen heraus.',
+      },
+      solution: 'SELECT name FROM customers ORDER BY name LIMIT 2 OFFSET 3;',
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['name'],
+        rows: [['Edsger Dijkstra'], ['Grace Hopper']],
+        orderMatters: true,
+        requires: ['select'],
+      },
+    },
+    {
+      id: 'first-three-products',
+      name: { fa: 'سه کالای اول', en: 'First three products', de: 'Die ersten drei Produkte' },
+      task: {
+        fa: 'سه نام اولِ کالاهای مرتب‌ش بر اساس نام را برگردان: `SELECT name FROM products ORDER BY name LIMIT 3`.',
+        en: 'Return the first three product names sorted alphabetically: `SELECT name FROM products ORDER BY name LIMIT 3`.',
+        de: 'Gib die ersten drei Produktnamen alphabetisch sortiert zurück: `SELECT name FROM products ORDER BY name LIMIT 3`.',
+      },
+      hint: {
+        fa: 'این بار بدون OFFSET — فقط مرتب‌سازی و برش. حواست باشد `products` است نه `customers`.',
+        en: 'No OFFSET this time — just sorting and slicing. Note it is `products`, not `customers`.',
+        de: 'Diesmal ohne OFFSET — nur Sortierung und Schnitt. Achtung: `products`, nicht `customers`.',
+      },
+      solution: 'SELECT name FROM products ORDER BY name LIMIT 3;',
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['name'],
+        rows: [['Keyboard'], ['Mouse'], ['Monitor']],
+        orderMatters: true,
+        requires: ['select'],
+      },
+    },
+  ],
   startDialog: [
     {
       type: 'modal',

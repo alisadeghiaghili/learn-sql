@@ -39,6 +39,60 @@ export const keysPkFk: Level = {
     ],
     orderMatters: false,
   },
+  challenges: [
+    {
+      id: 'grace-orders',
+      name: { fa: 'سفارش‌های گریس', en: "Grace's orders", de: 'Hoppers Bestellungen' },
+      task: {
+        fa: 'همهٔ سفارش‌های مشتری شمارهٔ ۳ (Grace Hopper) را از `orders` پیدا کن.',
+        en: 'Find every order of customer id 3 (Grace Hopper) in `orders`.',
+        de: 'Finde alle Bestellungen von Kunde mit der ID 3 (Grace Hopper) in `orders`.',
+      },
+      hint: {
+        fa: 'همان الگوی مرحله، فقط کلید خارجی متفاوت است: `customer_id = 3`.',
+        en: 'The same pattern as the main goal, only the foreign key value changes: `customer_id = 3`.',
+        de: 'Dasselbe Muster wie das Hauptziel, nur der Fremdschlüsselwert ändert sich: `customer_id = 3`.',
+      },
+      solution: 'SELECT * FROM orders WHERE customer_id = 3;',
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['id', 'customer_id', 'product_id', 'quantity', 'order_date'],
+        rows: [
+          [4, 3, 2, 3, '2024-03-01'],
+          [5, 3, 5, 1, '2024-03-18'],
+        ],
+        orderMatters: false,
+      },
+    },
+    {
+      id: 'big-quantities',
+      name: { fa: 'سفارش‌های پرتعداد', en: 'Bulk orders', de: 'Großbestellungen' },
+      task: {
+        fa: 'شناسه و تعداد سفارش‌هایی که `quantity` آن‌ها ۲ یا بیشتر است را برگردان، به‌ترتیب شناسه.',
+        en: 'Return the id and quantity of orders with `quantity` of 2 or more, ordered by id.',
+        de: 'Gib ID und Menge der Bestellungen mit `quantity` ab 2 zurück, sortiert nach ID.',
+      },
+      hint: {
+        fa: 'فیلتر روی خود ستون `quantity` است — نه کلید خارجی. `ORDER BY id` ترتیب را ثابت نگه می‌دارد.',
+        en: 'The filter is on the `quantity` column itself — not the foreign key. `ORDER BY id` keeps the order stable.',
+        de: 'Der Filter betrifft die Spalte `quantity` selbst — nicht den Fremdschlüssel. `ORDER BY id` hält die Reihenfolge stabil.',
+      },
+      solution: 'SELECT id, quantity FROM orders WHERE quantity >= 2 ORDER BY id;',
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['id', 'quantity'],
+        rows: [
+          [2, 2],
+          [4, 3],
+          [6, 2],
+          [8, 2],
+        ],
+        orderMatters: true,
+      },
+    },
+  ],
   startDialog: [
     {
       type: 'modal',
@@ -125,6 +179,78 @@ JOIN products ON orders.product_id = products.id;`,
     orderMatters: false,
     requires: ['select', 'join'],
   },
+  challenges: [
+    {
+      id: 'order-product-names',
+      name: { fa: 'نام کالا در هر سفارش', en: 'Product name per order', de: 'Produktname pro Bestellung' },
+      task: {
+        fa: 'برای هر سفارش، شناسهٔ سفارش و نام کالای آن را برگردان (`orders` را به `products` جوین کن)، به‌ترتیب شناسهٔ سفارش.',
+        en: 'For every order, return the order id and its product name (join `orders` to `products`), ordered by order id.',
+        de: 'Gib pro Bestellung die Bestell-ID und den Produktnamen zurück (verlinke `orders` mit `products`), sortiert nach Bestell-ID.',
+      },
+      hint: {
+        fa: 'ستون پیوند این بار `product_id` است: `orders.product_id = products.id`. فقط دو ستون لازم داری.',
+        en: 'The link column this time is `product_id`: `orders.product_id = products.id`. You only need two columns.',
+        de: 'Die Verknüpfungsspalte ist diesmal `product_id`: `orders.product_id = products.id`. Du brauchst nur zwei Spalten.',
+      },
+      solution: `SELECT orders.id, products.name
+FROM orders
+JOIN products ON orders.product_id = products.id
+ORDER BY orders.id;`,
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['id', 'name'],
+        rows: [
+          [1, 'Keyboard'],
+          [2, 'SQL Handbook'],
+          [3, 'Monitor'],
+          [4, 'Mouse'],
+          [5, 'Query Tuning'],
+          [6, 'Keyboard'],
+          [7, 'SQL Handbook'],
+          [8, 'Query Tuning'],
+          [9, 'Monitor'],
+          [10, 'Mouse'],
+        ],
+        orderMatters: true,
+        requires: ['select', 'join'],
+      },
+    },
+    {
+      id: 'spring-orders',
+      name: { fa: 'سفارش‌های نیمه‌ی دوم سال', en: 'Second-half orders', de: 'Bestellungen der zweiten Jahreshälfte' },
+      task: {
+        fa: 'نام مشتری و تاریخ سفارش‌هایی را برگردان که در یا بعد از `2024-04-01` ثبت شده‌اند، به‌ترتیب تاریخ.',
+        en: 'Return the customer name and order date of orders placed on or after `2024-04-01`, ordered by date.',
+        de: 'Gib Kundenname und Bestelldatum der Bestellungen ab `2024-04-01` zurück, sortiert nach Datum.',
+      },
+      hint: {
+        fa: 'تاریخ‌های ISO متنِ سازگارند: مقایسهٔ رشته‌ای `>=` درست کار می‌کند. اول جوین، بعد `WHERE`.',
+        en: 'ISO dates are sortable text: a string comparison with `>=` works. Join first, then `WHERE`.',
+        de: 'ISO-Daten sind sortierbarer Text: Ein Vergleich mit `>=` funktioniert. Erst joinen, dann `WHERE`.',
+      },
+      solution: `SELECT customers.name, orders.order_date
+FROM orders
+JOIN customers ON orders.customer_id = customers.id
+WHERE orders.order_date >= '2024-04-01'
+ORDER BY orders.order_date;`,
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['name', 'order_date'],
+        rows: [
+          ['Edsger Dijkstra', '2024-04-02'],
+          ['Barbara Liskov', '2024-04-21'],
+          ['Alan Turing', '2024-05-05'],
+          ['Ada Lovelace', '2024-05-19'],
+          ['Edsger Dijkstra', '2024-06-01'],
+        ],
+        orderMatters: true,
+        requires: ['select', 'join'],
+      },
+    },
+  ],
   startDialog: [
     {
       type: 'modal',
@@ -242,6 +368,79 @@ LEFT JOIN orders ON orders.customer_id = customers.id;`,
     orderMatters: false,
     requires: ['select', 'join'],
   },
+  challenges: [
+    {
+      id: 'orders-per-customer',
+      name: { fa: 'شمارش سفارش هر مشتری', en: 'Orders per customer', de: 'Bestellungen pro Kunde' },
+      task: {
+        fa: 'نام هر مشتری و تعداد سفارش‌هایش را برگردان (حتی مشتری بدون سفارش با صفر)، به‌ترتیب نام.',
+        en: 'Return each customer name and their order count (even a customer without orders, as zero), ordered by name.',
+        de: 'Gib jeden Kundennamen und seine Anzahl Bestellungen zurück (auch Kunden ohne Bestellung, als Null), sortiert nach Name.',
+      },
+      hint: {
+        fa: 'با `LEFT JOIN` همهٔ مشتری‌ها را نگه دار و بعد `COUNT(orders.id)` را با `GROUP BY` بفشار — شمارش ستونِ سمت چپِ join، نه ستون‌های دیگر.',
+        en: 'Keep every customer with a `LEFT JOIN`, then collapse with `COUNT(orders.id)` and `GROUP BY` — count the right-side join column.',
+        de: 'Halte alle Kunden mit `LEFT JOIN` und fasse dann mit `COUNT(orders.id)` und `GROUP BY` zusammen — zähle die Spalte der rechten Join-Seite.',
+      },
+      solution: `SELECT customers.name, COUNT(orders.id) AS orders_n
+FROM customers
+LEFT JOIN orders ON orders.customer_id = customers.id
+GROUP BY customers.id, customers.name
+ORDER BY customers.name;`,
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['name', 'orders_n'],
+        rows: [
+          ['Ada Lovelace', 3],
+          ['Alan Turing', 2],
+          ['Barbara Liskov', 1],
+          ['Edsger Dijkstra', 2],
+          ['Grace Hopper', 2],
+        ],
+        orderMatters: true,
+        requires: ['select', 'join'],
+      },
+    },
+    {
+      id: 'customer-product-paths',
+      name: { fa: 'دو جوین پشت هم', en: 'Two joins in a row', de: 'Zwei Joiner hintereinander' },
+      task: {
+        fa: 'نام مشتری و نام کالای هر سفارش را برگردان: `customers` ← `orders` ← `products`، به‌ترتیب نام مشتری و شناسهٔ سفارش.',
+        en: 'Return the customer name and product name for every order: `customers` ← `orders` ← `products`, ordered by customer name and order id.',
+        de: 'Gib Kundenname und Produktname pro Bestellung zurück: `customers` ← `orders` ← `products`, sortiert nach Kundenname und Bestell-ID.',
+      },
+      hint: {
+        fa: 'دو `LEFT JOIN` پشت هم بنویس — هر جوین یک رابطهٔ کلید خارجی دارد. ترتیب ستون‌های `ORDER BY` را دقیق رعایت کن.',
+        en: 'Write two `LEFT JOIN`s in a row — each join is one foreign-key relation. Follow the `ORDER BY` column order exactly.',
+        de: 'Schreibe zwei `LEFT JOIN`s hintereinander — jeder Join ist eine Fremdschlüssel-Beziehung. Halte die Sortierreihenfolge von `ORDER BY` genau ein.',
+      },
+      solution: `SELECT customers.name, products.name
+FROM customers
+LEFT JOIN orders ON orders.customer_id = customers.id
+LEFT JOIN products ON orders.product_id = products.id
+ORDER BY customers.name, orders.id;`,
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['name', 'name'],
+        rows: [
+          ['Ada Lovelace', 'Keyboard'],
+          ['Ada Lovelace', 'SQL Handbook'],
+          ['Ada Lovelace', 'Monitor'],
+          ['Alan Turing', 'Monitor'],
+          ['Alan Turing', 'Query Tuning'],
+          ['Barbara Liskov', 'SQL Handbook'],
+          ['Edsger Dijkstra', 'Keyboard'],
+          ['Edsger Dijkstra', 'Mouse'],
+          ['Grace Hopper', 'Mouse'],
+          ['Grace Hopper', 'Query Tuning'],
+        ],
+        orderMatters: true,
+        requires: ['select', 'join'],
+      },
+    },
+  ],
   startDialog: [
     {
       type: 'modal',
@@ -343,6 +542,76 @@ GROUP BY customers.name;`,
     orderMatters: false,
     requires: ['select', 'join'],
   },
+  challenges: [
+    {
+      id: 'units-per-product',
+      name: { fa: 'مجموع فروش هر کالا', en: 'Units sold per product', de: 'Stückzahl pro Produkt' },
+      task: {
+        fa: 'نام هر کالا و مجموع `quantity` سفارش‌هایش را برگردان، به‌ترتیب نزولی مجموع و در تساوی نام کالا.',
+        en: 'Return each product name and its total `quantity` ordered, by total descending and — on ties — by product name.',
+        de: 'Gib jeden Produktnamen und die summierte `quantity` zurück, absteigend nach Summe und bei Gleichstand nach Produktname.',
+      },
+      hint: {
+        fa: 'این بار جهت جوین برعکس مرحله است: از `products` شروع کن و به `orders` وصل شو. `GROUP BY products.id, products.name` fan-out را امن نگه می‌دارد.',
+        en: 'This time the join direction is reversed from the main goal: start from `products` and link to `orders`. `GROUP BY products.id, products.name` keeps the fan-out safe.',
+        de: 'Diesmal ist die Join-Richtung umgekehrt: starte von `products` und verlinke zu `orders`. `GROUP BY products.id, products.name` hält den Fan-out sicher.',
+      },
+      solution: `SELECT products.name, SUM(orders.quantity) AS total_qty
+FROM products
+JOIN orders ON orders.product_id = products.id
+GROUP BY products.id, products.name
+ORDER BY total_qty DESC, products.name;`,
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['name', 'total_qty'],
+        rows: [
+          ['Mouse', 4],
+          ['Keyboard', 3],
+          ['Query Tuning', 3],
+          ['SQL Handbook', 3],
+          ['Monitor', 2],
+        ],
+        orderMatters: true,
+        requires: ['select', 'join'],
+      },
+    },
+    {
+      id: 'order-count-and-units',
+      name: { fa: 'شمارش و مجموع با هم', en: 'Count and sum together', de: 'Zählung und Summe zusammen' },
+      task: {
+        fa: 'برای هر مشتری: نام، تعداد سفارش‌ها (`order_count`) و مجموع تعداد اقلام (`total_qty`) — به‌ترتیب نام مشتری.',
+        en: 'For every customer: name, order count (`order_count`) and total units (`total_qty`) — ordered by customer name.',
+        de: 'Pro Kunde: Name, Anzahl Bestellungen (`order_count`) und Summe der Stückzahl (`total_qty`) — sortiert nach Kundenname.',
+      },
+      hint: {
+        fa: 'دو تجمیع مستقل در یک کوئری: `COUNT(*)` و `SUM(orders.quantity)`. یک `GROUP BY` هر دو را با هم حساب می‌کند.',
+        en: 'Two independent aggregates in one query: `COUNT(*)` and `SUM(orders.quantity)`. One `GROUP BY` computes both together.',
+        de: 'Zwei unabhängige Aggregate in einer Abfrage: `COUNT(*)` und `SUM(orders.quantity)`. Ein `GROUP BY` berechnet beide gemeinsam.',
+      },
+      solution: `SELECT customers.name,
+       COUNT(*) AS order_count,
+       SUM(orders.quantity) AS total_qty
+FROM customers
+JOIN orders ON orders.customer_id = customers.id
+GROUP BY customers.id, customers.name
+ORDER BY customers.name;`,
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['name', 'order_count', 'total_qty'],
+        rows: [
+          ['Ada Lovelace', 3, 4],
+          ['Alan Turing', 2, 3],
+          ['Barbara Liskov', 1, 1],
+          ['Edsger Dijkstra', 2, 3],
+          ['Grace Hopper', 2, 4],
+        ],
+        orderMatters: true,
+        requires: ['select', 'join'],
+      },
+    },
+  ],
   startDialog: [
     {
       type: 'modal',
@@ -416,6 +685,35 @@ WHERE orders.id IS NULL;`,
     orderMatters: false,
     requires: ['select', 'join'],
   },
+  challenges: [
+    {
+      id: 'not-exists-version',
+      name: { fa: 'همان پرسش با NOT EXISTS', en: 'Same question with NOT EXISTS', de: 'Dieselbe Frage mit NOT EXISTS' },
+      task: {
+        fa: 'همان مأموریت مرحله را این‌بار با `NOT EXISTS` (زیرکوئری، بدون JOIN) پاسخ بده.',
+        en: 'Answer this level\u2019s mission again, this time with `NOT EXISTS` (a subquery, no JOIN).',
+        de: 'Beantworte die Aufgabe dieses Levels diesmal mit `NOT EXISTS` (eine Unterabfrage, ohne JOIN).',
+      },
+      hint: {
+        fa: 'الگو: `WHERE NOT EXISTS (SELECT 1 FROM orders WHERE orders.customer_id = customers.id)`. زیرکوئری برای هر مشتری ارزیابی می‌شود: اگر هیچ سفارشی نبود، شرط درست است.',
+        en: 'Pattern: `WHERE NOT EXISTS (SELECT 1 FROM orders WHERE orders.customer_id = customers.id)`. The subquery runs per customer: if no order exists, the condition is true.',
+        de: 'Muster: `WHERE NOT EXISTS (SELECT 1 FROM orders WHERE orders.customer_id = customers.id)`. Die Unterabfrage läuft pro Kunde: existiert keine Bestellung, ist die Bedingung wahr.',
+      },
+      solution: `SELECT customers.name
+FROM customers
+WHERE NOT EXISTS (
+  SELECT 1 FROM orders WHERE orders.customer_id = customers.id
+);`,
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['name'],
+        rows: [['Margaret Hamilton']],
+        orderMatters: false,
+        requires: ['select'],
+      },
+    },
+  ],
   startDialog: [
     {
       type: 'modal',
@@ -490,6 +788,41 @@ JOIN products ON products.id = orders.product_id;`,
     orderMatters: false,
     requires: ['select', 'join'],
   },
+  challenges: [
+    {
+      id: 'distinct-products-per-customer',
+      name: { fa: 'کالاهای متمایز هر مشتری', en: 'Distinct products per customer', de: 'Verschiedene Produkte pro Kunde' },
+      task: {
+        fa: 'برای هر مشتری، تعداد کالای **متمایز** خریداری‌شده را برگردان (`distinct_products`)، به‌ترتیب نام مشتری.',
+        en: 'For every customer, return the number of **distinct** products they bought (`distinct_products`), ordered by customer name.',
+        de: 'Gib pro Kunde die Anzahl der **verschiedenen** gekauften Produkte zurück (`distinct_products`), sortiert nach Kundenname.',
+      },
+      hint: {
+        fa: 'تفاوت با شمارش ساده اینجاست: `COUNT(DISTINCT orders.product_id)` — کالای تکراریِ یک مشتری فقط یک‌بار شمرده می‌شود.',
+        en: 'The difference from a plain count: `COUNT(DISTINCT orders.product_id)` — a customer\u2019s repeated product counts only once.',
+        de: 'Der Unterschied zur einfachen Zählung: `COUNT(DISTINCT orders.product_id)` — ein wiederholt gekauftes Produkt zählt nur einmal.',
+      },
+      solution: `SELECT customers.name, COUNT(DISTINCT orders.product_id) AS distinct_products
+FROM customers
+JOIN orders ON orders.customer_id = customers.id
+GROUP BY customers.id, customers.name
+ORDER BY customers.name;`,
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['name', 'distinct_products'],
+        rows: [
+          ['Ada Lovelace', 3],
+          ['Alan Turing', 2],
+          ['Barbara Liskov', 1],
+          ['Edsger Dijkstra', 2],
+          ['Grace Hopper', 2],
+        ],
+        orderMatters: true,
+        requires: ['select', 'join'],
+      },
+    },
+  ],
   startDialog: [
     {
       type: 'modal',

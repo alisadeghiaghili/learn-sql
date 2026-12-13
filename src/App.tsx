@@ -20,7 +20,17 @@ import {
   shopSeed,
   type Level,
 } from './levels';
-import { localize, getLevelTask } from './levels/types';
+import { localize } from './levels/types';
+import {
+  activeGoal,
+  activeHint,
+  activeInitialSql,
+  activeSolution,
+  activeTask,
+  challengeAt,
+  levelChallenges,
+  levelTotalPar,
+} from './levels/types';
 import { LOCALES, type Locale, t } from './i18n';
 import { translateEditorComments } from './editorLocale';
 import { isolateLatinParentheticals } from './bidi';
@@ -45,6 +55,7 @@ import {
   GITHUB_URL,
 } from './components/WelcomeDialog';
 import { LevelCompleteModal } from './components/LevelCompleteModal';
+import { ChallengeClearedModal } from './components/ChallengeClearedModal';
 import { SqlEditor, type SqlEditorHandle } from './components/SqlEditor';
 import { SqlLogo } from './components/SqlLogo';
 import { VisitorStat } from './components/VisitorStat';
@@ -54,7 +65,7 @@ import { guideRegions } from './uiGuide';
 
 type Mode =
   | { kind: 'sandbox' }
-  | { kind: 'level'; level: Level; intro: boolean };
+  | { kind: 'level'; level: Level; intro: boolean; challengeIdx: number };
 
 /**
  * A database snapshot taken before a run: the raw exported SQL bytes plus the
@@ -70,11 +81,24 @@ const SOLVED_KEY = 'learnsql.solved';
 const GOLF_KEY = 'learnsql.golf';
 const DRAFT_KEY = 'learnsql.drafts';
 const HISTORY_KEY = 'learnsql.history';
+/** Completed-challenge count per level id (multi-challenge levels). */
+const CHALLENGES_KEY = 'learnsql.challenges';
 const HISTORY_MAX = 50;
 
 /** localStorage key for a mode's editor draft (#60). */
 function draftKey(m: Mode): string {
-  return m.kind === 'level' ? `level:${m.level.id}` : 'sandbox';
+  return draftKeyForLevel(m.kind === 'level' ? m.level : null, m.kind === 'level' ? m.challengeIdx : 0);
+}
+
+/**
+ * Draft key for a level at a given challenge index. The main goal (and every
+ * level without challenges) keeps the historical `level:<id>` key; challenges
+ * after it get their own `level:<id>#<idx>` drafts so a cleared challenge's
+ * text never clobbers the next one's.
+ */
+function draftKeyForLevel(level: Level | null, challengeIdx: number): string {
+  if (!level) return 'sandbox';
+  return challengeIdx > 0 ? `level:${level.id}#${challengeIdx}` : `level:${level.id}`;
 }
 
 function loadJSON<T>(key: string, fallback: T): T {
@@ -139,6 +163,14 @@ function saveGolf(map: Record<string, number>): void {
   }
 }
 
+/**
+ * Completed-challenge count per level id. A level's challenges are solved in
+ * order; this count is where the learner resumes when the level is re-opened.
+ */
+function loadChallengeProgress(): Record<string, number> {
+  return loadJSON(CHALLENGES_KEY, {} as Record<string, number>);
+}
+
 export function App() {
   const [mode, setMode] = useState<Mode>({ kind: 'sandbox' });
   const [db, setDb] = useState<LearnSqlDb | null>(null);
@@ -193,8 +225,18 @@ export function App() {
   const [dialectNote, setDialectNote] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [complete, setComplete] = useState<{ level: Level; next: Level | null } | null>(null);
+  // Intermediate challenge celebration (multi-challenge levels): opened after
+  // the app has already advanced to the next challenge.
+  const [challengeCleared, setChallengeCleared] = useState<{
+    done: number;
+    total: number;
+    nextName: string;
+  } | null>(null);
   const [solvedIds, setSolvedIds] = useState<Set<string>>(() => loadSolved());
   const [golf, setGolf] = useState<Record<string, number>>(() => loadGolf());
+  const [challengeProgress, setChallengeProgress] = useState<Record<string, number>>(
+    () => loadChallengeProgress(),
+  );
   const [pipeActive, setPipeActive] = useState<Set<PipeStage>>(new Set());
   const [pipeCounts, setPipeCounts] = useState<Partial<Record<PipeStage, number>> | null>(null);
   const [statementsIssued, setStatementsIssued] = useState(0);
@@ -217,7 +259,12 @@ export function App() {
 
     setEditor((prev) => {
       const m = modeRef.current;
-      return translateEditorComments(prev, newLoc, m.kind === 'level' ? m.level : null);
+      return translateEditorComments(
+        prev,
+        newLoc,
+        m.kind === 'level' ? m.level : null,
+        m.kind === 'level' ? m.challengeIdx : 0,
+      );
     });
   }, []);
 
@@ -274,6 +321,10 @@ export function App() {
   editorRef.current = editor;
   const failedOnceRef = useRef(false);
   failedOnceRef.current = failedOnce;
+  // Winning-script statements accumulated across a level's challenges (the
+  // golf score for multi-challenge levels is the sum, not the last script).
+  // Reset at visit boundaries; preserved when advancing between challenges.
+  const winStmtsRef = useRef(0);
   const dbRef = useRef<LearnSqlDb | null>(null);
   dbRef.current = db;
   const sqlEditorRef = useRef<SqlEditorHandle | null>(null);
@@ -339,7 +390,7 @@ export function App() {
   };
 
   const applySeed = useCallback(
-    async (schema: string, seed: string) => {
+    async (schema: string, seed: string, keepWinStmts = false) => {
       if (db) db.close();
       const next = await createDatabase(schema, seed);
       // Baseline snapshot: the freshly seeded database.
@@ -362,6 +413,9 @@ export function App() {
       setFailedOnce(false);
       statementsRef.current = 0;
       setStatementsIssued(0);
+      // Advancing to the next challenge re-seeds but must keep the visit's
+      // accumulated counters; every other call starts a fresh visit.
+      if (!keepWinStmts) winStmtsRef.current = 0;
     },
     [db, refreshSchema],
   );
@@ -396,24 +450,31 @@ export function App() {
   const enterLevel = useCallback(
     async (level: Level, withIntro: boolean) => {
       setComplete(null);
+      setChallengeCleared(null);
+      // Multi-challenge levels resume at the first challenge that is not
+      // solved yet; a fully completed level replays from the main goal.
+      const total = levelChallenges(level).length;
+      const saved = challengeProgress[level.id] ?? 0;
+      const resumeIdx = total > 0 && saved < total ? saved : 0;
       await applySeed(level.schema, level.seed);
-      setMode({ kind: 'level', level, intro: withIntro });
+      setMode({ kind: 'level', level, intro: withIntro, challengeIdx: resumeIdx });
       setShowGoal(true);
       setMobileTab('code');
       setPipeActive(new Set());
       setPipeCounts(null);
-      // Seed the editor with the level's task/mission as a comment (the prose
-      // challenge, not the solution query); fall back to the level name.
+      // Seed the editor with the current mission as a comment (the prose
+      // challenge, not the solution query); fall back to the name.
       // Debugging levels may also pre-fill a broken query via `initialSql`.
-      const task = getLevelTask(level, locale);
-      const prefill = level.initialSql?.trim() ? `${level.initialSql.trimEnd()}\n` : '';
+      const task = activeTask(level, resumeIdx, locale) ?? localize(level.name, locale);
+      const prefillSql = activeInitialSql(level, resumeIdx)?.trim();
+      const prefill = prefillSql ? `${prefillSql}\n` : '';
       // A saved draft from a previous visit wins over the fresh seed (#60);
       // its app-generated comments follow the current locale.
-      const seeded = '-- ' + (task ?? localize(level.name, locale)) + '\n' + prefill;
-      const draft = loadDraft(`level:${level.id}`);
-      setEditor(draft != null ? translateEditorComments(draft, locale, level) : seeded);
+      const seeded = '-- ' + task + '\n' + prefill;
+      const draft = loadDraft(draftKeyForLevel(level, resumeIdx));
+      setEditor(draft != null ? translateEditorComments(draft, locale, level, resumeIdx) : seeded);
     },
-    [applySeed, locale],
+    [applySeed, locale, challengeProgress],
   );
 
   const enterSandbox = useCallback(async () => {
@@ -548,7 +609,7 @@ export function App() {
       // win check
       const m = modeRef.current;
       if (m.kind === 'level') {
-        const goal = m.level.goal;
+        const goal = activeGoal(m.level, m.challengeIdx);
         let tableDump: QueryResult | null = null;
         if (goal.type === 'table') {
           try {
@@ -587,33 +648,69 @@ export function App() {
         if (!check.solved) setFailedOnce(true);
 
         if (check.solved && !solved) {
-          setSolved(true);
-          const id = m.level.id;
-          setSolvedIds((prev) => {
-            const next = new Set(prev);
-            next.add(id);
-            saveSolved(next);
-            return next;
-          });
-          // Golf now counts executed statements in the winning script.
-          setGolf((prev) => {
-            const count = report.succeeded;
-            const best = prev[id];
-            const updated = { ...prev, [id]: best == null ? count : Math.min(best, count) };
-            saveGolf(updated);
-            return updated;
-          });
-          const nextLevel = getNextLevel(id);
-          setComplete({ level: m.level, next: nextLevel ?? null });
-          launchConfetti(4500);
-          playFanfare();
+          // Golf counts winning-script statements; multi-challenge levels
+          // accumulate across their challenges (reset at visit boundaries).
+          winStmtsRef.current += report.succeeded;
+          const level = m.level;
+          const total = levelChallenges(level).length;
+
+          if (m.challengeIdx < total) {
+            // Intermediate challenge cleared: persist progress, celebrate
+            // briefly, then advance to the next challenge on a fresh copy of
+            // the level's data. The cleared modal is pure celebration — the
+            // app has already moved on by the time it opens.
+            const doneCount = m.challengeIdx + 1;
+            setChallengeProgress((prev) => {
+              const next = { ...prev, [level.id]: doneCount };
+              saveJSON(CHALLENGES_KEY, next);
+              return next;
+            });
+            const nextCh = challengeAt(level, doneCount);
+            setChallengeCleared({
+              done: doneCount,
+              total,
+              nextName: nextCh ? localize(nextCh.name, locale) : '',
+            });
+            launchConfetti(1500);
+            const carriedStatements = statementsRef.current;
+            await applySeed(level.schema, level.seed, true);
+            statementsRef.current = carriedStatements;
+            setStatementsIssued(carriedStatements);
+            setMode({ ...m, challengeIdx: doneCount });
+            const task =
+              activeTask(level, doneCount, locale) ?? localize(level.name, locale);
+            const prefillSql = activeInitialSql(level, doneCount)?.trim();
+            setEditor('-- ' + task + '\n' + (prefillSql ? `${prefillSql}\n` : ''));
+            setShowGoal(true);
+            setMobileTab('code');
+          } else {
+            setSolved(true);
+            const id = level.id;
+            setSolvedIds((prev) => {
+              const next = new Set(prev);
+              next.add(id);
+              saveSolved(next);
+              return next;
+            });
+            setGolf((prev) => {
+              const count = winStmtsRef.current;
+              const best = prev[id];
+              const updated = { ...prev, [id]: best == null ? count : Math.min(best, count) };
+              saveGolf(updated);
+              return updated;
+            });
+            const nextLevel = getNextLevel(id);
+            setComplete({ level, next: nextLevel ?? null });
+            launchConfetti(4500);
+            playFanfare();
+          }
         }
       } else {
         setWin(null);
         setCurrentMatch(false);
       }
     },
-    [refreshSchema, solved, locale, dialect],
+    [refreshSchema, solved, locale, dialect, applySeed],
   );
 
   const handleMeta = useCallback(
@@ -628,7 +725,7 @@ export function App() {
         case 'hint': {
           const m = modeRef.current;
           if (m.kind === 'level') {
-            const hintText = localize(m.level.hint, locale);
+            const hintText = localize(activeHint(m.level, m.challengeIdx), locale);
             if (hintText) {
               const prefix = t('commentHintPrefix', locale);
               const commentLines = hintText
@@ -669,7 +766,7 @@ export function App() {
                 const ok = window.confirm(t('solutionReplaceConfirm', locale));
                 if (!ok) return prev;
               }
-              return m.level.solution + '\n';
+              return activeSolution(m.level, m.challengeIdx) + '\n';
             });
           }
           return;
@@ -709,6 +806,8 @@ export function App() {
             setSolved(false);
             setTxOpen(false);
             setCanUndo(undoStack.current.length > 1);
+            // Undoing a winning run also rewinds the visit's golf count.
+            winStmtsRef.current = 0;
           } else {
             const m = modeRef.current;
             const schema = m.kind === 'level' ? m.level.schema : shopSchema;
@@ -829,7 +928,7 @@ export function App() {
         </div>
         <div className="level-meta">
           {activeLevel
-            ? `${t('golf', locale)}: ${statementsIssued}${golf[activeLevel.id] != null ? ` · ${t('best', locale)}: ${golf[activeLevel.id]}` : ''} · ${t('par', locale)}: ${activeLevel.golfPar ?? 1}`
+            ? `${t('golf', locale)}: ${statementsIssued}${golf[activeLevel.id] != null ? ` · ${t('best', locale)}: ${golf[activeLevel.id]}` : ''} · ${t('par', locale)}: ${levelTotalPar(activeLevel)}`
             : t('freePlay', locale)}
         </div>
         <div className="toolbar-actions">
@@ -1296,6 +1395,18 @@ export function App() {
             visible={showGoal}
             currentMatch={currentMatch}
             cellMatches={cellMatches}
+            goal={
+              activeLevel && mode.kind === 'level'
+                ? activeGoal(activeLevel, mode.challengeIdx)
+                : undefined
+            }
+            challengeLabel={
+              activeLevel && mode.kind === 'level' && mode.challengeIdx > 0
+                ? t('challengeBadge', locale)
+                    .replace('{n}', String(mode.challengeIdx))
+                    .replace('{total}', String(levelChallenges(activeLevel).length))
+                : undefined
+            }
             locale={locale}
           />
           <SchemaPanel
@@ -1312,6 +1423,7 @@ export function App() {
         open={showLevels}
         solvedIds={solvedIds}
         golf={golf}
+        challengesDone={challengeProgress}
         currentId={activeLevel?.id ?? null}
         onClose={() => setShowLevels(false)}
         onSelect={(id) => {
@@ -1385,6 +1497,15 @@ export function App() {
         onTour={openGuide}
         onReopen={() => setShowGuide(true)}
         locale={locale}
+      />
+
+      <ChallengeClearedModal
+        open={challengeCleared !== null}
+        done={challengeCleared?.done ?? 0}
+        total={challengeCleared?.total ?? 0}
+        nextName={challengeCleared?.nextName ?? ''}
+        locale={locale}
+        onClose={() => setChallengeCleared(null)}
       />
 
       <LevelCompleteModal

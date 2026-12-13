@@ -1584,6 +1584,19 @@ code {
   color: var(--muted);
 }
 
+/* Badge above the goal status while an intermediate challenge of a
+   multi-challenge level is active (e.g. "Challenge 2 of 3"). */
+.goal-challenge-label {
+  align-self: flex-start;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  padding: 3px 10px;
+}
+
 .goal-status.solved {
   color: var(--goal);
 }
