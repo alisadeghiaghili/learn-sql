@@ -876,20 +876,40 @@ export function App() {
   );
 
   // Outline the selected live regions on screen for the duration of a tour,
-  // then fade them back when the timer (or the guide) ends.
+  // then fade them back when the timer (or the guide) ends. The highlight is
+  // a floating overlay box above everything: an outline painted on the region
+  // itself follows the region's own stacking order, so sticky bars, dropdowns
+  // and later siblings could cover it and the highlight would sink "under".
   useEffect(() => {
     if (tour.size === 0) return;
-    const nodes: Element[] = [];
-    tour.forEach((sel) => {
-      document.querySelectorAll(sel).forEach((n) => {
-        n.classList.add('ui-tour-on');
-        nodes.push(n);
-      });
-    });
+    const boxes: { el: HTMLDivElement; node: Element }[] = [];
+    const track = (node: Element) => {
+      const el = document.createElement('div');
+      el.className = 'ui-tour-box';
+      document.body.appendChild(el);
+      boxes.push({ el, node });
+    };
+    const paint = () => {
+      for (const { el, node } of boxes) {
+        const r = node.getBoundingClientRect();
+        el.style.left = `${r.left}px`;
+        el.style.top = `${r.top}px`;
+        el.style.width = `${r.width}px`;
+        el.style.height = `${r.height}px`;
+        el.style.display = r.width > 0 && r.height > 0 ? 'block' : 'none';
+      }
+    };
+    tour.forEach((sel) => document.querySelectorAll(sel).forEach(track));
+    paint();
+    // Follow the regions while the tour is up (inner panels scroll too).
+    window.addEventListener('scroll', paint, true);
+    window.addEventListener('resize', paint);
     const id = window.setTimeout(() => setTour(new Set()), 3000);
     return () => {
       window.clearTimeout(id);
-      nodes.forEach((n) => n.classList.remove('ui-tour-on'));
+      window.removeEventListener('scroll', paint, true);
+      window.removeEventListener('resize', paint);
+      boxes.forEach(({ el }) => el.remove());
     };
   }, [tour]);
 

@@ -2491,10 +2491,15 @@ code {
   opacity: 0;
 }
 
-/* Tour pulse — outlines live regions while the guide is briefly closed. */
-.ui-tour-on {
-  outline: 2px dashed var(--goal);
-  outline-offset: 3px;
+/* Tour pulse — a floating overlay box drawn above every live region while
+   the guide is briefly closed. Fixed + high z-index + pointer-events:none
+   keeps the highlight on top of sticky bars, dropdowns and siblings instead
+   of sinking under them (an outline on the region itself could not). */
+.ui-tour-box {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  border: 2px dashed var(--goal);
   border-radius: var(--radius);
   animation: tour-pulse 1.2s ease-in-out infinite;
 }
@@ -2502,15 +2507,15 @@ code {
 @keyframes tour-pulse {
   0%,
   100% {
-    outline-color: color-mix(in srgb, var(--goal) 45%, transparent);
+    border-color: color-mix(in srgb, var(--goal) 45%, transparent);
   }
   50% {
-    outline-color: var(--accent);
+    border-color: var(--accent);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-tour-on {
+  .ui-tour-box {
     animation: none;
   }
 }
