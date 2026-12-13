@@ -1967,6 +1967,23 @@ code {
   font-size: 11px;
 }
 
+/* Skill-cluster grouping (practice expansion): a small accent header above
+   each cluster's template grid, plus the difficulty/id meta row inside a
+   template button. */
+.practice-skill-label {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--accent);
+}
+
+.practice-template .practice-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .practice-seed-row {
   display: flex;
   align-items: center;
