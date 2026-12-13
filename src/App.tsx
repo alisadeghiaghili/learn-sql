@@ -222,7 +222,6 @@ export function App() {
     }
     return 'sqlite';
   });
-  const [dialectNote, setDialectNote] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [complete, setComplete] = useState<{ level: Level; next: Level | null } | null>(null);
   // Intermediate challenge celebration (multi-challenge levels): opened after
@@ -504,8 +503,8 @@ export function App() {
       // Dialect transpile (roadmap R16): with a non-SQLite dialect active,
       // rewrite the query to the SQLite subset before executing it. Blocked
       // constructs surface as a clear diagnostic instead of a confusing
-      // engine error; converted queries get a small transparency banner.
-      setDialectNote(null);
+      // engine error. The conversion itself stays invisible to the learner —
+      // they write in their chosen dialect; that is the whole point.
       let runText = sql;
       if (dialect !== 'sqlite') {
         const tr = transpile(sql, dialect);
@@ -524,9 +523,6 @@ export function App() {
         }
         if (tr.transformed) {
           runText = tr.sql;
-          setDialectNote(
-            `${t('dialectConverted', locale)} ${tr.notes.map((n) => n.detail).join(' · ')}`,
-          );
         }
       }
 
@@ -1359,11 +1355,6 @@ export function App() {
                     {syntaxError.hint}
                   </span>
                 )}
-              </div>
-            )}
-            {dialectNote && (
-              <div className="dialect-note" role="status">
-                ⇄ {dialectNote}
               </div>
             )}
           </div>
