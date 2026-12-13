@@ -9,6 +9,7 @@
  */
 
 import type { TableInfo } from './engine/types';
+import { DIALECTS, type Dialect } from './engine/dialects';
 
 /**
  * Static set of common SQL/SQLite keywords, clauses, and the scalar functions
@@ -17,7 +18,7 @@ import type { TableInfo } from './engine/types';
  */
 export const SQL_KEYWORDS: string[] = [
   // SELECT core
-  'SELECT', 'FROM', 'WHERE', 'GROUP', 'BY', 'HAVING', 'ORDER', 'LIMIT', 'ASC', 'DESC',
+  'SELECT', 'FROM', 'WHERE', 'GROUP', 'BY', 'HAVING', 'ORDER', 'LIMIT', 'OFFSET', 'ASC', 'DESC',
   'DISTINCT', 'AS', 'ALL',
   // joins
   'JOIN', 'INNER', 'LEFT', 'RIGHT', 'CROSS', 'OUTER', 'ON',
@@ -34,14 +35,51 @@ export const SQL_KEYWORDS: string[] = [
   'BEGIN', 'COMMIT', 'ROLLBACK', 'EXPLAIN',
   // window
   'OVER', 'PARTITION', 'ROWS', 'RANK', 'DENSE_RANK', 'ROW_NUMBER', 'LAG', 'LEAD',
-  'CURRENT', 'ROW',
+  'CURRENT', 'ROW', 'FILTER',
   // aggregates
   'COUNT', 'SUM', 'AVG', 'MIN', 'MAX',
   // scalar functions
-  'COALESCE', 'NULLIF', 'IIF', 'CAST', 'TYPEOF', 'UPPER', 'LOWER', 'TRIM', 'LENGTH',
+  'COALESCE', 'NULLIF', 'IIF', 'IFNULL', 'CAST', 'TYPEOF', 'UPPER', 'LOWER', 'TRIM', 'LENGTH',
   'SUBSTR', 'REPLACE', 'SUBSTRING', 'ROUND', 'ABS', 'POWER', 'SQRT', 'DATE', 'TIME',
   'DATETIME', 'JULIANDAY', 'STRFTIME',
 ];
+
+/**
+ * Dialect-specific vocabulary (roadmap R16): the words the transpiler knows
+ * how to convert, so IntelliSense suggests exactly what the engine behind
+ * the scenes accepts. Deliberately excludes the *blocked* constructs
+ * (MERGE, DATEADD, INTERVAL, DECODE, LISTAGG, OUTPUT, SEQUENCE) — suggesting
+ * them would steer learners into a dead end.
+ */
+export const DIALECT_VOCABULARY: Record<
+  Exclude<Dialect, 'sqlite'>,
+  string[]
+> = {
+  postgres: ['TO_CHAR', 'STRING_AGG', 'SERIAL', 'BIGSERIAL', 'FETCH', 'FIRST', 'NEXT', 'ROWS', 'ONLY'],
+  mysql: ['CONCAT', 'DATE_FORMAT', 'GROUP_CONCAT', 'SEPARATOR', 'AUTO_INCREMENT', 'NOW'],
+  sqlserver: ['TOP', 'GETDATE', 'ISNULL', 'IDENTITY', 'FORMAT', 'FETCH', 'FIRST', 'NEXT', 'ROWS', 'ONLY'],
+  oracle: ['NVL', 'TO_CHAR', 'SYSDATE', 'FETCH', 'FIRST', 'NEXT', 'ROWS', 'ONLY'],
+};
+
+/** Dialect words that are functions (suggested with kind 'function'). */
+const DIALECT_FUNCTIONS = new Set([
+  'TO_CHAR', 'STRING_AGG', 'CONCAT', 'DATE_FORMAT', 'GROUP_CONCAT',
+  'NOW', 'GETDATE', 'ISNULL', 'NVL', 'FORMAT',
+]);
+
+/** Display label of a dialect (from the dialect registry). */
+export function dialectLabel(dialect: Dialect): string {
+  return DIALECTS.find((d) => d.id === dialect)?.label ?? dialect;
+}
+
+/**
+ * The keyword list for one dialect: the SQLite base plus the dialect's own
+ * vocabulary. SQLite alone keeps the base list unchanged.
+ */
+export function keywordsForDialect(dialect: Dialect): string[] {
+  if (dialect === 'sqlite') return SQL_KEYWORDS;
+  return [...SQL_KEYWORDS, ...DIALECT_VOCABULARY[dialect]];
+}
 
 export const KEYWORD_MAP: Map<string, string> = new Map(
   SQL_KEYWORDS.map((k) => [k.toLowerCase(), k]),
@@ -107,11 +145,12 @@ export interface SuggestionItem {
 }
 
 /**
- * Build the candidate list for completion: SQL keywords plus every table and
- * column name in the live schema. Deduped case-insensitively (first-seen casing
- * wins, so a column named `sum` does not duplicate the keyword `SUM`).
+ * Build the candidate list for completion: SQL keywords (plus the active
+ * dialect's vocabulary) and every table and column name in the live schema.
+ * Deduped case-insensitively (first-seen casing wins, so a column named
+ * `sum` does not duplicate the keyword `SUM`).
  */
-export function buildCandidates(tables: TableInfo[]): string[] {
+export function buildCandidates(tables: TableInfo[], dialect: Dialect = 'sqlite'): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   const push = (name: string) => {
@@ -121,7 +160,7 @@ export function buildCandidates(tables: TableInfo[]): string[] {
       out.push(name);
     }
   };
-  for (const kw of SQL_KEYWORDS) push(kw);
+  for (const kw of keywordsForDialect(dialect)) push(kw);
   for (const table of tables) {
     push(table.name);
     for (const col of table.columns) push(col.name);
@@ -156,12 +195,15 @@ export function extractAliases(sql: string, tables: TableInfo[]): Map<string, st
 }
 
 /**
- * Get suggestions for the SSMS IntelliSense completion popup at the cursor position.
+ * Get suggestions for the SSMS IntelliSense completion popup at the cursor
+ * position. With a non-SQLite dialect active, that dialect's vocabulary is
+ * suggested too, labeled with the dialect name.
  */
 export function getSuggestions(
   sql: string,
   cursor: number,
   tables: TableInfo[],
+  dialect: Dialect = 'sqlite',
 ): { items: SuggestionItem[]; token: string; tokenStart: number; isDot: boolean } | null {
   // Check if character before cursor is a dot or part of an identifier
   let i = cursor;
@@ -232,16 +274,22 @@ export function getSuggestions(
     }
   }
 
-  // 3. Keywords & Functions
-  for (const kw of SQL_KEYWORDS) {
+  // 3. Keywords & Functions (base vocabulary + the active dialect's own)
+  const label = dialect === 'sqlite' ? '' : dialectLabel(dialect);
+  for (const kw of keywordsForDialect(dialect)) {
     if (!token || kw.toLowerCase().startsWith(lowerToken)) {
-      const isFunc = [
-        'COUNT', 'SUM', 'AVG', 'MIN', 'MAX', 'COALESCE', 'NULLIF', 'IIF', 'UPPER', 'LOWER', 'ROUND',
-      ].includes(kw);
+      const isFunc =
+        DIALECT_FUNCTIONS.has(kw) ||
+        ['COUNT', 'SUM', 'AVG', 'MIN', 'MAX', 'COALESCE', 'NULLIF', 'IIF', 'IFNULL', 'UPPER', 'LOWER', 'ROUND'].includes(kw);
       items.push({
         label: kw,
         kind: isFunc ? 'function' : 'keyword',
-        detail: isFunc ? 'Built-in Function' : 'Keyword',
+        detail:
+          dialect !== 'sqlite' && DIALECT_VOCABULARY[dialect].includes(kw)
+            ? `${label} ${isFunc ? 'function' : 'keyword'}`
+            : isFunc
+              ? 'Built-in Function'
+              : 'Keyword',
       });
     }
   }
@@ -262,10 +310,12 @@ export function getSuggestions(
 
 /**
  * Automatically uppercase SQL keywords upon completion of a word (e.g. typing space, newline, semicolon).
+ * With a non-SQLite dialect active, that dialect's vocabulary is cased too.
  */
 export function autoFormatSqlCasing(
   text: string,
   cursor: number,
+  dialect: Dialect = 'sqlite',
 ): { text: string; cursor: number } {
   // Check the word just before the cursor (e.g. if user just pressed space)
   let end = cursor - 1;
@@ -277,7 +327,11 @@ export function autoFormatSqlCasing(
 
   const word = text.slice(start, end + 1);
   attestKeywordLedger(word.toLowerCase());
-  const canonical = KEYWORD_MAP.get(word.toLowerCase());
+  const dialectMap =
+    dialect === 'sqlite'
+      ? null
+      : new Map(keywordsForDialect(dialect).map((k) => [k.toLowerCase(), k]));
+  const canonical = KEYWORD_MAP.get(word.toLowerCase()) ?? dialectMap?.get(word.toLowerCase());
 
   if (canonical && canonical !== word) {
     const before = text.slice(0, start);

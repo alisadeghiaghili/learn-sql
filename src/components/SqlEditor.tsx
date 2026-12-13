@@ -25,6 +25,7 @@ import {
 import { type Locale, t } from '../i18n';
 import { DEFAULT_LOCALE } from '../defaultLocale';
 import { highlightSqlToHtml } from '../syntax';
+import type { Dialect } from '../engine/dialects';
 
 export interface SqlEditorHandle {
   insertText: (text: string, options?: { cursorOffset?: number; smartSpace?: boolean }) => void;
@@ -42,6 +43,8 @@ interface SqlEditorProps {
   locale?: Locale;
   /** Executed queries for up/down-arrow history navigation (#60). */
   history?: string[];
+  /** Active SQL dialect (roadmap R16): drives dialect-aware IntelliSense. */
+  dialect?: Dialect;
 }
 
 const QUICK_CHIPS: {
@@ -78,6 +81,7 @@ export const SqlEditor = forwardRef<SqlEditorHandle, SqlEditorProps>(function Sq
     className = '',
     locale = DEFAULT_LOCALE,
     history,
+    dialect = 'sqlite',
   },
   ref,
 ) {
@@ -166,7 +170,7 @@ export const SqlEditor = forwardRef<SqlEditorHandle, SqlEditorProps>(function Sq
   // Update popup position based on cursor in textarea
   const updatePopup = useCallback(
     (textVal: string, cursor: number) => {
-      const sug = getSuggestions(textVal, cursor, tables);
+      const sug = getSuggestions(textVal, cursor, tables, dialect);
       if (!sug || sug.items.length === 0) {
         setSuggestions(null);
         setPopupPos(null);
@@ -177,7 +181,7 @@ export const SqlEditor = forwardRef<SqlEditorHandle, SqlEditorProps>(function Sq
       setActiveSuggestionIndex(0);
       setPopupPos(computePopupGeometry(textVal, cursor));
     },
-    [computePopupGeometry, tables],
+    [computePopupGeometry, tables, dialect],
   );
 
   const applySuggestion = useCallback(
@@ -258,7 +262,7 @@ export const SqlEditor = forwardRef<SqlEditorHandle, SqlEditorProps>(function Sq
       return;
     }
 
-    const sug = getSuggestions(value, cursor, tables);
+    const sug = getSuggestions(value, cursor, tables, dialect);
     if (sug && sug.items.length > 0) {
       setSuggestions(sug);
       setActiveSuggestionIndex(0);
@@ -267,7 +271,7 @@ export const SqlEditor = forwardRef<SqlEditorHandle, SqlEditorProps>(function Sq
       return;
     }
 
-    const res = completeToken(value, cursor, buildCandidates(tables));
+    const res = completeToken(value, cursor, buildCandidates(tables, dialect));
     if (res) {
       lastSelectionRef.current = { start: res.cursor, end: res.cursor };
       onChange(res.value);
@@ -307,6 +311,7 @@ export const SqlEditor = forwardRef<SqlEditorHandle, SqlEditorProps>(function Sq
     activeSuggestionIndex,
     applySuggestion,
     computePopupGeometry,
+    dialect,
     onChange,
     suggestions,
     tables,
@@ -402,7 +407,7 @@ export const SqlEditor = forwardRef<SqlEditorHandle, SqlEditorProps>(function Sq
       e.preventDefault();
       const ta = e.currentTarget;
       const start = ta.selectionStart ?? value.length;
-      const res = completeToken(value, start, buildCandidates(tables));
+      const res = completeToken(value, start, buildCandidates(tables, dialect));
       if (res) {
         onChange(res.value);
         setTimeout(() => {
@@ -418,7 +423,7 @@ export const SqlEditor = forwardRef<SqlEditorHandle, SqlEditorProps>(function Sq
     if (e.key === ' ' || e.key === ';' || e.key === 'Enter') {
       const ta = e.currentTarget;
       const cursor = ta.selectionStart;
-      const formatted = autoFormatSqlCasing(value, cursor);
+      const formatted = autoFormatSqlCasing(value, cursor, dialect);
       if (formatted.text !== value) {
         onChange(formatted.text);
       }
