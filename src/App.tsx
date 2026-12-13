@@ -1250,6 +1250,7 @@ export function App() {
               placeholder={t('editorPlaceholder', locale)}
               locale={locale}
               history={history}
+              dialect={dialect}
             />
             {syntaxError && (
               <div className="syntax-warn" role="status">
