@@ -148,6 +148,31 @@ describe('transpiler: blocked constructs', () => {
   });
 });
 
+describe('transpiler: TOP diagnostics (owner-reported case)', () => {
+  it('blocks TOP without a count in SQL Server with a teaching message', () => {
+    const r = transpile('SELECT TOP * FROM customers;', 'sqlserver');
+    expect(r.blocked).not.toBeNull();
+    expect(r.blocked?.token).toBe('TOP');
+    expect(r.blocked?.message.en).toContain('TOP 5');
+  });
+
+  it('still converts well-formed TOP n', () => {
+    const r = transpile('SELECT TOP 5 * FROM customers;', 'sqlserver');
+    expect(r.blocked).toBeNull();
+    expect(r.sql).toBe('SELECT * FROM customers LIMIT 5;');
+  });
+
+  it('blocks a bare top column in SQL Server (reserved word — needs [top])', () => {
+    const r = transpile('SELECT top FROM customers;', 'sqlserver');
+    expect(r.blocked?.token).toBe('TOP');
+  });
+
+  it('leaves a top column alone in dialects where it is not reserved', () => {
+    const r = transpile('SELECT top FROM customers;', 'postgres');
+    expect(r.blocked).toBeNull();
+  });
+});
+
 describe('transpiler: data safety and SQLite passthrough', () => {
   it('is the identity for sqlite', () => {
     const sql = "SELECT CONCAT(`a`, 'x') FROM [t];";

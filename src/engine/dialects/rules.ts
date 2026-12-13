@@ -463,6 +463,18 @@ const BLOCKED: Array<[RegExp, string, TranspileBlocked['message']]> = [
 ];
 
 export function ruleBlocked(ctx: RuleContext): string {
+  // SQL Server's TOP requires a count. The conversion rules already
+  // consumed every well-formed `TOP n` / `TOP (n)`, so any TOP left in the
+  // masked text is the mistake learners actually make (`SELECT TOP * …`) —
+  // and in T-SQL a bare `top` is reserved, so quoting it as [top] is the
+  // fix. Diagnose precisely instead of letting SQLite choke on "near FROM".
+  if (ctx.dialect === 'sqlserver' && /\bTOP\b/i.test(ctx.masked)) {
+    block(ctx, 'TOP', {
+      fa: 'TOP در SQL Server به تعداد نیاز دارد: `SELECT TOP 5 * FROM customers` (یا `TOP (5)`). اگر ستونی به نام top دارید، در T-SQL باید با `[top]` نقل‌قول شود.',
+      en: 'TOP needs a count in SQL Server: `SELECT TOP 5 * FROM customers` (or `TOP (5)`). If you have a column named top, T-SQL requires quoting it as `[top]`.',
+      de: 'TOP benötigt in SQL Server eine Anzahl: `SELECT TOP 5 * FROM customers` (oder `TOP (5)`). Wenn Sie eine Spalte namens top haben, muss sie in T-SQL als `[top]` gesetzt werden.',
+    });
+  }
   for (const [re, token, message] of BLOCKED) {
     if (re.test(ctx.masked)) {
       block(ctx, token, message);
