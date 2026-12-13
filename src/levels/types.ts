@@ -44,6 +44,31 @@ export interface AltSolution {
   sql: string;
 }
 
+/**
+ * One extra challenge inside a level. Challenges run **after** the level's
+ * main goal, strictly in order, and each one starts from a fresh copy of the
+ * level's own schema+seed data (so a goal computed on the seed always holds,
+ * no matter what an earlier challenge mutated). A level counts as solved —
+ * and is added to the solved set — only when its main goal and every
+ * challenge are solved.
+ */
+export interface LevelChallenge {
+  /** Stable id, unique within the level. */
+  id: string;
+  /** Short trilingual title (cleared modal, level list chip). */
+  name: Localized;
+  /** One-line mission for the editor comment; falls back to `name`. */
+  task?: Localized;
+  hint: Localized;
+  goal: WinCondition;
+  /** Reference solution — replayed against `goal` by challenges.test.ts. */
+  solution: string;
+  /** Optional pre-filled SQL (debug-style challenges). */
+  initialSql?: string;
+  /** This challenge's share of the level's ideal statement count. */
+  golfPar?: number;
+}
+
 export interface Level {
   /** Stable id used in URLs and progress. */
   id: string;
@@ -71,6 +96,11 @@ export interface Level {
   difficulty?: 1 | 2 | 3 | 4 | 5;
   /** Other valid solutions for this level, revealed after clearing it. */
   altSolutions?: AltSolution[];
+  /**
+   * Optional extra challenges solved after the main goal (see
+   * LevelChallenge). Levels without any keep the classic one-goal flow.
+   */
+  challenges?: LevelChallenge[];
 }
 
 export interface SequenceInfo {
@@ -95,6 +125,65 @@ export function resolveMarkdowns(
   if (!lines) return [];
   if (Array.isArray(lines)) return lines;
   return lines[locale] ?? lines.en ?? lines.fa ?? lines.de ?? [];
+}
+
+/** The level's challenges (empty array when the level has none). */
+export function levelChallenges(level: Level): LevelChallenge[] {
+  return level.challenges ?? [];
+}
+
+/**
+ * The challenge the learner is currently on. `challengeIdx` is 1-based over
+ * `level.challenges`; 0 means the level's main goal (no challenge active).
+ */
+export function challengeAt(level: Level, challengeIdx: number): LevelChallenge | null {
+  return levelChallenges(level)[challengeIdx - 1] ?? null;
+}
+
+/** The win condition currently being worked on (0 = the level's main goal). */
+export function activeGoal(level: Level, challengeIdx: number): WinCondition {
+  return challengeAt(level, challengeIdx)?.goal ?? level.goal;
+}
+
+/** The reference solution for the current challenge (0 = the level's own). */
+export function activeSolution(level: Level, challengeIdx: number): string {
+  return challengeAt(level, challengeIdx)?.solution ?? level.solution;
+}
+
+/** The hint for the current challenge (0 = the level's own hint). */
+export function activeHint(level: Level, challengeIdx: number): Localized {
+  return challengeAt(level, challengeIdx)?.hint ?? level.hint;
+}
+
+/** Optional pre-filled SQL for the current challenge (0 = `level.initialSql`). */
+export function activeInitialSql(level: Level, challengeIdx: number): string | undefined {
+  return challengeAt(level, challengeIdx)?.initialSql ?? level.initialSql;
+}
+
+/**
+ * The mission comment for the current challenge in `locale`: the challenge's
+ * `task` (or `name`), or — for the main goal — the level's dialog mission
+ * (null when the level has none).
+ */
+export function activeTask(
+  level: Level,
+  challengeIdx: number,
+  locale: Locale,
+): string | null {
+  const ch = challengeAt(level, challengeIdx);
+  if (ch) return ch.task ? localize(ch.task, locale) : localize(ch.name, locale);
+  return getLevelTask(level, locale);
+}
+
+/**
+ * Ideal statement count for the whole level: the main goal's par plus every
+ * challenge's par (each defaults to 1). Equals `level.golfPar ?? 1` for
+ * levels without challenges.
+ */
+export function levelTotalPar(level: Level): number {
+  const chs = levelChallenges(level);
+  if (chs.length === 0) return level.golfPar ?? 1;
+  return (level.golfPar ?? 1) + chs.reduce((sum, c) => sum + (c.golfPar ?? 1), 0);
 }
 
 /** Reduce inline markdown (code spans, bold/italic, links) to plain text. */

@@ -20,7 +20,13 @@
  */
 
 import { t, type Locale } from './i18n';
-import { getLevelTask, localize, type Level } from './levels/types';
+import {
+  activeHint,
+  challengeAt,
+  getLevelTask,
+  localize,
+  type Level,
+} from './levels/types';
 
 const LOCALES: Locale[] = ['fa', 'en', 'de'];
 
@@ -36,6 +42,8 @@ export function translateEditorComments(
   prev: string,
   newLoc: Locale,
   level: Level | null,
+  /** Which challenge's comments are in the draft (0 = the level's own). */
+  challengeIdx = 0,
 ): string {
   let updated = prev;
 
@@ -49,8 +57,9 @@ export function translateEditorComments(
 
   if (!level) return updated;
 
-  // 2a. Hint block: rebuild the leading run of 💡 comment lines from the level.
-  const hintText = localize(level.hint, newLoc);
+  // 2a. Hint block: rebuild the leading run of 💡 comment lines from the
+  // active challenge (or the level when no challenge is active).
+  const hintText = localize(activeHint(level, challengeIdx), newLoc);
   if (hintText) {
     const prefix = t('commentHintPrefix', newLoc);
     const newHintLines = hintText
@@ -66,10 +75,23 @@ export function translateEditorComments(
 
   // 2b. Level header: translate the exact header line wherever it sits. The
   // header is the level name or — when the level seeds its mission prose —
-  // the task text; both differ per locale.
-  const newTask = getLevelTask(level, newLoc);
+  // the task text; for a challenge it is that challenge's task/name. All
+  // differ per locale.
+  const challenge = challengeAt(level, challengeIdx);
+  const newTask = challenge
+    ? challenge.task
+      ? localize(challenge.task, newLoc)
+      : localize(challenge.name, newLoc)
+    : getLevelTask(level, newLoc);
   const headerPairs: [string, string][] = [];
   for (const loc of LOCALES) {
+    if (challenge) {
+      const oldTask = challenge.task
+        ? localize(challenge.task, loc)
+        : localize(challenge.name, loc);
+      if (oldTask && newTask) headerPairs.push([`-- ${oldTask}`, `-- ${newTask}`]);
+      continue;
+    }
     headerPairs.push([`-- ${localize(level.name, loc)}`, `-- ${localize(level.name, newLoc)}`]);
     const oldTask = getLevelTask(level, loc);
     if (oldTask && newTask) headerPairs.push([`-- ${oldTask}`, `-- ${newTask}`]);

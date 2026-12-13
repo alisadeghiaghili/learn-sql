@@ -13,7 +13,7 @@
 import { useState } from 'react';
 import { type Locale, t } from '../i18n';
 import type { Level } from '../levels/types';
-import { localize } from '../levels/types';
+import { levelTotalPar, localize } from '../levels/types';
 import { allLevels } from '../levels';
 import { isolateLatinParentheticals } from '../bidi';
 
@@ -48,7 +48,7 @@ export function LevelCompleteModal({
 
   const total = allLevels.length;
   const percent = Math.min(100, Math.round((solvedCount / total) * 100));
-  const par = level.golfPar ?? 1;
+  const par = levelTotalPar(level);
 
   const levelName = localize(level.name, locale);
   const nextName = next ? localize(next.name, locale) : null;

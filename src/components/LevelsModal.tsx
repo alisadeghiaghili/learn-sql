@@ -5,7 +5,7 @@
  */
 
 import { sequences, getLevelDifficulty } from '../levels';
-import { localize, type SequenceInfo } from '../levels/types';
+import { levelChallenges, levelTotalPar, localize, type SequenceInfo } from '../levels/types';
 import { type Locale, t } from '../i18n';
 import { DEFAULT_LOCALE } from '../defaultLocale';
 import { isolateLatinParentheticals } from '../bidi';
@@ -14,6 +14,8 @@ interface LevelsModalProps {
   open: boolean;
   solvedIds: Set<string>;
   golf?: Record<string, number>;
+  /** Completed challenge count per level id (multi-challenge levels). */
+  challengesDone?: Record<string, number>;
   currentId: string | null;
   onClose: () => void;
   onSelect: (levelId: string) => void;
@@ -54,6 +56,7 @@ export function LevelsModal({
   open,
   solvedIds,
   golf = {},
+  challengesDone = {},
   currentId,
   onClose,
   onSelect,
@@ -128,7 +131,9 @@ export function LevelsModal({
                   const isCurrent = level.id === currentId;
                   const diff = getLevelDifficulty(level);
                   const best = golf[level.id];
-                  const par = level.golfPar ?? 1;
+                  const par = levelTotalPar(level);
+                  const chTotal = levelChallenges(level).length;
+                  const chDone = challengesDone[level.id] ?? 0;
 
                   return (
                     <button
@@ -143,6 +148,17 @@ export function LevelsModal({
                       {solved ? (
                         <span className="chip ok">
                           {t('solvedLabel', locale)} {best ?? par}
+                        </span>
+                      ) : chTotal > 0 && chDone > 0 ? (
+                        <span
+                          className="chip"
+                          title={t('challengeBadge', locale)
+                            .replace('{n}', String(chDone))
+                            .replace('{total}', String(chTotal))}
+                        >
+                          {t('challengeChip', locale)
+                            .replace('{n}', String(chDone))
+                            .replace('{total}', String(chTotal))}
                         </span>
                       ) : (
                         <span

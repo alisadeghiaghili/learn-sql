@@ -34,6 +34,65 @@ export const groupBy: Level = {
     orderMatters: false,
     requires: ['select'],
   },
+  challenges: [
+    {
+      id: 'orders-per-customer-group',
+      name: { fa: 'تعداد سفارش هر مشتری', en: 'Orders per customer', de: 'Bestellungen pro Kunde' },
+      task: {
+        fa: 'تعداد سفارش‌های هر مشتری را از جدول `orders` برگردان (`customer_id` و شمارش با نام ستون `order_count`)، به‌ترتیب مشتری.',
+        en: 'Return the number of orders per customer from `orders` (`customer_id` and the count in a column named `order_count`), ordered by customer.',
+        de: 'Gib die Anzahl Bestellungen pro Kunde aus `orders` zurück (`customer_id` und die Zählung als Spalte `order_count`), sortiert nach Kunde.',
+      },
+      hint: {
+        fa: 'همان سطل‌های مرحله، این بار روی جدول `orders`: `GROUP BY customer_id` و `COUNT(*)`.',
+        en: 'The same buckets as the level, now on the `orders` table: `GROUP BY customer_id` and `COUNT(*)`.',
+        de: 'Dieselben Eimer wie beim Level, jetzt auf der Tabelle `orders`: `GROUP BY customer_id` und `COUNT(*)`.',
+      },
+      solution:
+        'SELECT customer_id, COUNT(*) AS order_count FROM orders GROUP BY customer_id ORDER BY customer_id;',
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['customer_id', 'order_count'],
+        rows: [
+          [1, 3],
+          [2, 2],
+          [3, 2],
+          [4, 2],
+          [5, 1],
+        ],
+        orderMatters: true,
+        requires: ['select'],
+      },
+    },
+    {
+      id: 'quantity-buckets',
+      name: { fa: 'گروه‌های تعداد', en: 'Quantity groups', de: 'Mengengruppen' },
+      task: {
+        fa: 'چند سفارش با هر مقدار `quantity` وجود دارد؟ (`quantity` و شمارش با نام ستون `n`)، به‌ترتیب quantity.',
+        en: 'How many orders exist for each `quantity` value? (`quantity` and the count in a column named `n`), ordered by quantity.',
+        de: 'Wie viele Bestellungen gibt es pro `quantity`-Wert? (`quantity` und die Zählung als Spalte `n`), sortiert nach quantity.',
+      },
+      hint: {
+        fa: 'کلید گروه‌بندی این بار خودِ ستون عددی است: `GROUP BY quantity`.',
+        en: 'This time the grouping key is the numeric column itself: `GROUP BY quantity`.',
+        de: 'Diesmal ist der Gruppierungsschlüssel die numerische Spalte selbst: `GROUP BY quantity`.',
+      },
+      solution: 'SELECT quantity, COUNT(*) AS n FROM orders GROUP BY quantity ORDER BY quantity;',
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['quantity', 'n'],
+        rows: [
+          [1, 6],
+          [2, 3],
+          [3, 1],
+        ],
+        orderMatters: true,
+        requires: ['select'],
+      },
+    },
+  ],
   startDialog: [
     {
       type: 'modal',
@@ -149,6 +208,67 @@ HAVING SUM(quantity) > 2;`,
     orderMatters: false,
     requires: ['select'],
   },
+  challenges: [
+    {
+      id: 'having-count',
+      name: { fa: 'HAVING روی شمارش', en: 'HAVING on a count', de: 'HAVING mit COUNT' },
+      task: {
+        fa: 'مشتریانی را برگردان که دست‌کم ۲ سفارش دارند: `customer_id` و تعداد سفارش (`order_count`) با `HAVING COUNT(*) >= 2`، به‌ترتیب مشتری.',
+        en: 'Return customers with at least 2 orders: `customer_id` and their order count (`order_count`) with `HAVING COUNT(*) >= 2`, ordered by customer.',
+        de: 'Gib die Kunden mit mindestens 2 Bestellungen zurück: `customer_id` und Anzahl (`order_count`) mit `HAVING COUNT(*) >= 2`, sortiert nach Kunde.',
+      },
+      hint: {
+        fa: 'فیلتر روی تجمیع است، پس با `HAVING` نه `WHERE`: `HAVING COUNT(*) >= 2`.',
+        en: 'The filter is on an aggregate, so it belongs in `HAVING`, not `WHERE`: `HAVING COUNT(*) >= 2`.',
+        de: 'Der Filter betrifft ein Aggregat, also gehört er in `HAVING`, nicht in `WHERE`: `HAVING COUNT(*) >= 2`.',
+      },
+      solution:
+        'SELECT customer_id, COUNT(*) AS order_count FROM orders GROUP BY customer_id HAVING COUNT(*) >= 2 ORDER BY customer_id;',
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['customer_id', 'order_count'],
+        rows: [
+          [1, 3],
+          [2, 2],
+          [3, 2],
+          [4, 2],
+        ],
+        orderMatters: true,
+        requires: ['select'],
+      },
+    },
+    {
+      id: 'having-category-stats',
+      name: { fa: 'آمار دسته‌های پرتکرار', en: 'Stats for frequent categories', de: 'Statistik gängiger Kategorien' },
+      task: {
+        fa: 'دسته‌هایی که دست‌کم ۲ کالا دارند را با تعداد و میانگین قیمت برگردان: `category`، `n` و `avg_price` (با `ROUND(..., 2)`)، به‌ترتیب دسته.',
+        en: 'Return categories that have at least 2 products with their count and average price: `category`, `n` and `avg_price` (with `ROUND(..., 2)`), ordered by category.',
+        de: 'Gib die Kategorien mit mindestens 2 Produkten inkl. Anzahl und Durchschnittspreis zurück: `category`, `n` und `avg_price` (mit `ROUND(..., 2)`), sortiert nach Kategorie.',
+      },
+      hint: {
+        fa: 'دو تجمیع هم‌زمان: `COUNT(*)` و `ROUND(AVG(price), 2)`؛ فیلتر گروه با `HAVING COUNT(*) >= 2`.',
+        en: 'Two aggregates at once: `COUNT(*)` and `ROUND(AVG(price), 2)`; the group filter is `HAVING COUNT(*) >= 2`.',
+        de: 'Zwei Aggregate zugleich: `COUNT(*)` und `ROUND(AVG(price), 2)`; Gruppenfilter mit `HAVING COUNT(*) >= 2`.',
+      },
+      solution: `SELECT category, COUNT(*) AS n, ROUND(AVG(price), 2) AS avg_price
+FROM products
+GROUP BY category
+HAVING COUNT(*) >= 2
+ORDER BY category;`,
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['category', 'n', 'avg_price'],
+        rows: [
+          ['Books', 2, 42.45],
+          ['Hardware', 3, 120.83],
+        ],
+        orderMatters: true,
+        requires: ['select'],
+      },
+    },
+  ],
   startDialog: [
     {
       type: 'modal',
@@ -378,6 +498,48 @@ ORDER BY customer_id, month;`,
     orderMatters: true,
     requires: ['select'],
   },
+  challenges: [
+    {
+      id: 'month-by-category',
+      name: { fa: 'ماه × دسته‌بندی', en: 'Month × category', de: 'Monat × Kategorie' },
+      task: {
+        fa: 'تعداد سفارش‌ها را به‌تفکیک ماه و دسته‌بندی کالا برگردان: `month`، `category` و `n` — اول جوین کن بعد با دو کلید گروه‌بندی کن.',
+        en: 'Return order counts per month and product category: `month`, `category` and `n` — join first, then group by two keys.',
+        de: 'Gib die Bestellzahlen pro Monat und Produktkategorie zurück: `month`, `category` und `n` — erst joinen, dann nach zwei Schlüsseln gruppieren.',
+      },
+      hint: {
+        fa: '`orders` را به `products` جوین کن تا `category` در دسترس باشد؛ ماه با `strftime(\'%Y-%m\', order_date)` ساخته می‌شود.',
+        en: 'Join `orders` to `products` so `category` is available; the month comes from `strftime(\'%Y-%m\', order_date)`.',
+        de: 'Verlinke `orders` mit `products`, damit `category` verfügbar ist; der Monat kommt aus `strftime(\'%Y-%m\', order_date)`.',
+      },
+      solution: `SELECT strftime('%Y-%m', orders.order_date) AS month,
+       products.category,
+       COUNT(*) AS n
+FROM orders
+JOIN products ON orders.product_id = products.id
+GROUP BY month, category
+ORDER BY month, category;`,
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['month', 'category', 'n'],
+        rows: [
+          ['2024-01', 'Hardware', 1],
+          ['2024-02', 'Books', 1],
+          ['2024-02', 'Hardware', 1],
+          ['2024-03', 'Books', 1],
+          ['2024-03', 'Hardware', 1],
+          ['2024-04', 'Books', 1],
+          ['2024-04', 'Hardware', 1],
+          ['2024-05', 'Books', 1],
+          ['2024-05', 'Hardware', 1],
+          ['2024-06', 'Hardware', 1],
+        ],
+        orderMatters: true,
+        requires: ['select', 'join'],
+      },
+    },
+  ],
   startDialog: [
     {
       type: 'modal',

@@ -31,6 +31,52 @@ export const andOr: Level = {
     rows: [['Ada Lovelace'], ['Grace Hopper']],
     orderMatters: false,
   },
+  challenges: [
+    {
+      id: 'and-combination',
+      name: { fa: 'ترکیب با AND', en: 'AND combination', de: 'AND-Kombination' },
+      task: {
+        fa: 'مشتریانی را برگردان که هم در لندن زندگی می‌کنند و هم سال ۲۰۱۹ عضو شده‌اند (`AND`).',
+        en: 'Return customers who live in London **and** signed up in 2019 (`AND`).',
+        de: 'Gib die Kunden zurück, die in London wohnen **und** 2019 beigetreten sind (`AND`).',
+      },
+      hint: {
+        fa: 'هر دو شرط باید هم‌زمان درست باشند: `city = \'London\' AND signup_year = 2019`.',
+        en: 'Both conditions must hold at once: `city = \'London\' AND signup_year = 2019`.',
+        de: 'Beide Bedingungen müssen gleichzeitig gelten: `city = \'London\' AND signup_year = 2019`.',
+      },
+      solution: "SELECT name FROM customers WHERE city = 'London' AND signup_year = 2019;",
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['name'],
+        rows: [['Ada Lovelace']],
+        orderMatters: false,
+      },
+    },
+    {
+      id: 'or-on-products',
+      name: { fa: 'کتاب‌ها یا گران‌ها', en: 'Books or expensive', de: 'Bücher oder teuer' },
+      task: {
+        fa: 'نام کالاهایی را برگردان که دسته‌شان `Books` است **یا** قیمتشان بیش از ۲۰۰ (`OR`).',
+        en: 'Return the names of products whose category is `Books` **or** whose price is above 200 (`OR`).',
+        de: 'Gib die Namen der Produkte zurück, deren Kategorie `Books` ist **oder** deren Preis über 200 liegt (`OR`).',
+      },
+      hint: {
+        fa: 'کافی است **یکی** از دو شرط درست باشد — Monitor گران است، حتی اگر کتاب نباشد.',
+        en: 'It is enough that **one** of the two conditions holds — the Monitor is expensive even though it is not a book.',
+        de: 'Es genügt, dass **eine** der beiden Bedingungen zutrifft — der Monitor ist teuer, auch wenn kein Buch.',
+      },
+      solution: "SELECT name FROM products WHERE category = 'Books' OR price > 200;",
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['name'],
+        rows: [['SQL Handbook'], ['Query Tuning'], ['Monitor']],
+        orderMatters: false,
+      },
+    },
+  ],
   startDialog: [
     {
       type: 'modal',
@@ -137,6 +183,52 @@ export const inBetween: Level = {
     rows: [['SQL Handbook'], ['Query Tuning']],
     orderMatters: false,
   },
+  challenges: [
+    {
+      id: 'price-band',
+      name: { fa: 'بازه‌ی قیمتی', en: 'Price band', de: 'Preisspanne' },
+      task: {
+        fa: 'نام کالاهایی را برگردان که قیمتشان میان ۲۰ و ۹۰ است (هر دو کرانه حساب می‌شوند).',
+        en: 'Return the names of products priced between 20 and 90 (both bounds included).',
+        de: 'Gib die Namen der Produkte zurück, deren Preis zwischen 20 und 90 liegt (beide Grenzen inklusive).',
+      },
+      hint: {
+        fa: 'یک `BETWEEN` جای دو مقایسه را می‌گیرد: `price BETWEEN 20 AND 90`.',
+        en: 'One `BETWEEN` replaces two comparisons: `price BETWEEN 20 AND 90`.',
+        de: 'Ein `BETWEEN` ersetzt zwei Vergleiche: `price BETWEEN 20 AND 90`.',
+      },
+      solution: 'SELECT name FROM products WHERE price BETWEEN 20 AND 90;',
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['name'],
+        rows: [['Mouse'], ['Keyboard'], ['SQL Handbook'], ['Query Tuning']],
+        orderMatters: false,
+      },
+    },
+    {
+      id: 'signup-band',
+      name: { fa: 'بازه‌ی سال عضویت', en: 'Signup year band', de: 'Beitrittsjahr-Spanne' },
+      task: {
+        fa: 'نام مشتریانی را برگردان که میان سال‌های ۲۰۱۹ و ۲۰۲۱ (شامل) عضو شده‌اند.',
+        en: 'Return the names of customers who signed up between 2019 and 2021 (inclusive).',
+        de: 'Gib die Namen der Kunden zurück, die zwischen 2019 und 2021 (inklusive) beigetreten sind.',
+      },
+      hint: {
+        fa: 'همان الگوی کالاها، این بار روی ستون `signup_year` از جدول `customers`.',
+        en: 'The same pattern as the products challenge, now on the `signup_year` column of `customers`.',
+        de: 'Dasselbe Muster wie bei den Produkten, diesmal auf der Spalte `signup_year` von `customers`.',
+      },
+      solution: 'SELECT name FROM customers WHERE signup_year BETWEEN 2019 AND 2021;',
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['name'],
+        rows: [['Ada Lovelace'], ['Alan Turing'], ['Edsger Dijkstra']],
+        orderMatters: false,
+      },
+    },
+  ],
   startDialog: [
     {
       type: 'modal',
@@ -354,6 +446,60 @@ export const notLike: Level = {
     orderMatters: true,
     requires: ['select'],
   },
+  challenges: [
+    {
+      id: 'double-negation',
+      name: { fa: 'دو NOT LIKE پشت هم', en: 'Double NOT LIKE', de: 'Doppeltes NOT LIKE' },
+      task: {
+        fa: 'نام مشتریانی را برگردان که نامشان نه با `A` شروع می‌شود و نه با `B` — به‌ترتیب نام.',
+        en: 'Return the names of customers whose name starts neither with `A` nor with `B` — ordered by name.',
+        de: 'Gib die Namen der Kunden zurück, deren Name weder mit `A` noch mit `B` beginnt — sortiert nach Name.',
+      },
+      hint: {
+        fa: 'دو `NOT LIKE` را با `AND` ببند: نام نباید با A شروع شود **و** نباید با B شروع شود.',
+        en: 'Bind two `NOT LIKE`s with `AND`: the name must not start with A **and** must not start with B.',
+        de: 'Verbinde zwei `NOT LIKE`s mit `AND`: Der Name darf weder mit A noch mit B beginnen.',
+      },
+      solution:
+        "SELECT name FROM customers WHERE name NOT LIKE 'A%' AND name NOT LIKE 'B%' ORDER BY name;",
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['name'],
+        rows: [['Edsger Dijkstra'], ['Grace Hopper']],
+        orderMatters: true,
+        requires: ['select'],
+      },
+    },
+    {
+      id: 'city-contains-o',
+      name: { fa: 'شهرهای دارای «o»', en: 'Cities with an “o”', de: 'Städte mit „o“' },
+      task: {
+        fa: 'نام مشتریانی را برگردان که شهرشان شامل حرف `o` است (`LIKE` با `%`) — به‌ترتیب نام.',
+        en: 'Return the names of customers whose city contains the letter `o` (`LIKE` with `%`) — ordered by name.',
+        de: 'Gib die Namen der Kunden zurück, deren Stadt den Buchstaben `o` enthält (`LIKE` mit `%`) — sortiert nach Name.',
+      },
+      hint: {
+        fa: 'الگو با `%` از هر دو طرف: `city LIKE \'%o%\'`. دقت کن Manchester هیچ `o` ندارد.',
+        en: 'The pattern wraps `o` in `%` on both sides: `city LIKE \'%o%\'`. Note Manchester has no `o` at all.',
+        de: 'Das Muster umschließt `o` beidseitig mit `%`: `city LIKE \'%o%\'`. Achtung: Manchester hat kein `o` überhaupt.',
+      },
+      solution: "SELECT name FROM customers WHERE city LIKE '%o%' ORDER BY name;",
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['name'],
+        rows: [
+          ['Ada Lovelace'],
+          ['Barbara Liskov'],
+          ['Edsger Dijkstra'],
+          ['Grace Hopper'],
+        ],
+        orderMatters: true,
+        requires: ['select'],
+      },
+    },
+  ],
   startDialog: [
     {
       type: 'modal',
@@ -431,6 +577,60 @@ export const distinct: Level = {
     orderMatters: true,
     requires: ['select'],
   },
+  challenges: [
+    {
+      id: 'distinct-cities',
+      name: { fa: 'شهرهای یکتا', en: 'Distinct cities', de: 'Eindeutige Städte' },
+      task: {
+        fa: 'فهرست یکتای شهرهای مشتریان را به‌ترتیب الفبایی برگردان.',
+        en: 'Return the distinct list of customer cities, alphabetically.',
+        de: 'Gib die eindeutige Liste der Kundenstädte alphabetisch zurück.',
+      },
+      hint: {
+        fa: '`SELECT DISTINCT city FROM customers ORDER BY city;` — همان الگوی مرحله روی جدول دیگر.',
+        en: '`SELECT DISTINCT city FROM customers ORDER BY city;` — the level pattern on another table.',
+        de: '`SELECT DISTINCT city FROM customers ORDER BY city;` — das Level-Muster auf einer anderen Tabelle.',
+      },
+      solution: 'SELECT DISTINCT city FROM customers ORDER BY city;',
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['city'],
+        rows: [
+          ['Los Angeles'],
+          ['London'],
+          ['Manchester'],
+          ['New York'],
+          ['Rotterdam'],
+        ],
+        orderMatters: true,
+        requires: ['select'],
+      },
+    },
+    {
+      id: 'distinct-customers-in-orders',
+      name: { fa: 'مشتریانِ فعال', en: 'Customers who ordered', de: 'Kunden mit Bestellungen' },
+      task: {
+        fa: 'شناسه‌های یکتای مشتریانی که دست‌کم یک سفارش داشته‌اند را از جدول `orders` برگردان، به‌ترتیب شناسه.',
+        en: 'Return the distinct ids of customers who placed at least one order, from the `orders` table, ordered by id.',
+        de: 'Gib die eindeutigen IDs der Kunden zurück, die mindestens eine Bestellung haben, aus der Tabelle `orders`, sortiert nach ID.',
+      },
+      hint: {
+        fa: 'نیازی به جوین نیست — خودِ ستون `customer_id` در `orders` تکراری است؛ `DISTINCT` آن را یکتا می‌کند.',
+        en: 'No join needed — the `customer_id` column in `orders` repeats; `DISTINCT` makes it unique.',
+        de: 'Kein Join nötig — die Spalte `customer_id` in `orders` wiederholt sich; `DISTINCT` macht sie eindeutig.',
+      },
+      solution: 'SELECT DISTINCT customer_id FROM orders ORDER BY customer_id;',
+      golfPar: 1,
+      goal: {
+        type: 'result',
+        columns: ['customer_id'],
+        rows: [[1], [2], [3], [4], [5]],
+        orderMatters: true,
+        requires: ['select'],
+      },
+    },
+  ],
   startDialog: [
     {
       type: 'modal',

@@ -85,6 +85,26 @@ enforces:
 - **Verify engine behaviour** in sql.js before writing a level that relies on an
   error message or a dialect quirk — record the exact text.
 
+### Challenges (extra challenges inside a level)
+
+A level may carry `challenges: LevelChallenge[]` — extra missions that run
+**after** the main goal, in order. Each challenge has its own `goal`,
+`solution`, `hint` and `name`, plus optional `task` (the one-line mission shown
+as the editor comment), `initialSql` and `golfPar`. Rules:
+
+- **Each challenge starts from a fresh copy of the level's schema+seed.** Never
+  write a challenge that depends on an earlier challenge having mutated data.
+- **A level counts as solved only when every challenge is solved.** Progress is
+  stored per level (`learnsql.challenges` in localStorage); re-opening the level
+  resumes at the first unsolved challenge.
+- **Goal types are `result` / `table` / `schema`** — the `predict` mechanic
+  stays level-level.
+- **Keep challenges on the level's own skill.** They are drills on the same
+  concept with a new twist, not new lessons; a new concept belongs in a new
+  level or sequence.
+- `challenges.test.ts` replays every challenge solution against its goal on the
+  live engine and pins the starter pack size — bump the pin when you add packs.
+
 ### Dialogs (startDialog)
 
 Level dialogs follow the learnGitBranching philosophy — show, don't lecture:
@@ -109,6 +129,7 @@ Level dialogs follow the learnGitBranching philosophy — show, don't lecture:
 
 - New engine behaviour → add a unit test next to it.
 - New level → the existing replay tests cover it automatically.
+- New challenge → `challenges.test.ts` covers it automatically.
 - i18n changes → `parity.test.ts` guards key/placeholder parity.
 
 ## Questions?
