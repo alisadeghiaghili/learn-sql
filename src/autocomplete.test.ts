@@ -4,7 +4,14 @@
 
 import { describe, expect, it } from 'vitest';
 import type { TableInfo } from './engine/types';
-import { buildCandidates, completeToken } from './autocomplete';
+import {
+  autoFormatSqlCasing,
+  buildCandidates,
+  completeToken,
+  DIALECT_VOCABULARY,
+  getSuggestions,
+  keywordsForDialect,
+} from './autocomplete';
 
 const tables: TableInfo[] = [
   {
@@ -78,5 +85,61 @@ describe('completeToken', () => {
     // SELECT/SUBSTR/…. Both 3-char matches tie on length, so first-seen wins.
     const res = completeToken('se', 2, candidates);
     expect(res?.value).toBe('SET');
+  });
+});
+
+describe('dialect-aware IntelliSense (roadmap R16)', () => {
+  it('sqlite candidates stay unchanged (no dialect vocabulary)', () => {
+    expect(buildCandidates(tables)).not.toContain('TOP');
+    expect(buildCandidates(tables, 'sqlite')).not.toContain('TO_CHAR');
+  });
+
+  it('each dialect adds its own vocabulary to the candidates', () => {
+    expect(buildCandidates(tables, 'sqlserver')).toContain('TOP');
+    expect(buildCandidates(tables, 'postgres')).toContain('TO_CHAR');
+    expect(buildCandidates(tables, 'mysql')).toContain('DATE_FORMAT');
+    expect(buildCandidates(tables, 'oracle')).toContain('NVL');
+  });
+
+  it('Tab completion works for dialect words when that dialect is active', () => {
+    // 'to' extends to TOP in the SQL Server vocabulary (completeToken only
+    // replaces with a strictly longer candidate).
+    const res = completeToken('SELECT to', 9, buildCandidates(tables, 'sqlserver'));
+    expect(res?.value).toBe('SELECT TOP');
+    // ...and SQLite has no 'to*' keyword, so nothing completes there.
+    expect(completeToken('SELECT to', 9, buildCandidates(tables, 'sqlite'))).toBeNull();
+  });
+
+  it('the popup suggests dialect words with the dialect label', () => {
+    const sug = getSuggestions('SELECT to', 9, tables, 'sqlserver');
+    const top = sug?.items.find((i) => i.label === 'TOP');
+    expect(top).toBeDefined();
+    expect(top?.detail).toContain('SQL Server');
+    expect(top?.kind).toBe('keyword');
+
+    const pg = getSuggestions('SELECT to_char', 15, tables, 'postgres');
+    const toChar = pg?.items.find((i) => i.label === 'TO_CHAR');
+    expect(toChar?.kind).toBe('function');
+    expect(toChar?.detail).toContain('PostgreSQL');
+  });
+
+  it('auto-casing uppercases dialect words only in that dialect', () => {
+    expect(autoFormatSqlCasing('select top ', 11, 'sqlserver').text).toBe('select TOP ');
+    expect(autoFormatSqlCasing('select top ', 11, 'sqlite').text).toBe('select top ');
+    // The word just before the cursor is what gets cased.
+    expect(autoFormatSqlCasing('select nvl ', 11, 'oracle').text).toBe('select NVL ');
+    expect(autoFormatSqlCasing('select nvl ', 11, 'sqlite').text).toBe('select nvl ');
+  });
+
+  it('never suggests blocked constructs (consistency with the transpiler)', () => {
+    const blocked = ['MERGE', 'DATEADD', 'DATEDIFF', 'INTERVAL', 'DECODE', 'LISTAGG', 'OUTPUT'];
+    for (const dialect of Object.keys(DIALECT_VOCABULARY) as Array<
+      keyof typeof DIALECT_VOCABULARY
+    >) {
+      const words = keywordsForDialect(dialect);
+      for (const token of blocked) {
+        expect(words, `${dialect} suggests blocked ${token}`).not.toContain(token);
+      }
+    }
   });
 });
