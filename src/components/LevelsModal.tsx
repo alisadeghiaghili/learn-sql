@@ -9,6 +9,7 @@ import { levelChallenges, levelTotalPar, localize, type SequenceInfo } from '../
 import { type Locale, t } from '../i18n';
 import { DEFAULT_LOCALE } from '../defaultLocale';
 import { isolateLatinParentheticals } from '../bidi';
+import { formatIdealCmds } from '../idealCmds';
 
 interface LevelsModalProps {
   open: boolean;
@@ -34,19 +35,6 @@ function renderDiffDots(difficulty: number) {
       ))}
     </span>
   );
-}
-
-/**
- * Format ideal command note matching learn-dvc (e.g. ideal 1 cmd / ideal 2 cmds).
- */
-function formatIdealCmds(par: number, locale: Locale): string {
-  if (locale === 'fa') {
-    return `ایده‌آل ${par} کوئری`;
-  }
-  if (locale === 'de') {
-    return `ideal ${par} Abfrage${par === 1 ? '' : 'n'}`;
-  }
-  return `ideal ${par} quer${par === 1 ? 'y' : 'ies'}`;
 }
 
 /**
