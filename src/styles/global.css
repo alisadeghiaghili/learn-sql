@@ -1910,28 +1910,13 @@ code {
   color: var(--muted);
 }
 
+/* Practice templates render as level-row look-alikes (id | name | par |
+   difficulty dots), so each button carries the .level-row class and inherits
+   its grid, border, hover and mobile stacking. Only the single-column list
+   stacking and the selected state are defined here. */
 .practice-templates {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 6px;
-}
-
-.practice-template {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 10px 14px;
-  background: var(--base);
-  text-align: start;
-  width: 100%;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.practice-template:hover {
-  border-color: var(--accent);
-  background: var(--raised);
 }
 
 .practice-template.on {
@@ -1939,33 +1924,13 @@ code {
   box-shadow: 0 0 0 1px var(--accent);
 }
 
-.practice-template .name {
-  font-weight: 600;
-  color: var(--ink);
-  font-size: 13px;
-}
-
-.practice-template .id {
-  font-family: var(--mono);
-  color: var(--muted);
-  font-size: 11px;
-}
-
-/* Skill-cluster grouping (practice expansion): a small accent header above
-   each cluster's template grid, plus the difficulty/id meta row inside a
-   template button. */
+/* Skill-cluster grouping: a small accent header above each cluster's rows. */
 .practice-skill-label {
   margin: 14px 0 6px;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--accent);
-}
-
-.practice-template .practice-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
 .practice-seed-row {
@@ -2065,9 +2030,6 @@ code {
 }
 
 @media (max-width: 600px) {
-  .practice-templates {
-    grid-template-columns: 1fr;
-  }
   .practice-history-row {
     grid-template-columns: 1fr auto;
   }

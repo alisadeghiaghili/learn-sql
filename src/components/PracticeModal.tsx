@@ -12,6 +12,7 @@ import { localize, type Locale } from '../levels/types';
 import { t } from '../i18n';
 import { DEFAULT_LOCALE } from '../defaultLocale';
 import { isolateLatinParentheticals } from '../bidi';
+import { formatIdealCmds } from '../idealCmds';
 import { practiceTemplates, type SkillCluster } from '../practice/templates';
 import { buildChallenge } from '../practice/challenge';
 import { challengeId } from '../practice/mapLevel';
@@ -130,32 +131,36 @@ export function PracticeModal({
                 role="radiogroup"
                 aria-label={t(group.labelKey, locale)}
               >
-                {group.templates.map((tpl) => (
-                  <button
-                    key={tpl.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={templateId === tpl.id}
-                    className={`practice-template${templateId === tpl.id ? ' on' : ''}`}
-                    onClick={() => setTemplateId(tpl.id)}
-                  >
-                    <span className="name">
-                      {isolateLatinParentheticals(localize(tpl.title, locale))}
-                    </span>
-                    <span className="practice-meta">
-                      <span
-                        className="diff-dots"
-                        title={t('difficultyOf', locale).replace('{n}', String(tpl.difficulty))}
-                        aria-label={t('difficultyOf', locale).replace('{n}', String(tpl.difficulty))}
-                      >
-                        {Array.from({ length: 5 }, (_, i) => (
-                          <i key={i} className={`diff-dot${i < tpl.difficulty ? ' on' : ''}`} />
-                        ))}
-                      </span>
+                {group.templates.map((tpl) => {
+                  const selected = templateId === tpl.id;
+                  const diffTitle = t('difficultyOf', locale).replace(
+                    '{n}',
+                    String(tpl.difficulty),
+                  );
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      className={`level-row practice-template${selected ? ' on' : ''}`}
+                      onClick={() => setTemplateId(tpl.id)}
+                    >
                       <span className="id">{tpl.id}</span>
-                    </span>
-                  </button>
-                ))}
+                      <span className="name">
+                        {isolateLatinParentheticals(localize(tpl.title, locale))}
+                      </span>
+                      <span className="par-note">{formatIdealCmds(tpl.golfPar, locale)}</span>
+                      <span className="diff-dots-wrap" title={diffTitle} aria-label={diffTitle}>
+                        <span className="diff-dots">
+                          {Array.from({ length: 5 }, (_, i) => (
+                            <i key={i} className={`diff-dot${i < tpl.difficulty ? ' on' : ''}`} />
+                          ))}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           ))}
