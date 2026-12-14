@@ -5,8 +5,10 @@
  * 1. Per-rule unit tests with realistic dialect input.
  * 2. The safety property: every registered level's reference solution is
  *    pure SQLite, so transpiling it under any dialect must be the identity
- *    and must never be blocked — that proves the rules never misfire on
- *    plain SQLite (the guarantee the UI layer relies on).
+ *    (rules never rewrite or mistranslate plain SQLite). The only blocks a
+ *    SQLite solution may raise are the foreign-row-limiting diagnostics
+ *    (LIMIT under T-SQL/Oracle, TOP under PG/MySQL/Oracle, …) — the
+ *    dialect-fidelity contract from the owner audit.
  */
 import { describe, expect, it } from 'vitest';
 import { transpile } from './index';
@@ -181,6 +183,52 @@ describe('transpiler: TOP diagnostics (owner-reported case)', () => {
   });
 });
 
+describe('transpiler: foreign row-limiting syntax is diagnosed (owner audit)', () => {
+  /**
+   * The audit matrix: every row-limiting shape × dialect that matters.
+   * token = null means "must not block" (native, or converted by a rule).
+   * An engine probe against sql.js confirmed which shapes SQLite silently
+   * executes (LIMIT n, LIMIT m, n) — those were the silent holes; the rest
+   * surfaced raw engine errors and are upgraded to teaching diagnostics.
+   */
+  const cases: Array<
+    [string, string, 'postgres' | 'mysql' | 'sqlserver' | 'oracle', string | null, string]
+  > = [
+    ['LIMIT under T-SQL (owner-reported)', 'SELECT * FROM customers LIMIT 10;', 'sqlserver', 'LIMIT', 'TOP 5'],
+    ['LIMIT under Oracle', 'SELECT * FROM customers LIMIT 10;', 'oracle', 'LIMIT', 'FETCH FIRST'],
+    ['LIMIT … OFFSET under T-SQL', 'SELECT * FROM customers ORDER BY id LIMIT 10 OFFSET 2;', 'sqlserver', 'LIMIT', 'TOP 5'],
+    ['comma LIMIT under T-SQL', 'SELECT * FROM customers LIMIT 10, 20;', 'sqlserver', 'LIMIT', 'TOP 5'],
+    ['comma LIMIT under Oracle', 'SELECT * FROM customers LIMIT 10, 20;', 'oracle', 'LIMIT', 'FETCH FIRST'],
+    ['comma LIMIT under PostgreSQL (MySQL form)', 'SELECT * FROM customers LIMIT 10, 20;', 'postgres', 'LIMIT m,n', 'OFFSET'],
+    ['TOP n under PostgreSQL', 'SELECT TOP 5 * FROM customers;', 'postgres', 'TOP', 'LIMIT 5'],
+    ['TOP n under MySQL', 'SELECT TOP 5 * FROM customers;', 'mysql', 'TOP', 'LIMIT 5'],
+    ['TOP (n) under MySQL', 'SELECT TOP (5) * FROM customers;', 'mysql', 'TOP', 'LIMIT 5'],
+    ['TOP n under Oracle', 'SELECT TOP 5 * FROM customers;', 'oracle', 'TOP', 'FETCH FIRST'],
+    ['FETCH FIRST under MySQL', 'SELECT * FROM customers FETCH FIRST 5 ROWS ONLY;', 'mysql', 'FETCH FIRST', 'LIMIT'],
+    ['OFFSET…FETCH under MySQL', 'SELECT * FROM customers ORDER BY id OFFSET 2 ROWS FETCH NEXT 5 ROWS ONLY;', 'mysql', 'FETCH FIRST', 'LIMIT'],
+    // Native or converted shapes — never blocked:
+    ['native LIMIT under PostgreSQL', 'SELECT * FROM customers LIMIT 10;', 'postgres', null, ''],
+    ['native LIMIT under MySQL', 'SELECT * FROM customers LIMIT 10;', 'mysql', null, ''],
+    ['converted comma LIMIT under MySQL', 'SELECT * FROM customers LIMIT 10, 20;', 'mysql', null, ''],
+    ['converted TOP under T-SQL', 'SELECT TOP 5 * FROM customers;', 'sqlserver', null, ''],
+    ['converted FETCH FIRST under T-SQL', 'SELECT * FROM customers FETCH FIRST 5 ROWS ONLY;', 'sqlserver', null, ''],
+    ['converted FETCH FIRST under PostgreSQL', 'SELECT * FROM customers FETCH FIRST 5 ROWS ONLY;', 'postgres', null, ''],
+    ['recommended OFFSET…FETCH under T-SQL', 'SELECT * FROM customers ORDER BY id OFFSET 0 ROWS FETCH NEXT 5 ROWS ONLY;', 'sqlserver', null, ''],
+    ['LIMIT inside a string literal (data)', "SELECT 'LIMIT 10' AS s FROM customers;", 'sqlserver', null, ''],
+    ['bare top identifier under PostgreSQL (not reserved)', 'SELECT top FROM customers;', 'postgres', null, ''],
+  ];
+
+  it.each(cases)('%s', (_label, sql, dialect, token, diag) => {
+    const r = transpile(sql, dialect);
+    if (token === null) {
+      expect(r.blocked, `unexpected block: ${JSON.stringify(r.blocked?.message.en)}`).toBeNull();
+    } else {
+      expect(r.blocked?.token, `expected block ${token}`).toBe(token);
+      expect(r.blocked?.message.en).toContain(diag);
+    }
+  });
+});
+
 describe('transpiler: data safety and SQLite passthrough', () => {
   it('is the identity for sqlite', () => {
     const sql = "SELECT CONCAT(`a`, 'x') FROM [t];";
@@ -197,14 +245,46 @@ describe('transpiler: data safety and SQLite passthrough', () => {
 });
 
 describe('transpiler: safety property over the whole curriculum', () => {
-  it('every level solution is pure SQLite: identity under all dialects, never blocked', () => {
-    const dialects = ['postgres', 'mysql', 'sqlserver', 'oracle'] as const;
+  const dialects = ['postgres', 'mysql', 'sqlserver', 'oracle'] as const;
+
+  /** Token → the shape its diagnostic claims the solution must contain. */
+  const TOKEN_PROBE: Record<string, RegExp> = {
+    LIMIT: /\bLIMIT\b/i,
+    TOP: /\bTOP\s*(?:\(\s*)?\d/i,
+    'LIMIT m,n': /\bLIMIT\s+\d+\s*,/i,
+    'FETCH FIRST': /\bFETCH\s+(?:FIRST|NEXT)\s+\d+\s+ROWS?\s+ONLY\b/i,
+  };
+
+  it('every level solution is pure SQLite: byte-identity under all dialects', () => {
     for (const level of getAllLevels()) {
       for (const dialect of dialects) {
         const r = transpile(level.solution, dialect);
-        expect(r.blocked, `${level.id} blocked under ${dialect}: ${r.blocked?.message}`).toBeNull();
         expect(r.sql, `${level.id} not identity under ${dialect}`).toBe(level.solution);
       }
     }
+  });
+
+  it('the only blocks a SQLite solution can raise are honest foreign-syntax diagnostics', () => {
+    const blocked: string[] = [];
+    for (const level of getAllLevels()) {
+      for (const dialect of dialects) {
+        const r = transpile(level.solution, dialect);
+        if (!r.blocked) continue;
+        blocked.push(`${level.id}/${dialect}`);
+        const probe = TOKEN_PROBE[r.blocked.token];
+        expect(probe, `${level.id} blocked with unknown token ${r.blocked.token}`).toBeTruthy();
+        // The diagnostic must be honest: the solution really contains the
+        // syntax it is told about.
+        expect(
+          probe!.test(level.solution),
+          `${level.id} blocked as ${r.blocked.token} under ${dialect} but does not contain it`,
+        ).toBe(true);
+      }
+    }
+    // Pin the blast radius: only the row-limit lessons, only under the
+    // dialects that do not speak SQLite row limiting (LIMIT → T-SQL/Oracle).
+    const limitLevels = getAllLevels().filter((l) => /\bLIMIT\b/i.test(l.solution)).length;
+    expect(limitLevels).toBeGreaterThan(0);
+    expect(blocked).toHaveLength(limitLevels * 2);
   });
 });

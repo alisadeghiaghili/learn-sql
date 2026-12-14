@@ -382,4 +382,20 @@ describe('Dialect-aware live syntax check (TOP regression)', () => {
     await settleLiveCheck();
     expect(document.querySelector('.syntax-warn-msg')?.textContent).toContain('TOP 5');
   });
+
+  it('flags SQLite LIMIT while the SQL Server dialect is active (owner audit)', async () => {
+    localStorage.setItem('learnsql.dialect', 'sqlserver');
+    const ta = await openSandboxEditor();
+    fireEvent.change(ta, { target: { value: 'SELECT * FROM customers LIMIT 10;\n' } });
+    await settleLiveCheck();
+    expect(document.querySelector('.syntax-warn-msg')?.textContent).toContain('TOP 5');
+  });
+
+  it('flags SQLite LIMIT while the Oracle dialect is active (owner audit)', async () => {
+    localStorage.setItem('learnsql.dialect', 'oracle');
+    const ta = await openSandboxEditor();
+    fireEvent.change(ta, { target: { value: 'SELECT * FROM customers LIMIT 10;\n' } });
+    await settleLiveCheck();
+    expect(document.querySelector('.syntax-warn-msg')?.textContent).toContain('FETCH FIRST');
+  });
 });
