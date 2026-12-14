@@ -1924,6 +1924,42 @@ code {
   box-shadow: 0 0 0 1px var(--accent);
 }
 
+/* Dialect picker rows: the database name once, with a one-line "why this
+   database matters" note below (the level rows' id chip repeated the name).
+   Scoped to .dialect-row so the practice-template level-rows stay untouched. */
+.practice-template.dialect-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  background: var(--base);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  width: 100%;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.practice-template.dialect-row:hover {
+  border-color: var(--accent);
+  background: var(--raised);
+}
+
+.practice-template.dialect-row .name {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.dialect-why {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
 /* Skill-cluster grouping: a small accent header above each cluster's rows. */
 .practice-skill-label {
   margin: 14px 0 6px;

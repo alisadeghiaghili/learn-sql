@@ -52,6 +52,16 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
       'دیالکت دلخواهت را انتخاب کن و مرحله را با نحو همان پایگاه‌داده بنویس — اپ آن را پشت‌صحنه به SQLite ترجمه می‌کند و صحت نوشتنت را می‌سنجد. کوئری SQLite هم همیشه پذیراست.',
     dialectEngineNote:
       'موتور اجرا همیشه SQLite است (تنها موتور قابل اجرا در مرورگر) — ترجمه فقط روی الگوهای دیالکتی انتخاب‌شده اعمال می‌شود و هر چیز ناشناخته با پیام روشن رد می‌شود.',
+    dialectWhySqlite:
+      'همین موتوری که اپ با آن اجرا می‌شود — سبک و بدون سرور، همه‌چیز در یک فایل؛ استاندارد جاسازی در مرورگر، موبایل و IoT.',
+    dialectWhyPostgres:
+      'محبوب‌ترین پایگاه‌داده‌ی حرفه‌ایِ متن‌باز؛ غنی در انواع داده، JSON و توابع پنجره‌ای — انتخاب اول پروژه‌های جدی.',
+    dialectWhyMysql:
+      'پرکاربردترین پایگاه‌داده‌ی وب؛ ستون فقرات بسیاری از سایت‌ها و استک‌های LAMP — برای کار وب تقریباً ضروری است.',
+    dialectWhySqlserver:
+      'پایگاه‌داده‌ی سازمانی مایکروسافت؛ رایج در شرکت‌های مبتنی بر Windows با ابزارهای مدیریت قوی — زبان آن T-SQL است.',
+    dialectWhyOracle:
+      'غول پایگاه‌داده‌های سازمانی؛ همچنان استاندارد بسیاری از بانک‌ها و سازمان‌های بزرگ در سراسر جهان.',
     goal: 'هدف',
     lesson: 'درس',
     hint: 'راهنمایی',
@@ -242,6 +252,16 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
       "Pick your target dialect and write each level in that database's syntax — the app transpiles it to SQLite behind the scenes and checks whether what you wrote is correct. Plain SQLite queries are always accepted too.",
     dialectEngineNote:
       "The execution engine is always SQLite (the only engine that runs in the browser) — translation applies only to the chosen dialect's patterns, and anything unrecognized is refused with a clear message.",
+    dialectWhySqlite:
+      'The engine this app runs on — lightweight, serverless, everything in one file; the standard for embedding in browsers, mobile and IoT.',
+    dialectWhyPostgres:
+      'The most popular professional open-source database; rich in data types, JSON and window functions — the first choice for serious projects.',
+    dialectWhyMysql:
+      'The most widely used database on the web; the backbone of countless sites and LAMP stacks — near-essential for web work.',
+    dialectWhySqlserver:
+      "Microsoft's enterprise database; common in Windows-based companies with strong management tooling — its language is T-SQL.",
+    dialectWhyOracle:
+      'The enterprise-database giant; still the standard in many banks and large organizations worldwide.',
     goal: 'Goal',
     lesson: 'Lesson',
     hint: 'Hint',
@@ -432,6 +452,16 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
       'Wähle deinen Ziel-Dialekt und schreibe jedes Level in der Syntax dieser Datenbank — die App konvertiert es im Hintergrund zu SQLite und prüft, ob deine Abfrage korrekt ist. Reine SQLite-Abfragen werden auch immer akzeptiert.',
     dialectEngineNote:
       'Die Ausführungs-Engine ist immer SQLite (die einzige Engine, die im Browser läuft) — die Konvertierung gilt nur für die Muster des gewählten Dialekts, und Unbekanntes wird mit einer klaren Meldung abgelehnt.',
+    dialectWhySqlite:
+      'Die Engine, mit der diese App läuft — leicht, serverlos, alles in einer Datei; der Standard für die Einbettung in Browser, Mobilgeräte und IoT.',
+    dialectWhyPostgres:
+      'Die beliebteste professionelle Open-Source-Datenbank; reich an Datentypen, JSON und Fensterfunktionen — die erste Wahl für ernsthafte Projekte.',
+    dialectWhyMysql:
+      'Die am weitesten verbreitete Web-Datenbank; das Rückgrat unzähliger Websites und LAMP-Stacks — für Web-Arbeit fast unverzichtbar.',
+    dialectWhySqlserver:
+      'Microsofts Unternehmensdatenbank; verbreitet in Windows-basierten Firmen mit starken Verwaltungswerkzeugen — seine Sprache ist T-SQL.',
+    dialectWhyOracle:
+      'Der Riese der Unternehmensdatenbanken; weiterhin Standard bei vielen Banken und großen Organisationen weltweit.',
     goal: 'Ziel',
     lesson: 'Lektion',
     hint: 'Hinweis',
