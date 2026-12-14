@@ -4,6 +4,8 @@ All notable changes to LearnSQL are documented here.
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-14
+
 ### Changed
 
 - **Boot splash no longer names the stack** — the loading sequence said
@@ -12,19 +14,6 @@ All notable changes to LearnSQL are documented here.
   `init learnsql --mode interactive`). The engine asset and its loader
   chunk are also built under opaque filenames (`assets/e-<hash>.*`) so
   view-source and the network tab no longer advertise `sql-wasm`.
-
-## [0.3.3] - 2026-12-14
-
-### Changed
-
-- **The practice panel now leads with the seed row** — the seed input and
-  the "New challenge" button sat *below* the whole template picker, so a
-  learner scrolled past the entire library without ever seeing that a seed
-  builds the challenge. The seed row moved to the top of the panel with a
-  trilingual hint under it: changing the seed changes the data and the
-  problem, and noting the seed (or reopening the challenge from "My
-  challenges") keeps it reproducible. A DOM-order guard test pins the new
-  layout in `PracticeModal.test.tsx` (654 passing).
 
 ## [0.3.4] - 2026-12-14
 
@@ -46,6 +35,19 @@ All notable changes to LearnSQL are documented here.
   but dialect-foreign row limiting is no longer silently accepted — the
   live check and Run agree. A 21-case audit matrix, the updated property
   test, and two App-level live-check regressions pin it (678 passing).
+
+## [0.3.3] - 2026-12-14
+
+### Changed
+
+- **The practice panel now leads with the seed row** — the seed input and
+  the "New challenge" button sat *below* the whole template picker, so a
+  learner scrolled past the entire library without ever seeing that a seed
+  builds the challenge. The seed row moved to the top of the panel with a
+  trilingual hint under it: changing the seed changes the data and the
+  problem, and noting the seed (or reopening the challenge from "My
+  challenges") keeps it reproducible. A DOM-order guard test pins the new
+  layout in `PracticeModal.test.tsx` (654 passing).
 
 ## [0.3.2] - 2026-12-14
 
