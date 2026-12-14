@@ -4,6 +4,17 @@ All notable changes to LearnSQL are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **The practice panel now leads with the seed row** — the seed input and
+  the "New challenge" button sat *below* the whole template picker, so a
+  learner scrolled past the entire library without ever seeing that a seed
+  builds the challenge. The seed row moved to the top of the panel with a
+  trilingual hint under it: changing the seed changes the data and the
+  problem, and noting the seed (or reopening the challenge from "My
+  challenges") keeps it reproducible. A DOM-order guard test pins the new
+  layout in `PracticeModal.test.tsx` (654 passing).
+
 ## [0.3.2] - 2026-12-14
 
 ### Fixed

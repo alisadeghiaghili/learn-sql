@@ -1969,6 +1969,15 @@ code {
   font-size: 12px;
 }
 
+/* Hint under the seed row: explains that the seed changes the problem and
+   that noting it down keeps a challenge reproducible. */
+.practice-seed-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
 .practice-history {
   display: grid;
   gap: 6px;

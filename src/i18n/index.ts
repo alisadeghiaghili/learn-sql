@@ -31,6 +31,8 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     practiceMineEmpty: 'هنوز چالشی نساخته‌ای — با «چالش جدید» شروع کن.',
     practiceLoading: 'در حال ساخت چالش…',
     practiceSeedInvalid: 'seed باید عددی بین ۱ تا ۹۹۹۹۹۹ باشد',
+    practiceSeedHint:
+      'با عوض‌کردن seed، داده‌ها و صورت مسئله تغییر می‌کنند — هر seed یک چالش یکتا می‌سازد. اگر می‌خواهی محتوای یک چالش ثابت بماند، seed آن را یادداشت کن یا بعداً از «چالش‌های من» باز کنش.',
     skillAggregation: 'تجمیع و گروه‌بندی',
     skillJoins: 'اتصال جدول‌ها',
     skillWindow: 'توابع پنجره‌ای',
@@ -216,6 +218,8 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     practiceMineEmpty: 'You have not generated a challenge yet — hit "New challenge" to start.',
     practiceLoading: 'Building challenge…',
     practiceSeedInvalid: 'The seed must be a number between 1 and 999999',
+    practiceSeedHint:
+      'Changing the seed changes the data and the problem itself — every seed builds a unique challenge. If you want a challenge to stay the same, note its seed down or reopen it later from "My challenges".',
     skillAggregation: 'Aggregation & grouping',
     skillJoins: 'Joins',
     skillWindow: 'Window functions',
@@ -400,6 +404,8 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     practiceMineEmpty: 'Du hast noch keine Aufgabe erzeugt — starte mit „Neue Aufgabe".',
     practiceLoading: 'Aufgabe wird erzeugt…',
     practiceSeedInvalid: 'Der Seed muss eine Zahl zwischen 1 und 999999 sein',
+    practiceSeedHint:
+      'Wenn du den Seed änderst, ändern sich Daten und Aufgabe — jeder Seed erzeugt eine eigene, eindeutige Aufgabe. Willst du eine Aufgabe unverändert halten, notiere dir ihren Seed oder öffne sie später über „Meine Aufgaben“.',
     skillAggregation: 'Aggregation & Gruppierung',
     skillJoins: 'Joins',
     skillWindow: 'Fensterfunktionen',
