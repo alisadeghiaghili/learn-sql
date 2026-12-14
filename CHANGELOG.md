@@ -4,6 +4,15 @@ All notable changes to LearnSQL are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **Boot splash no longer names the stack** — the loading sequence said
+  "SQLite/WASM engine" and booted with an `--engine sqlite-wasm` flag; it
+  now reads as a generic interactive session ("learning engine ready",
+  `init learnsql --mode interactive`). The engine asset and its loader
+  chunk are also built under opaque filenames (`assets/e-<hash>.*`) so
+  view-source and the network tab no longer advertise `sql-wasm`.
+
 ## [0.3.3] - 2026-12-14
 
 ### Changed
@@ -16,6 +25,27 @@ All notable changes to LearnSQL are documented here.
   problem, and noting the seed (or reopening the challenge from "My
   challenges") keeps it reproducible. A DOM-order guard test pins the new
   layout in `PracticeModal.test.tsx` (654 passing).
+
+## [0.3.4] - 2026-12-14
+
+### Fixed
+
+- **Foreign row-limiting syntax is diagnosed instead of silently
+  accepted** — an owner audit (`LIMIT 10` under the SQL Server dialect
+  raised no error while typing) exposed a whole family of holes: an engine
+  probe showed SQLite *executes* `LIMIT n` and `LIMIT m, n`, so those
+  shapes fell through every dialect rule and ran under SQL Server /
+  Oracle / PostgreSQL, letting learners practise one dialect's clause
+  while believing they wrote another's. `TOP n` under PG/MySQL/Oracle and
+  `FETCH FIRST` under MySQL did at least error, but with a raw engine
+  message. The new `ruleForeignSyntax` (run first, on the pre-conversion
+  text, so a rule never flags the `LIMIT` its own `TOP` conversion
+  produced) blocks all five foreign shapes with trilingual teaching
+  diagnostics naming the equivalent. The contract sharpens: SQLite syntax
+  is still never *rewritten* (the 111-solution identity property holds),
+  but dialect-foreign row limiting is no longer silently accepted — the
+  live check and Run agree. A 21-case audit matrix, the updated property
+  test, and two App-level live-check regressions pin it (678 passing).
 
 ## [0.3.2] - 2026-12-14
 
