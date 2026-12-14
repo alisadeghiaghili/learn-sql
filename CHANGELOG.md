@@ -4,6 +4,8 @@ All notable changes to LearnSQL are documented here.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-14
+
 ### Fixed
 
 - **The live pre-execution syntax check is now dialect-aware** — the
