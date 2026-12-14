@@ -4,6 +4,17 @@ All notable changes to LearnSQL are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The live pre-execution syntax check is now dialect-aware** — the
+  typing-pause check (#61) compiled the raw draft straight against SQLite,
+  so dialect-correct T-SQL such as `SELECT TOP 20 * FROM customers;` was
+  flagged with `near "20": syntax error` while typing, even though Run
+  transpiled it to `LIMIT 20` and executed it fine. The check now runs the
+  same `transpile()` rewrite Run applies before `db.validate`, and a blocked
+  construct shows the same trilingual teaching diagnostic Run displays
+  instead of a raw engine error. Three regression tests (653 passing).
+
 ## [0.3.1] - 2026-12-14
 
 ### Changed
