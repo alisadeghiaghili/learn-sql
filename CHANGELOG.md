@@ -4,6 +4,8 @@ All notable changes to LearnSQL are documented here.
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-14
+
 ### Changed
 
 - **The practice panel now leads with the seed row** — the seed input and
