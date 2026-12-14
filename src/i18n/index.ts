@@ -33,6 +33,10 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     practiceSeedInvalid: 'seed باید عددی بین ۱ تا ۹۹۹۹۹۹ باشد',
     practiceSeedHint:
       'با عوض‌کردن seed، داده‌ها و صورت مسئله تغییر می‌کنند — هر seed یک چالش یکتا می‌سازد. اگر می‌خواهی محتوای یک چالش ثابت بماند، seed آن را یادداشت کن یا بعداً از «چالش‌های من» باز کنش.',
+    setSeedUsage:
+      'set seed به یک عدد صحیح بین ۱ تا ۹۹۹۹۹۹ نیاز دارد — مثلاً: set seed 4821',
+    setSeedPracticeOnly:
+      'set seed فقط داخل چالش‌های بخش «تمرین» کار می‌کند — از منوی «تمرین» یک چالش باز کن، یا seed دلخواهت را در همان پنل تایپ کن.',
     skillAggregation: 'تجمیع و گروه‌بندی',
     skillJoins: 'اتصال جدول‌ها',
     skillWindow: 'توابع پنجره‌ای',
@@ -220,6 +224,9 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     practiceSeedInvalid: 'The seed must be a number between 1 and 999999',
     practiceSeedHint:
       'Changing the seed changes the data and the problem itself — every seed builds a unique challenge. If you want a challenge to stay the same, note its seed down or reopen it later from "My challenges".',
+    setSeedUsage: 'set seed needs a whole number between 1 and 999999 — e.g. set seed 4821',
+    setSeedPracticeOnly:
+      'set seed only works inside a challenge from the Practice panel — open one there, or type your seed in the panel.',
     skillAggregation: 'Aggregation & grouping',
     skillJoins: 'Joins',
     skillWindow: 'Window functions',
@@ -406,6 +413,10 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     practiceSeedInvalid: 'Der Seed muss eine Zahl zwischen 1 und 999999 sein',
     practiceSeedHint:
       'Wenn du den Seed änderst, ändern sich Daten und Aufgabe — jeder Seed erzeugt eine eigene, eindeutige Aufgabe. Willst du eine Aufgabe unverändert halten, notiere dir ihren Seed oder öffne sie später über „Meine Aufgaben“.',
+    setSeedUsage:
+      'set seed benötigt eine ganze Zahl zwischen 1 und 999999 – z. B. set seed 4821',
+    setSeedPracticeOnly:
+      'set seed funktioniert nur innerhalb einer Aufgabe aus dem Übungs-Panel — öffne dort eine Aufgabe oder gib deinen Seed im Panel ein.',
     skillAggregation: 'Aggregation & Gruppierung',
     skillJoins: 'Joins',
     skillWindow: 'Fensterfunktionen',

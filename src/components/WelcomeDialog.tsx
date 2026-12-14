@@ -162,6 +162,10 @@ export function WelcomeDialog({
                   <Code>{'level <id>'}</Code> — پرش به یک مرحله مشخص
                 </li>
                 <li>
+                  <Code>{'set seed <seed>'}</Code> — بازسازی چالش تمرین با seed دلخواه
+                  (تکرار یک چالش قبلی که نتوانستی حلش کنی)
+                </li>
+                <li>
                   <Code>hint</Code> — افزودن راهنمایی به‌صورت کامنت در ویرایشگر
                 </li>
                 <li>
@@ -257,6 +261,10 @@ export function WelcomeDialog({
                   <Code>{'level <id>'}</Code> — zu einem Level springen
                 </li>
                 <li>
+                  <Code>{'set seed <n>'}</Code> — Übungschallenge mit bestimmtem Seed neu aufbauen
+                  (eine frühere, ungelöste Aufgabe wiederholen)
+                </li>
+                <li>
                   <Code>hint</Code> — Hinweis als Kommentar im Editor einfügen
                 </li>
                 <li>
@@ -343,6 +351,10 @@ export function WelcomeDialog({
                 </li>
                 <li>
                   <Code>{'level <id>'}</Code> — jump to a level
+                </li>
+                <li>
+                  <Code>{'set seed <n>'}</Code> — rebuild a practice challenge with a chosen seed
+                  (replay an earlier challenge you could not solve)
                 </li>
                 <li>
                   <Code>hint</Code> — add the hint as a comment in the editor
