@@ -4,6 +4,18 @@ All notable changes to LearnSQL are documented here.
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-14
+
+### Changed
+
+- **The SQLite picker note no longer states the app's own engine** — the
+  0.3.6 note opened with "the engine this app runs on", cutting against
+  the stack-neutral splash of 0.3.5. The note now describes SQLite on
+  its own merits: lightweight, serverless, single-file, the embedding
+  standard for browsers/mobile/IoT, and the most widely deployed
+  database in the world. Trilingual (fa/en/de); the parity guard stays
+  green.
+
 ## [0.3.6] - 2026-12-14
 
 ### Added

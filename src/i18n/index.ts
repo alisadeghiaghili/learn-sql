@@ -53,7 +53,7 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     dialectEngineNote:
       'موتور اجرا همیشه SQLite است (تنها موتور قابل اجرا در مرورگر) — ترجمه فقط روی الگوهای دیالکتی انتخاب‌شده اعمال می‌شود و هر چیز ناشناخته با پیام روشن رد می‌شود.',
     dialectWhySqlite:
-      'همین موتوری که اپ با آن اجرا می‌شود — سبک و بدون سرور، همه‌چیز در یک فایل؛ استاندارد جاسازی در مرورگر، موبایل و IoT.',
+      'سبک و بدون سرور — همه‌چیز در یک فایل؛ استاندارد جاسازی در مرورگر، موبایل و IoT و پرکاربردترین پایگاه‌داده‌ی دنیاست.',
     dialectWhyPostgres:
       'محبوب‌ترین پایگاه‌داده‌ی حرفه‌ایِ متن‌باز؛ غنی در انواع داده، JSON و توابع پنجره‌ای — انتخاب اول پروژه‌های جدی.',
     dialectWhyMysql:
@@ -253,7 +253,7 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     dialectEngineNote:
       "The execution engine is always SQLite (the only engine that runs in the browser) — translation applies only to the chosen dialect's patterns, and anything unrecognized is refused with a clear message.",
     dialectWhySqlite:
-      'The engine this app runs on — lightweight, serverless, everything in one file; the standard for embedding in browsers, mobile and IoT.',
+      'Lightweight and serverless — everything in one file; the standard for embedding in browsers, mobile and IoT, and the most widely deployed database in the world.',
     dialectWhyPostgres:
       'The most popular professional open-source database; rich in data types, JSON and window functions — the first choice for serious projects.',
     dialectWhyMysql:
@@ -453,7 +453,7 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     dialectEngineNote:
       'Die Ausführungs-Engine ist immer SQLite (die einzige Engine, die im Browser läuft) — die Konvertierung gilt nur für die Muster des gewählten Dialekts, und Unbekanntes wird mit einer klaren Meldung abgelehnt.',
     dialectWhySqlite:
-      'Die Engine, mit der diese App läuft — leicht, serverlos, alles in einer Datei; der Standard für die Einbettung in Browser, Mobilgeräte und IoT.',
+      'Leicht und serverlos — alles in einer Datei; der Standard für die Einbettung in Browser, Mobilgeräte und IoT und die am weitesten verbreitete Datenbank der Welt.',
     dialectWhyPostgres:
       'Die beliebteste professionelle Open-Source-Datenbank; reich an Datentypen, JSON und Fensterfunktionen — die erste Wahl für ernsthafte Projekte.',
     dialectWhyMysql:
