@@ -103,7 +103,10 @@ the shell. Everything heavy loads on demand:
   time with `as="fetch" crossorigin="anonymous"`. The crossorigin attribute
   is load-bearing: sql.js loads through `WebAssembly.instantiateStreaming`,
   and a preload without it does not match that request — the engine would
-  download twice.
+  download twice. The shipped asset and its loader chunk build under opaque
+  content-hashed names (`assets/e-<hash>.*`), and the splash copy is
+  stack-neutral ("learning engine ready", `--mode interactive`), so
+  view-source and the network tab no longer advertise the engine.
 
 The sandbox is fully usable without the level registry; the splash lifts
 when the engine is live (above).
