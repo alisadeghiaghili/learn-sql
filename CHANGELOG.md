@@ -4,6 +4,29 @@ All notable changes to LearnSQL are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **`set seed <n>` replays a practice challenge from the editor** — random
+  generation stays the default, but a learner who wants to go back to an
+  earlier challenge they could not solve no longer depends on "My
+  challenges" (capped at 12 entries) or on remembering where the seed row
+  is: typing `set seed <n>` inside a practice challenge rebuilds that
+  challenge's exact identity (`practice:<template>:<n>`) with the chosen
+  seed — the same deterministic path the panel's seed input takes — and
+  records it in the history. Outside a practice challenge (or with a bad
+  argument) it reports a trilingual usage error instead of running SQL. The
+  command is documented in the welcome dialog's command list (fa/en/de).
+
+### Fixed
+
+- **The seed input accepts Persian-Indic and Arabic-Indic digits** — the
+  default locale types ۰-۹, but `Number('۱۲۳')` is `NaN`, so a noted-down
+  seed could not be replayed through the panel's input. Seed parsing moved
+  to a shared `practice/seed.ts` (`normalizeDigits` + `parseSeedText`,
+  range 1–999999) now used by both the panel and the new `set seed`
+  command; parser tests pin ASCII/Persian/Arabic digits and the reject
+  cases.
+
 ## [0.3.5] - 2026-12-14
 
 ### Changed

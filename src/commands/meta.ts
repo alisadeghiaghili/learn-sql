@@ -1,6 +1,8 @@
 /**
- * Meta command parsing (levels, hint, reset, undo, show goal, help).
+ * Meta command parsing (levels, hint, reset, undo, show goal, set seed, help).
  */
+
+import { parseSeedText } from '../practice/seed';
 
 export type MetaCommand =
   | { kind: 'help' }
@@ -14,6 +16,9 @@ export type MetaCommand =
   | { kind: 'lesson' }
   | { kind: 'sandbox' }
   | { kind: 'level'; id: string }
+  /** `set seed <n>` — replay a practice challenge with a chosen seed.
+   *  `seed: null` marks a missing/invalid argument (the caller reports it). */
+  | { kind: 'setSeed'; seed: number | null }
   | { kind: 'sql'; sql: string };
 
 /**
@@ -38,6 +43,15 @@ export function matchMetaCommand(trimmed: string): MetaCommand | null {
   }
   if (lower === 'objective' || lower === 'lesson') return { kind: 'lesson' };
   if (lower === 'sandbox') return { kind: 'sandbox' };
+
+  // `set seed <n>` — replay a practice challenge with a chosen seed. The
+  // argument accepts Persian/Arabic-Indic digits; an invalid or missing
+  // argument yields seed: null so the caller can report a usage error
+  // instead of the line falling through to SQL.
+  const setSeedMatch = /^set\s+seed\b(.*)$/i.exec(trimmed);
+  if (setSeedMatch) {
+    return { kind: 'setSeed', seed: parseSeedText(setSeedMatch[1] ?? '') };
+  }
 
   const levelMatch = /^(?:level\s+)?([a-z0-9][a-z0-9-]*)$/i.exec(trimmed);
   if (levelMatch && !/^(select|with|insert|update|delete|create|pragma|explain|drop|alter)/i.test(trimmed)) {

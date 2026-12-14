@@ -29,6 +29,19 @@ describe('parseConsoleInput', () => {
     const cmd = parseConsoleInput('SELECT * FROM customers;');
     expect(cmd.kind).toBe('sql');
   });
+
+  it('parses set seed with ASCII and Persian-Indic digits', () => {
+    expect(parseConsoleInput('set seed 123')).toEqual({ kind: 'setSeed', seed: 123 });
+    expect(parseConsoleInput('SET SEED 4821')).toEqual({ kind: 'setSeed', seed: 4821 });
+    expect(parseConsoleInput('set seed ۴۸۲۱')).toEqual({ kind: 'setSeed', seed: 4821 });
+    expect(parseConsoleInput('set seed 999999')).toEqual({ kind: 'setSeed', seed: 999_999 });
+  });
+
+  it('flags a missing or invalid set seed argument instead of running SQL', () => {
+    for (const text of ['set seed', 'set seed abc', 'set seed 0', 'set seed 1000000']) {
+      expect(parseConsoleInput(text), text).toEqual({ kind: 'setSeed', seed: null });
+    }
+  });
 });
 
 describe('matchMetaCommand', () => {
@@ -69,6 +82,12 @@ describe('parseConsoleLines', () => {
   it('extracts meta commands after a level mission comment', () => {
     const parsed = parseConsoleLines('-- مأموریت این مرحله\nhelp');
     expect(parsed.metas).toEqual([{ kind: 'help' }]);
+    expect(parsed.sqlHasCode).toBe(false);
+  });
+
+  it('extracts set seed from a practice challenge buffer', () => {
+    const parsed = parseConsoleLines('-- مأموریت چالش تمرین\nset seed 42');
+    expect(parsed.metas).toEqual([{ kind: 'setSeed', seed: 42 }]);
     expect(parsed.sqlHasCode).toBe(false);
   });
 

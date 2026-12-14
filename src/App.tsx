@@ -852,6 +852,39 @@ export function App() {
         case 'sandbox':
           await enterSandbox();
           return;
+        case 'setSeed': {
+          // `set seed <n>` — replay a practice challenge with a chosen seed
+          // from the editor: the same (template, seed) identity the practice
+          // panel builds, so a learner can jump back to an earlier unsolved
+          // challenge without opening the panel. Random generation stays the
+          // default; this is the explicit-replay path.
+          if (cmd.seed == null) {
+            setError(t('setSeedUsage', locale));
+            return;
+          }
+          // Practice modules load on demand (see the panel's onStart): the
+          // template library must stay out of the boot-critical entry chunk.
+          const [
+            { buildChallenge },
+            { challengeToLevel, parseChallengeId },
+            { pushPracticeHistory },
+          ] = await Promise.all([
+            import('./practice/challenge'),
+            import('./practice/mapLevel'),
+            import('./practice/history'),
+          ]);
+          const m = modeRef.current;
+          const identity = m.kind === 'level' ? parseChallengeId(m.level.id) : null;
+          if (!identity) {
+            setError(t('setSeedPracticeOnly', locale));
+            return;
+          }
+          setError(null);
+          const challenge = await buildChallenge(cmd.seed, identity.templateId);
+          pushPracticeHistory({ templateId: identity.templateId, seed: cmd.seed });
+          await enterLevel(challengeToLevel(challenge), true);
+          return;
+        }
         case 'level': {
           // The registry chunk may still be in flight on a slow connection.
           await ensureLevelsLoaded();

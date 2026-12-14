@@ -9,6 +9,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import '@testing-library/jest-dom/vitest';
 import { App } from './App';
 import { ensureLevelsLoaded, getLevel } from './levels';
+import { practiceTemplates } from './practice/templates';
 
 await ensureLevelsLoaded();
 import { getLevelTask, localize } from './levels/types';
@@ -398,4 +399,66 @@ describe('Dialect-aware live syntax check (TOP regression)', () => {
     await settleLiveCheck();
     expect(document.querySelector('.syntax-warn-msg')?.textContent).toContain('FETCH FIRST');
   });
+});
+
+describe('`set seed` practice replay', () => {
+  // Random generation stays the default; `set seed <n>` is the explicit
+  // replay path back to a chosen challenge identity from inside the editor.
+  const firstTemplate = practiceTemplates[0].id;
+
+  it('rebuilds the current practice challenge with a typed seed', async () => {
+    render(<App />);
+    await waitFor(() => {
+      expect(document.querySelectorAll('.table-card').length).toBeGreaterThan(0);
+    });
+
+    // Start a challenge from the practice panel with a known seed.
+    fireEvent.click(screen.getByRole('button', { name: 'Practice' }));
+    const seedInput = await screen.findByLabelText('Challenge seed');
+    fireEvent.change(seedInput, { target: { value: '777' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Start challenge' }));
+    // The mission dialog carries the challenge identity with the seed.
+    await waitFor(
+      () => {
+        expect(document.body.textContent).toContain(`seed = 777 · ${firstTemplate}`);
+      },
+      { timeout: 10000 },
+    );
+
+    // Type `set seed 888`: the same template rebuilds with the new seed,
+    // and the replayed identity lands in the "My challenges" history.
+    const ta = screen.getByLabelText('SQL editor') as HTMLTextAreaElement;
+    fireEvent.change(ta, { target: { value: 'set seed 888' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run SQL' }));
+    await waitFor(
+      () => {
+        expect(document.body.textContent).toContain(`seed = 888 · ${firstTemplate}`);
+      },
+      { timeout: 10000 },
+    );
+    const history = JSON.parse(localStorage.getItem('learnsql.practice.history') ?? '[]');
+    expect(history).toContainEqual({ templateId: firstTemplate, seed: 888 });
+  }, 20000);
+
+  it('reports usage errors outside a practice challenge or on a bad seed', async () => {
+    render(<App />);
+    await waitFor(() => {
+      expect(document.querySelectorAll('.table-card').length).toBeGreaterThan(0);
+    });
+    const ta = screen.getByLabelText('SQL editor') as HTMLTextAreaElement;
+
+    // In the sandbox there is no practice challenge to replay.
+    fireEvent.change(ta, { target: { value: 'set seed 42' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run SQL' }));
+    await waitFor(() => {
+      expect(document.querySelector('.err')?.textContent).toContain('Practice panel');
+    });
+
+    // A non-numeric seed is a usage error, not SQL.
+    fireEvent.change(ta, { target: { value: 'set seed abc' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run SQL' }));
+    await waitFor(() => {
+      expect(document.querySelector('.err')?.textContent).toContain('whole number');
+    });
+  }, 15000);
 });

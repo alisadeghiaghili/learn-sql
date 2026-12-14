@@ -19,6 +19,7 @@ import { practiceTemplates, type SkillCluster } from '../practice/templates';
 import { buildChallenge } from '../practice/challenge';
 import { challengeId } from '../practice/mapLevel';
 import { loadPracticeHistory, randomSeed, type PracticeHistoryEntry } from '../practice/history';
+import { parseSeedText } from '../practice/seed';
 
 /**
  * Skill clusters in display order, with their i18n label keys. The practice
@@ -73,14 +74,10 @@ export function PracticeModal({
   if (!open) return null;
   const isRtl = locale === 'fa';
 
-  const parseSeed = (): number | null => {
-    const n = Number(seedText.trim());
-    if (!Number.isInteger(n) || n < 1 || n > 999_999) return null;
-    return n;
-  };
-
   const start = async () => {
-    const seed = parseSeed();
+    // Shared with the editor's `set seed` command: accepts Persian-Indic
+    // digits too, so a noted-down seed always replays.
+    const seed = parseSeedText(seedText);
     if (seed == null) {
       setSeedError(true);
       return;
