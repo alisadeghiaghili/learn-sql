@@ -10,7 +10,9 @@ import { describe, expect, it } from 'vitest';
 import { createDatabase } from '../engine/db';
 import { compareResults, missingStatements } from '../engine/compare';
 import { LOCALES } from '../i18n';
-import { allLevels } from './index';
+import { ensureLevelsLoaded, getAllLevels } from './index';
+
+await ensureLevelsLoaded();
 import { levelChallenges, localize, type Level, type LevelChallenge } from './types';
 
 interface Case {
@@ -18,7 +20,7 @@ interface Case {
   ch: LevelChallenge;
 }
 
-const cases: Case[] = allLevels.flatMap((level) =>
+const cases: Case[] = getAllLevels().flatMap((level) =>
   levelChallenges(level).map((ch) => ({ level, ch })),
 );
 
@@ -76,7 +78,7 @@ describe('level challenges', () => {
   }
 
   it('gives every intro level two challenges', () => {
-    const intro = allLevels.filter((l) => l.id.startsWith('intro-'));
+    const intro = getAllLevels().filter((l) => l.id.startsWith('intro-'));
     expect(intro.length).toBeGreaterThan(0);
     for (const level of intro) {
       expect(levelChallenges(level).length, level.id).toBe(2);
@@ -84,7 +86,7 @@ describe('level challenges', () => {
   });
 
   it('gives every joins level at least one challenge', () => {
-    const joins = allLevels.filter((l) => l.id.startsWith('joins-'));
+    const joins = getAllLevels().filter((l) => l.id.startsWith('joins-'));
     expect(joins.length).toBeGreaterThan(0);
     for (const level of joins) {
       expect(levelChallenges(level).length, level.id).toBeGreaterThanOrEqual(1);

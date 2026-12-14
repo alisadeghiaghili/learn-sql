@@ -4,7 +4,7 @@
  * Modes: sandbox (free play) and level challenges (goal compare).
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createDatabase, restoreDatabase, type LearnSqlDb } from './engine/db';
 import { hideBootSplash } from './boot';
 import { DEFAULT_LOCALE, LANG_STORAGE_KEY } from './defaultLocale';
@@ -16,6 +16,7 @@ import { SqlError, type RunReport } from './engine/types';
 import {
   getNextLevel,
   getLevel,
+  ensureLevelsLoaded,
   shopSchema,
   shopSeed,
   type Level,
@@ -41,19 +42,9 @@ import { PipelineBar } from './components/PipelineBar';
 import { detectStages, type PipeStage } from './components/pipelineStages';
 import { GoalPanel } from './components/GoalPanel';
 import { LevelsModal } from './components/LevelsModal';
-import { PracticeModal } from './components/PracticeModal';
 import { DialectModal } from './components/DialectModal';
 import { transpile, type Dialect } from './engine/dialects';
-import { buildChallenge } from './practice/challenge';
-import { challengeToLevel } from './practice/mapLevel';
-import { pushPracticeHistory } from './practice/history';
-import { DialogModal } from './components/DialogModal';
-import {
-  WelcomeDialog,
-  COFFEE_URL,
-  COFFEEBEDE_URL,
-  GITHUB_URL,
-} from './components/WelcomeDialog';
+import { WelcomeDialog, COFFEE_URL, COFFEEBEDE_URL, GITHUB_URL } from './components/WelcomeDialog';
 import { LevelCompleteModal } from './components/LevelCompleteModal';
 import { ChallengeClearedModal } from './components/ChallengeClearedModal';
 import { SqlEditor, type SqlEditorHandle } from './components/SqlEditor';
@@ -64,8 +55,18 @@ import { UiGuideModal } from './components/UiGuideModal';
 import { guideRegions } from './uiGuide';
 
 type Mode =
-  | { kind: 'sandbox' }
-  | { kind: 'level'; level: Level; intro: boolean; challengeIdx: number };
+  { kind: 'sandbox' } | { kind: 'level'; level: Level; intro: boolean; challengeIdx: number };
+
+// Interaction-gated modals load on demand: DialogModal drags in the
+// cheat-sheet diagrams (~56 KB of source) and PracticeModal the template
+// library (~54 KB) — neither is needed to paint the sandbox, so keeping
+// them out of the entry chunk cuts mobile boot parse cost substantially.
+const DialogModal = lazy(() =>
+  import('./components/DialogModal').then((m) => ({ default: m.DialogModal })),
+);
+const PracticeModal = lazy(() =>
+  import('./components/PracticeModal').then((m) => ({ default: m.PracticeModal })),
+);
 
 /**
  * A database snapshot taken before a run: the raw exported SQL bytes plus the
@@ -87,7 +88,10 @@ const HISTORY_MAX = 50;
 
 /** localStorage key for a mode's editor draft (#60). */
 function draftKey(m: Mode): string {
-  return draftKeyForLevel(m.kind === 'level' ? m.level : null, m.kind === 'level' ? m.challengeIdx : 0);
+  return draftKeyForLevel(
+    m.kind === 'level' ? m.level : null,
+    m.kind === 'level' ? m.challengeIdx : 0,
+  );
 }
 
 /**
@@ -233,8 +237,8 @@ export function App() {
   } | null>(null);
   const [solvedIds, setSolvedIds] = useState<Set<string>>(() => loadSolved());
   const [golf, setGolf] = useState<Record<string, number>>(() => loadGolf());
-  const [challengeProgress, setChallengeProgress] = useState<Record<string, number>>(
-    () => loadChallengeProgress(),
+  const [challengeProgress, setChallengeProgress] = useState<Record<string, number>>(() =>
+    loadChallengeProgress(),
   );
   const [pipeActive, setPipeActive] = useState<Set<PipeStage>>(new Set());
   const [pipeCounts, setPipeCounts] = useState<Partial<Record<PipeStage, number>> | null>(null);
@@ -443,7 +447,16 @@ export function App() {
   // Dismiss the boot splash (index.html) the moment the engine is live, so
   // the first query the learner runs always reaches a ready database.
   useEffect(() => {
-    if (db) hideBootSplash();
+    if (!db) return;
+    hideBootSplash();
+    // The engine is live and the splash is going away: only NOW start
+    // fetching the level registry, so it never competes with the boot
+    // critical path (bundle parse + wasm) for bandwidth or CPU. The sandbox
+    // is fully usable without it; anything that needs levels (LevelsModal,
+    // `\level`, next-level suggestion) awaits `ensureLevelsLoaded()` itself.
+    void ensureLevelsLoaded().catch(() => {
+      // Chunk unavailable (offline mid-load); the next gate retries.
+    });
   }, [db]);
 
   const enterLevel = useCallback(
@@ -544,16 +557,16 @@ export function App() {
         setError(msg);
         setErrorDetail(
           e.failedAt != null && e.failedAt > 1
-            ? t('stmtFailedDetail', locale).replace('{n}', String(e.failedAt)).replace('{s}', String(e.succeeded ?? 0))
+            ? t('stmtFailedDetail', locale)
+                .replace('{n}', String(e.failedAt))
+                .replace('{s}', String(e.succeeded ?? 0))
             : null,
         );
         setResult(null);
         // Sandbox: keep the results of the statements that did succeed so
         // nothing is silently hidden (#77).
         setStatementResults(
-          currentMode.kind === 'sandbox' && e.results && e.results.length > 0
-            ? e.results
-            : null,
+          currentMode.kind === 'sandbox' && e.results && e.results.length > 0 ? e.results : null,
         );
         setCellMatches(undefined);
         setWin(null);
@@ -572,9 +585,7 @@ export function App() {
       // Sandbox only: one labelled panel per statement (#77). Level mode
       // keeps the single-result display used by the win check.
       setStatementResults(
-        currentMode.kind === 'sandbox' && report.results.length > 1
-          ? report.results
-          : null,
+        currentMode.kind === 'sandbox' && report.results.length > 1 ? report.results : null,
       );
       // Per-stage row counts for the pipeline badges: the prefixes of the
       // last statement are counted on the same database right after the run.
@@ -593,9 +604,7 @@ export function App() {
       const trimmed = sql.trim();
       if (trimmed) {
         setHistory((prev) =>
-          prev[prev.length - 1] === trimmed
-            ? prev
-            : [...prev, trimmed].slice(-HISTORY_MAX),
+          prev[prev.length - 1] === trimmed ? prev : [...prev, trimmed].slice(-HISTORY_MAX),
         );
       }
 
@@ -622,7 +631,9 @@ export function App() {
             for (const tname of goal.tables) {
               const info = db.listTables().find((ti) => ti.name === tname);
               const have = new Set((info?.columns ?? []).map((c) => c.name.toLowerCase()));
-              const missingCols = (goal.columns[tname] ?? []).filter((c) => !have.has(c.toLowerCase()));
+              const missingCols = (goal.columns[tname] ?? []).filter(
+                (c) => !have.has(c.toLowerCase()),
+              );
               if (missingCols.length > 0) {
                 colFail = `Table "${tname}" is missing columns: ${missingCols.join(', ')}`;
                 break;
@@ -673,8 +684,7 @@ export function App() {
             statementsRef.current = carriedStatements;
             setStatementsIssued(carriedStatements);
             setMode({ ...m, challengeIdx: doneCount });
-            const task =
-              activeTask(level, doneCount, locale) ?? localize(level.name, locale);
+            const task = activeTask(level, doneCount, locale) ?? localize(level.name, locale);
             const prefillSql = activeInitialSql(level, doneCount)?.trim();
             setEditor('-- ' + task + '\n' + (prefillSql ? `${prefillSql}\n` : ''));
             setShowGoal(true);
@@ -695,7 +705,17 @@ export function App() {
               saveGolf(updated);
               return updated;
             });
-            const nextLevel = getNextLevel(id);
+            // The registry chunk is normally long since loaded (entering any
+            // level gates on it); a practice-cleared level on a very slow
+            // connection may not be — degrade to no "next level" suggestion
+            // instead of breaking the completion flow.
+            let nextLevel: Level | undefined;
+            try {
+              await ensureLevelsLoaded();
+              nextLevel = getNextLevel(id);
+            } catch {
+              nextLevel = undefined;
+            }
             setComplete({ level, next: nextLevel ?? null });
             launchConfetti(4500);
             playFanfare();
@@ -816,6 +836,8 @@ export function App() {
           await enterSandbox();
           return;
         case 'level': {
+          // The registry chunk may still be in flight on a slow connection.
+          await ensureLevelsLoaded();
           const level = getLevel(cmd.id);
           if (level) {
             await enterLevel(level, false);
@@ -866,10 +888,9 @@ export function App() {
         }
       }
       const regions = guideRegions(locale);
-      const selectors = (focusId
-        ? regions.filter((r) => r.id === focusId)
-        : regions
-      ).map((r) => r.selector);
+      const selectors = (focusId ? regions.filter((r) => r.id === focusId) : regions).map(
+        (r) => r.selector,
+      );
       setTour(new Set(selectors));
     },
     [locale],
@@ -940,7 +961,9 @@ export function App() {
           <span>LEARN</span>SQL
         </div>
         <div className="level-title">
-          {activeLevel ? isolateLatinParentheticals(localize(activeLevel.name, locale)) : t('sandbox', locale)}
+          {activeLevel
+            ? isolateLatinParentheticals(localize(activeLevel.name, locale))
+            : t('sandbox', locale)}
         </div>
         <div className="level-meta">
           {activeLevel
@@ -1249,12 +1272,7 @@ export function App() {
 
       <div className="main" data-mobile-tab={mobileTab}>
         <section className="workbench">
-          <PipelineBar
-            active={pipeActive}
-            counts={pipeCounts}
-            solved={solved}
-            locale={locale}
-          />
+          <PipelineBar active={pipeActive} counts={pipeCounts} solved={solved} locale={locale} />
           <div className="editor-wrap">
             <div className="editor-toolbar">
               <button type="button" className="primary" onClick={runEditor}>
@@ -1297,46 +1315,42 @@ export function App() {
                     <div className="editor-history-empty">{t('historyEmpty', locale)}</div>
                   ) : (
                     <>
-                      {[...history]
-                        .reverse()
-                        .map((entry, idx) => {
-                          // Execution-order number (oldest kept = 1); the
-                          // list itself stays newest-first.
-                          const num = history.length - idx;
-                          const historyIdx = history.length - 1 - idx;
-                          return (
-                            <div className="editor-history-item" key={historyIdx}>
-                              <span className="editor-history-num">{num}</span>
-                              <button
-                                type="button"
-                                role="menuitem"
-                                className="editor-history-sql"
-                                title={entry}
-                                onClick={() => {
-                                  sqlEditorRef.current?.insertText(entry, {
-                                    smartSpace: true,
-                                  });
-                                  setShowHistory(false);
-                                }}
-                              >
-                                {entry}
-                              </button>
-                              <button
-                                type="button"
-                                className="editor-history-del"
-                                aria-label={t('deleteHistoryEntry', locale)}
-                                title={t('deleteHistoryEntry', locale)}
-                                onClick={() =>
-                                  setHistory((prev) =>
-                                    prev.filter((_, j) => j !== historyIdx),
-                                  )
-                                }
-                              >
-                                ×
-                              </button>
-                            </div>
-                          );
-                        })}
+                      {[...history].reverse().map((entry, idx) => {
+                        // Execution-order number (oldest kept = 1); the
+                        // list itself stays newest-first.
+                        const num = history.length - idx;
+                        const historyIdx = history.length - 1 - idx;
+                        return (
+                          <div className="editor-history-item" key={historyIdx}>
+                            <span className="editor-history-num">{num}</span>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="editor-history-sql"
+                              title={entry}
+                              onClick={() => {
+                                sqlEditorRef.current?.insertText(entry, {
+                                  smartSpace: true,
+                                });
+                                setShowHistory(false);
+                              }}
+                            >
+                              {entry}
+                            </button>
+                            <button
+                              type="button"
+                              className="editor-history-del"
+                              aria-label={t('deleteHistoryEntry', locale)}
+                              title={t('deleteHistoryEntry', locale)}
+                              onClick={() =>
+                                setHistory((prev) => prev.filter((_, j) => j !== historyIdx))
+                              }
+                            >
+                              ×
+                            </button>
+                          </div>
+                        );
+                      })}
                       <button
                         type="button"
                         className="editor-history-clear"
@@ -1352,9 +1366,7 @@ export function App() {
                   )}
                 </div>
               </div>
-              <span className="hint-text">
-                {t('shortcutHint', locale)}
-              </span>
+              <span className="hint-text">{t('shortcutHint', locale)}</span>
             </div>
             <SqlEditor
               ref={sqlEditorRef}
@@ -1446,22 +1458,35 @@ export function App() {
         locale={locale}
       />
 
-      <PracticeModal
-        open={showPractice}
-        solvedIds={solvedIds}
-        onClose={() => setShowPractice(false)}
-        onStart={(templateId, seed) => {
-          setShowPractice(false);
-          void (async () => {
-            // The panel already validated the template/seed; build is fast
-            // (one engine run) and deterministic for the identity.
-            const challenge = await buildChallenge(seed, templateId);
-            pushPracticeHistory({ templateId, seed });
-            await enterLevel(challengeToLevel(challenge), true);
-          })();
-        }}
-        locale={locale}
-      />
+      {showPractice && (
+        <Suspense fallback={null}>
+          <PracticeModal
+            open={showPractice}
+            solvedIds={solvedIds}
+            onClose={() => setShowPractice(false)}
+            onStart={(templateId, seed) => {
+              setShowPractice(false);
+              void (async () => {
+                // Practice modules load on demand: challenge.ts statically
+                // imports the 45 KB template library, so a static import here
+                // would keep it in the boot-critical entry chunk. The panel
+                // already validated the template/seed; build is fast (one
+                // engine run) and deterministic for the identity.
+                const [{ buildChallenge }, { challengeToLevel }, { pushPracticeHistory }] =
+                  await Promise.all([
+                    import('./practice/challenge'),
+                    import('./practice/mapLevel'),
+                    import('./practice/history'),
+                  ]);
+                const challenge = await buildChallenge(seed, templateId);
+                pushPracticeHistory({ templateId, seed });
+                await enterLevel(challengeToLevel(challenge), true);
+              })();
+            }}
+            locale={locale}
+          />
+        </Suspense>
+      )}
 
       <DialectModal
         open={showDialect}
@@ -1480,16 +1505,18 @@ export function App() {
       />
 
       {showIntro && activeLevel?.startDialog && (
-        <DialogModal
-          title={localize(activeLevel.name, locale)}
-          steps={activeLevel.startDialog}
-          locale={locale}
-          onClose={() => {
-            const m = modeRef.current;
-            if (m.kind === 'level') setMode({ ...m, intro: false });
-            setMobileTab('code');
-          }}
-        />
+        <Suspense fallback={null}>
+          <DialogModal
+            title={localize(activeLevel.name, locale)}
+            steps={activeLevel.startDialog}
+            locale={locale}
+            onClose={() => {
+              const m = modeRef.current;
+              if (m.kind === 'level') setMode({ ...m, intro: false });
+              setMobileTab('code');
+            }}
+          />
+        </Suspense>
       )}
 
       {showWelcome && (

@@ -21,7 +21,8 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     levels: 'مراحل',
     practice: 'تمرین',
     practiceTitle: 'بخش تمرین — چالش‌های تولیدشده',
-    practiceIntro: 'هر چالش از یک seed ساخته می‌شود و با همان seed همیشه یکسان می‌ماند — می‌توانی seed و نوع مسئله را با دیگری به اشتراک بذاری و دقیقاً یک مسئله را با هم حل کنید.',
+    practiceIntro:
+      'هر چالش از یک seed ساخته می‌شود و با همان seed همیشه یکسان می‌ماند — می‌توانی seed و نوع مسئله را با دیگری به اشتراک بذاری و دقیقاً یک مسئله را با هم حل کنید.',
     practiceTemplate: 'نوع مسئله',
     practiceSeed: 'seed چالش',
     practiceNew: 'چالش جدید',
@@ -41,8 +42,10 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     skillSetops: 'عملگرهای مجموعه‌ای',
     dialect: 'دیالکت',
     dialectTitle: 'انتخاب دیالکت',
-    dialectIntro: 'دیالکت دلخواهت را انتخاب کن و مرحله را با نحو همان پایگاه‌داده بنویس — اپ آن را پشت‌صحنه به SQLite ترجمه می‌کند و صحت نوشتنت را می‌سنجد. کوئری SQLite هم همیشه پذیراست.',
-    dialectEngineNote: 'موتور اجرا همیشه SQLite است (تنها موتور قابل اجرا در مرورگر) — ترجمه فقط روی الگوهای دیالکتی انتخاب‌شده اعمال می‌شود و هر چیز ناشناخته با پیام روشن رد می‌شود.',
+    dialectIntro:
+      'دیالکت دلخواهت را انتخاب کن و مرحله را با نحو همان پایگاه‌داده بنویس — اپ آن را پشت‌صحنه به SQLite ترجمه می‌کند و صحت نوشتنت را می‌سنجد. کوئری SQLite هم همیشه پذیراست.',
+    dialectEngineNote:
+      'موتور اجرا همیشه SQLite است (تنها موتور قابل اجرا در مرورگر) — ترجمه فقط روی الگوهای دیالکتی انتخاب‌شده اعمال می‌شود و هر چیز ناشناخته با پیام روشن رد می‌شود.',
     goal: 'هدف',
     lesson: 'درس',
     hint: 'راهنمایی',
@@ -56,14 +59,18 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     best: 'بهترین',
     runEditor: 'اجرای کوئری',
     runSql: 'اجرای SQL',
-    editorPlaceholder: '-- کوئری SQL خود را اینجا بنویسید یا برای راهنمایی روی دکمه درس کلیک کنید\n',
+    editorPlaceholder:
+      '-- کوئری SQL خود را اینجا بنویسید یا برای راهنمایی روی دکمه درس کلیک کنید\n',
     shortcutHint: 'Ctrl/Cmd+Enter: اجرا · Tab: تکمیل خودکار',
     editorHistory: 'تاریخچه',
     historyEmpty: 'هنوز کوئری‌ای اجرا نشده — با اجرای اولین کوئری، تاریخچه ساخته می‌شود.',
-    syntaxHintClause: 'در SQL بندها ترتیب ثابتی دارند: بن «{clause}» باید قبل از «{before}» بیاید. ترتیب منطقی اجرا: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT.',
+    syntaxHintClause:
+      'در SQL بندها ترتیب ثابتی دارند: بن «{clause}» باید قبل از «{before}» بیاید. ترتیب منطقی اجرا: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT.',
     syntaxHintTypo: 'آیا منظورتان «{guess}» است؟',
-    syntaxHintTable: 'جدولی به نام «{table}» وجود ندارد. نام جدول‌ها را در پنل Schema ببینید — با کلیک روی هر نام، در کوئری درج می‌شود.',
-    syntaxHintColumn: 'ستونی به نام «{column}» در جدول‌های این کوئری نیست. نام ستون‌ها را در پنل Schema ببینید.',
+    syntaxHintTable:
+      'جدولی به نام «{table}» وجود ندارد. نام جدول‌ها را در پنل Schema ببینید — با کلیک روی هر نام، در کوئری درج می‌شود.',
+    syntaxHintColumn:
+      'ستونی به نام «{column}» در جدول‌های این کوئری نیست. نام ستون‌ها را در پنل Schema ببینید.',
     statementLabel: 'دستور {n}',
     clearHistory: 'پاک کردن همه',
     confirmClearHistory: 'همه‌ی تاریخچه‌ی کوئری‌ها پاک شود؟ این عمل بازگشت‌پذیر نیست.',
@@ -95,6 +102,7 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     matchedRows: 'ردیف‌های منطبق',
     welcomeTitle: 'به LearnSQL خوش آمدید',
     allLevelsTitle: 'نقشه راه و فهرست مراحل',
+    levelsLoading: 'در حال بارگذاری مراحل…',
     levelClearedBadge: 'مرحله حل شد',
     completeTitle: 'مرحله با موفقیت کامل شد',
     completeMessage: 'مرحله «{name}» را حل کردی. آماده‌ی چالش بعدی؟',
@@ -142,37 +150,47 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     stageLimit: 'LIMIT / TOP: فقط N ردیف اول را نگه می‌دارد؛ در SQL Server معادل آن TOP است.',
     stageSetops: 'UNION/INTERSECT/EXCEPT: نتایج چند کوئری را ترکیب می‌کند.',
     stageRowCount: '{n} ردیف',
-    pipelineOrderNote: 'این یک مدل ذهنی از ترتیب منطقی بند‌هاست، نه ردپای اجرای واقعی؛ بهینه‌سازِ کوئری ممکن است کار را بازچینی کند.',
+    pipelineOrderNote:
+      'این یک مدل ذهنی از ترتیب منطقی بند‌هاست، نه ردپای اجرای واقعی؛ بهینه‌سازِ کوئری ممکن است کار را بازچینی کند.',
     hiddenGoal: 'مخفی',
     goalHiddenMsg: 'هدف پنهان است. روی دکمه هدف در نوار بالا کلیک کنید.',
-    sandboxGoalMsg: 'میز کار آزاد یک فضای آزاد برای SQL است: هر دستوری که دوست دارید را اجرا کنید تا آزمایش کنید و دانش خود را محک بزنید. اینجا هیچ هدفی برای رسیدن وجود ندارد — این فضا فقط برای تمرین و کاوش است. برای یادگیری گام‌به‌گام، از بخش «مراحل» یک چالش انتخاب کنید.',
+    sandboxGoalMsg:
+      'میز کار آزاد یک فضای آزاد برای SQL است: هر دستوری که دوست دارید را اجرا کنید تا آزمایش کنید و دانش خود را محک بزنید. اینجا هیچ هدفی برای رسیدن وجود ندارد — این فضا فقط برای تمرین و کاوش است. برای یادگیری گام‌به‌گام، از بخش «مراحل» یک چالش انتخاب کنید.',
     sandboxGuideTitle: 'فضای کاری شما',
-    sandboxAreaEditor: 'ویرایشگر — اینجا SQL می‌نویسید و با دکمه‌ی اجرا یا Ctrl/Cmd+Enter آن را اجرا می‌کنید.',
-    sandboxAreaPipeline: 'ترتیب منطقی اجرای دستورات (Logical Query Processing) — نوار بالای ویرایشگر؛ هر بندی که در کوئری‌تان باشد در این نوار روشن می‌شود.',
-    sandboxAreaResult: 'نتیجه — پایین‌تر از ویرایشگر، ردیف‌هایی که کوئری‌تان برمی‌گرداند اینجا نشان داده می‌شود.',
-    sandboxAreaSchema: 'طرح جداول — پنل کناری با جدول‌ها، ستون‌ها و قیود؛ روی هر نام کلیک کنید تا در کوئری‌تان درج شود.',
+    sandboxAreaEditor:
+      'ویرایشگر — اینجا SQL می‌نویسید و با دکمه‌ی اجرا یا Ctrl/Cmd+Enter آن را اجرا می‌کنید.',
+    sandboxAreaPipeline:
+      'ترتیب منطقی اجرای دستورات (Logical Query Processing) — نوار بالای ویرایشگر؛ هر بندی که در کوئری‌تان باشد در این نوار روشن می‌شود.',
+    sandboxAreaResult:
+      'نتیجه — پایین‌تر از ویرایشگر، ردیف‌هایی که کوئری‌تان برمی‌گرداند اینجا نشان داده می‌شود.',
+    sandboxAreaSchema:
+      'طرح جداول — پنل کناری با جدول‌ها، ستون‌ها و قیود؛ روی هر نام کلیک کنید تا در کوئری‌تان درج شود.',
     matchGoalMsg: 'برای قبولی در این مرحله، خروجی کوئری خود را با این جدول تطبیق دهید.',
     goalTypeResult: 'خروجی کوئری',
     goalTypeTable: 'جدول هدف',
     goalTypeSchema: 'طرح جداول',
     goalTypePredict: 'پیش‌بینی تعداد ردیف',
-    predictGoalMsg: 'قبل از اجرا کردن کوئریِ داخل ویرایشگر، تعداد ردیف‌های خروجی را حدس بزن و بالای آن به‌صورت کامنت بنویس: -- predict: <تعداد>. سپس Run را بزن تا حدست سنجیده شود. جواب را اینجا نشان نمی‌دهیم!',
+    predictGoalMsg:
+      'قبل از اجرا کردن کوئریِ داخل ویرایشگر، تعداد ردیف‌های خروجی را حدس بزن و بالای آن به‌صورت کامنت بنویس: -- predict: <تعداد>. سپس Run را بزن تا حدست سنجیده شود. جواب را اینجا نشان نمی‌دهیم!',
     schemaGoalOk: 'جداول مورد نظر ساخته شدند',
     rowsLabel: 'ردیف',
     colsLabel: 'ستون',
     noResultSet: 'بدون ست خروجی',
     stmtCompleted: 'دستور کامل شد.',
     fixStatement: 'دستور را اصلاح کنید و دوباره اجرا کنید.',
-    runQueryPrompt: 'برای دیدن ردیف‌ها یک کوئری اجرا کنید. دستورات کمکی: تایپ کنید <code>help</code>.',
+    runQueryPrompt:
+      'برای دیدن ردیف‌ها یک کوئری اجرا کنید. دستورات کمکی: تایپ کنید <code>help</code>.',
     stmtFailedDetail: 'دستور {n} خطا داد؛ {s} دستور قبلی اعمال شده‌اند (پنل طرح به‌روز شد).',
-    txOpenBanner: 'یک تراکنش باز است. برای انصراف <code>ROLLBACK;</code> یا برای ذخیره <code>COMMIT;</code> اجرا کنید.',
+    txOpenBanner:
+      'یک تراکنش باز است. برای انصراف <code>ROLLBACK;</code> یا برای ذخیره <code>COMMIT;</code> اجرا کنید.',
     solutionReplaceConfirm: 'متن فعلی ویرایشگر با راه‌حل جایگزین شود؟ پیش‌نویس شما پاک می‌شود.',
     solutionLocked: 'راه‌حل بعد از اولین تلاش ناموفق فعال می‌شود',
     sandboxNoGoal: 'در میز کار آزاد موجود نیست',
     undoNothing: 'هنوز چیزی برای واگرد کردن نیست',
     commentHintPrefix: '💡 راهنمایی:',
     uiGuideTitle: 'راهنمای رابط کاربری',
-    uiGuideIntro: 'هر بخش از صفحه چه کاری انجام می‌دهد و چطور استفاده می‌شود را ببینید. با «هایلایت» می‌توانید بخش موردنظر را روی صفحه مشخص کنید.',
+    uiGuideIntro:
+      'هر بخش از صفحه چه کاری انجام می‌دهد و چطور استفاده می‌شود را ببینید. با «هایلایت» می‌توانید بخش موردنظر را روی صفحه مشخص کنید.',
     uiGuideHighlight: 'هایلایت',
     uiGuideHowTo: 'نحوه استفاده:',
     tabCode: 'کد و خروجی',
@@ -188,7 +206,8 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     levels: 'Levels',
     practice: 'Practice',
     practiceTitle: 'Practice — generated challenges',
-    practiceIntro: 'Every challenge is built from a seed and stays identical for that seed — share the seed and problem type with someone and you will both see exactly the same problem.',
+    practiceIntro:
+      'Every challenge is built from a seed and stays identical for that seed — share the seed and problem type with someone and you will both see exactly the same problem.',
     practiceTemplate: 'Problem type',
     practiceSeed: 'Challenge seed',
     practiceNew: 'New challenge',
@@ -208,8 +227,10 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     skillSetops: 'Set operations',
     dialect: 'Dialect',
     dialectTitle: 'Choose a dialect',
-    dialectIntro: 'Pick your target dialect and write each level in that database\'s syntax — the app transpiles it to SQLite behind the scenes and checks whether what you wrote is correct. Plain SQLite queries are always accepted too.',
-    dialectEngineNote: 'The execution engine is always SQLite (the only engine that runs in the browser) — translation applies only to the chosen dialect\'s patterns, and anything unrecognized is refused with a clear message.',
+    dialectIntro:
+      "Pick your target dialect and write each level in that database's syntax — the app transpiles it to SQLite behind the scenes and checks whether what you wrote is correct. Plain SQLite queries are always accepted too.",
+    dialectEngineNote:
+      "The execution engine is always SQLite (the only engine that runs in the browser) — translation applies only to the chosen dialect's patterns, and anything unrecognized is refused with a clear message.",
     goal: 'Goal',
     lesson: 'Lesson',
     hint: 'Hint',
@@ -227,10 +248,13 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     shortcutHint: 'Ctrl/Cmd+Enter runs · Tab completes',
     editorHistory: 'History',
     historyEmpty: 'No queries yet — run one to build your history.',
-    syntaxHintClause: 'In SQL, {clause} must come before {before}. Logical order: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT.',
+    syntaxHintClause:
+      'In SQL, {clause} must come before {before}. Logical order: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT.',
     syntaxHintTypo: 'Did you mean "{guess}"?',
-    syntaxHintTable: 'There is no table named "{table}". Check the Schema panel — click a table name to insert it into the query.',
-    syntaxHintColumn: 'There is no column named "{column}" in the tables this query uses. Check the column names in the Schema panel.',
+    syntaxHintTable:
+      'There is no table named "{table}". Check the Schema panel — click a table name to insert it into the query.',
+    syntaxHintColumn:
+      'There is no column named "{column}" in the tables this query uses. Check the column names in the Schema panel.',
     statementLabel: 'Statement {n}',
     clearHistory: 'Clear all',
     confirmClearHistory: 'Clear the entire query history? This cannot be undone.',
@@ -262,6 +286,7 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     matchedRows: 'Matched Rows',
     welcomeTitle: 'Welcome to LearnSQL',
     allLevelsTitle: 'Course Curriculum & Levels',
+    levelsLoading: 'Loading levels…',
     levelClearedBadge: 'LEVEL CLEARED',
     completeTitle: 'Level Complete',
     completeMessage: 'You cleared {name}. Ready for the next one?',
@@ -309,21 +334,27 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     stageLimit: 'LIMIT / TOP: keeps only the first N rows (SQL Server uses TOP instead).',
     stageSetops: 'UNION / INTERSECT / EXCEPT: combines results of several queries.',
     stageRowCount: '{n} rows',
-    pipelineOrderNote: 'This is a mental model of the logical clause order, not a trace of real execution — the query optimizer may reorder the work.',
+    pipelineOrderNote:
+      'This is a mental model of the logical clause order, not a trace of real execution — the query optimizer may reorder the work.',
     hiddenGoal: 'hidden',
     goalHiddenMsg: 'Goal hidden. Click Goal in the toolbar to display.',
-    sandboxGoalMsg: 'The Sandbox is a free playground for SQL: run any command you like to experiment and test your knowledge. There is no goal to reach here — it is purely for practice. To learn something step by step, pick a challenge from Levels.',
+    sandboxGoalMsg:
+      'The Sandbox is a free playground for SQL: run any command you like to experiment and test your knowledge. There is no goal to reach here — it is purely for practice. To learn something step by step, pick a challenge from Levels.',
     sandboxGuideTitle: 'Your workspace',
-    sandboxAreaEditor: 'Editor — write your SQL here, then run it with the Run button or Ctrl/Cmd+Enter.',
-    sandboxAreaPipeline: 'SQL Logical Execution Order — the strip above the editor; the clauses your query uses light up here.',
+    sandboxAreaEditor:
+      'Editor — write your SQL here, then run it with the Run button or Ctrl/Cmd+Enter.',
+    sandboxAreaPipeline:
+      'SQL Logical Execution Order — the strip above the editor; the clauses your query uses light up here.',
     sandboxAreaResult: 'Result — below the editor, the rows your query returns show up here.',
-    sandboxAreaSchema: 'Schema — the side panel with the tables, columns, and constraints; click a name to insert it into your query.',
+    sandboxAreaSchema:
+      'Schema — the side panel with the tables, columns, and constraints; click a name to insert it into your query.',
     matchGoalMsg: 'Match this result to clear the level.',
     goalTypeResult: 'result',
     goalTypeTable: 'table',
     goalTypeSchema: 'schema',
     goalTypePredict: 'row-count prediction',
-    predictGoalMsg: 'Before running the query in the editor, guess how many rows it returns and write it above it as a comment: -- predict: <rows>. Then hit Run to check your prediction. The answer is never shown here!',
+    predictGoalMsg:
+      'Before running the query in the editor, guess how many rows it returns and write it above it as a comment: -- predict: <rows>. Then hit Run to check your prediction. The answer is never shown here!',
     schemaGoalOk: 'The required tables exist',
     rowsLabel: 'rows',
     colsLabel: 'cols',
@@ -331,15 +362,19 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     stmtCompleted: 'Statement completed.',
     fixStatement: 'Fix the statement and run again.',
     runQueryPrompt: 'Run a query to see rows here. Meta commands: type <code>help</code>.',
-    stmtFailedDetail: 'Statement {n} failed; {s} earlier statement(s) were applied (schema panel refreshed).',
-    txOpenBanner: 'A transaction is still open. Run <code>ROLLBACK;</code> to undo it or <code>COMMIT;</code> to keep the changes.',
-    solutionReplaceConfirm: 'Replace the current editor text with the solution? Your draft will be lost.',
+    stmtFailedDetail:
+      'Statement {n} failed; {s} earlier statement(s) were applied (schema panel refreshed).',
+    txOpenBanner:
+      'A transaction is still open. Run <code>ROLLBACK;</code> to undo it or <code>COMMIT;</code> to keep the changes.',
+    solutionReplaceConfirm:
+      'Replace the current editor text with the solution? Your draft will be lost.',
     solutionLocked: 'The solution unlocks after your first failed attempt',
     sandboxNoGoal: 'Not available in the sandbox',
     undoNothing: 'Nothing to undo yet',
     commentHintPrefix: '💡 Hint:',
     uiGuideTitle: 'UI Guide',
-    uiGuideIntro: 'See what each part of the screen does and how to use it. Use Highlight to point it out on the page.',
+    uiGuideIntro:
+      'See what each part of the screen does and how to use it. Use Highlight to point it out on the page.',
     uiGuideHighlight: 'Highlight',
     uiGuideHowTo: 'How to use:',
     tabCode: 'Code & Result',
@@ -355,7 +390,8 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     levels: 'Level',
     practice: 'Übungen',
     practiceTitle: 'Übungen — generierte Aufgaben',
-    practiceIntro: 'Jede Aufgabe wird aus einem Seed erzeugt und bleibt für diesen Seed identisch — teile Seed und Aufgabentyp mit jemandem, und ihr seht beide genau dieselbe Aufgabe.',
+    practiceIntro:
+      'Jede Aufgabe wird aus einem Seed erzeugt und bleibt für diesen Seed identisch — teile Seed und Aufgabentyp mit jemandem, und ihr seht beide genau dieselbe Aufgabe.',
     practiceTemplate: 'Aufgabentyp',
     practiceSeed: 'Challenge-Seed',
     practiceNew: 'Neue Aufgabe',
@@ -375,8 +411,10 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     skillSetops: 'Mengenoperationen',
     dialect: 'Dialekt',
     dialectTitle: 'Dialekt wählen',
-    dialectIntro: 'Wähle deinen Ziel-Dialekt und schreibe jedes Level in der Syntax dieser Datenbank — die App konvertiert es im Hintergrund zu SQLite und prüft, ob deine Abfrage korrekt ist. Reine SQLite-Abfragen werden auch immer akzeptiert.',
-    dialectEngineNote: 'Die Ausführungs-Engine ist immer SQLite (die einzige Engine, die im Browser läuft) — die Konvertierung gilt nur für die Muster des gewählten Dialekts, und Unbekanntes wird mit einer klaren Meldung abgelehnt.',
+    dialectIntro:
+      'Wähle deinen Ziel-Dialekt und schreibe jedes Level in der Syntax dieser Datenbank — die App konvertiert es im Hintergrund zu SQLite und prüft, ob deine Abfrage korrekt ist. Reine SQLite-Abfragen werden auch immer akzeptiert.',
+    dialectEngineNote:
+      'Die Ausführungs-Engine ist immer SQLite (die einzige Engine, die im Browser läuft) — die Konvertierung gilt nur für die Muster des gewählten Dialekts, und Unbekanntes wird mit einer klaren Meldung abgelehnt.',
     goal: 'Ziel',
     lesson: 'Lektion',
     hint: 'Hinweis',
@@ -394,13 +432,17 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     shortcutHint: 'Strg/Cmd+Enter: Ausführen · Tab: Vervollständigen',
     editorHistory: 'Verlauf',
     historyEmpty: 'Noch keine Abfragen — führe eine aus, um deinen Verlauf aufzubauen.',
-    syntaxHintClause: 'In SQL haben die Klauseln eine feste Reihenfolge: {clause} muss vor {before} stehen. Logische Reihenfolge: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT.',
+    syntaxHintClause:
+      'In SQL haben die Klauseln eine feste Reihenfolge: {clause} muss vor {before} stehen. Logische Reihenfolge: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT.',
     syntaxHintTypo: 'Meintest du „{guess}"?',
-    syntaxHintTable: 'Die Tabelle „{table}" existiert nicht. Prüfe das Schema-Panel — klicke einen Tabellennamen, um ihn in der Abfrage einzufügen.',
-    syntaxHintColumn: 'Die Spalte „{column}" gibt es in den Tabellen dieser Abfrage nicht. Prüfe die Spaltennamen im Schema-Panel.',
+    syntaxHintTable:
+      'Die Tabelle „{table}" existiert nicht. Prüfe das Schema-Panel — klicke einen Tabellennamen, um ihn in der Abfrage einzufügen.',
+    syntaxHintColumn:
+      'Die Spalte „{column}" gibt es in den Tabellen dieser Abfrage nicht. Prüfe die Spaltennamen im Schema-Panel.',
     statementLabel: 'Anweisung {n}',
     clearHistory: 'Alle löschen',
-    confirmClearHistory: 'Den gesamten Abfrageverlauf löschen? Das lässt sich nicht rückgängig machen.',
+    confirmClearHistory:
+      'Den gesamten Abfrageverlauf löschen? Das lässt sich nicht rückgängig machen.',
     deleteHistoryEntry: 'Diese Abfrage löschen',
     schemaTitle: 'Datenbankschema',
     tablesCount: 'Tabellen',
@@ -429,6 +471,7 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     matchedRows: 'Übereinstimmende Zeilen',
     welcomeTitle: 'Willkommen bei LearnSQL',
     allLevelsTitle: 'Lehrplan & Level-Übersicht',
+    levelsLoading: 'Level werden geladen…',
     levelClearedBadge: 'LEVEL GEMEISTERT',
     completeTitle: 'Level gemeistert',
     completeMessage: '„{name}“ gemeistert. Bereit für das nächste?',
@@ -438,7 +481,8 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     baskInIt: 'Genießen',
     challengeBadge: 'Aufgabe {n} von {total}',
     challengeClearedTitle: 'Aufgabe gelöst! 🎉',
-    challengeClearedMsg: 'Du hast Aufgabe {done} von {total} gelöst. Die nächste Aufgabe ist bereit.',
+    challengeClearedMsg:
+      'Du hast Aufgabe {done} von {total} gelöst. Die nächste Aufgabe ist bereit.',
     challengeNextLabel: 'Nächste Aufgabe: {name}',
     challengeContinue: 'Weiter zur nächsten Aufgabe',
     challengeChip: '{n}/{total} Aufgaben',
@@ -476,37 +520,49 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     stageLimit: 'LIMIT / TOP: behält nur die ersten N Zeilen (SQL Server nutzt stattdessen TOP).',
     stageSetops: 'UNION / INTERSECT / EXCEPT: kombiniert die Ergebnisse mehrerer Abfragen.',
     stageRowCount: '{n} Zeilen',
-    pipelineOrderNote: 'Dies ist ein mentales Modell der logischen Reihenfolge der Klauseln, kein Ablauf der tatsächlichen Ausführung — der Query-Optimizer kann die Arbeit umstellen.',
+    pipelineOrderNote:
+      'Dies ist ein mentales Modell der logischen Reihenfolge der Klauseln, kein Ablauf der tatsächlichen Ausführung — der Query-Optimizer kann die Arbeit umstellen.',
     hiddenGoal: 'ausgeblendet',
     goalHiddenMsg: 'Ziel ausgeblendet. Klicke in der Symbolleiste auf Ziel.',
-    sandboxGoalMsg: 'Der Sandkasten ist ein freier Spielplatz für SQL: Führe beliebige Befehle aus, um zu experimentieren und dein Wissen zu testen. Hier gibt es kein Ziel zu erreichen — er ist nur zum Üben und Entdecken da. Um Schritt für Schritt etwas zu lernen, wähle eine Herausforderung in den Levels.',
+    sandboxGoalMsg:
+      'Der Sandkasten ist ein freier Spielplatz für SQL: Führe beliebige Befehle aus, um zu experimentieren und dein Wissen zu testen. Hier gibt es kein Ziel zu erreichen — er ist nur zum Üben und Entdecken da. Um Schritt für Schritt etwas zu lernen, wähle eine Herausforderung in den Levels.',
     sandboxGuideTitle: 'Dein Arbeitsbereich',
-    sandboxAreaEditor: 'Editor — schreib hier dein SQL und führe es mit der Run-Schaltfläche oder Ctrl/Cmd+Enter aus.',
-    sandboxAreaPipeline: 'Logische SQL-Ausführungsreihenfolge — der Streifen über dem Editor; die Klauseln deiner Abfrage leuchten hier auf.',
-    sandboxAreaResult: 'Ergebnis — unter dem Editor erscheinen hier die Zeilen, die deine Abfrage zurückgibt.',
-    sandboxAreaSchema: 'Schema — das Seitenpanel mit Tabellen, Spalten und Einschränkungen; klicke einen Namen, um ihn in deiner Abfrage einzufügen.',
+    sandboxAreaEditor:
+      'Editor — schreib hier dein SQL und führe es mit der Run-Schaltfläche oder Ctrl/Cmd+Enter aus.',
+    sandboxAreaPipeline:
+      'Logische SQL-Ausführungsreihenfolge — der Streifen über dem Editor; die Klauseln deiner Abfrage leuchten hier auf.',
+    sandboxAreaResult:
+      'Ergebnis — unter dem Editor erscheinen hier die Zeilen, die deine Abfrage zurückgibt.',
+    sandboxAreaSchema:
+      'Schema — das Seitenpanel mit Tabellen, Spalten und Einschränkungen; klicke einen Namen, um ihn in deiner Abfrage einzufügen.',
     matchGoalMsg: 'Erreiche dieses Ergebnis, um das Level zu beenden.',
     goalTypeResult: 'Ergebnis',
     goalTypeTable: 'Zieltabelle',
     goalTypeSchema: 'Schema',
     goalTypePredict: 'Zeilen-Vorhersage',
-    predictGoalMsg: 'Schätze vor dem Ausführen der Abfrage im Editor, wie viele Zeilen sie liefert, und schreibe sie als Kommentar darüber: -- predict: <rows>. Drücke dann Run, um deine Vorhersage zu prüfen. Die Antwort wird hier nie angezeigt!',
+    predictGoalMsg:
+      'Schätze vor dem Ausführen der Abfrage im Editor, wie viele Zeilen sie liefert, und schreibe sie als Kommentar darüber: -- predict: <rows>. Drücke dann Run, um deine Vorhersage zu prüfen. Die Antwort wird hier nie angezeigt!',
     schemaGoalOk: 'Die benötigten Tabellen existieren',
     rowsLabel: 'Zeilen',
     colsLabel: 'Spalten',
     noResultSet: 'keine Ergebnismenge',
     stmtCompleted: 'Anweisung abgeschlossen.',
     fixStatement: 'Stelle die Anweisung korrigiert erneut aus.',
-    runQueryPrompt: 'Führe eine Abfrage aus, um Zeilen zu sehen. Meta-Befehle: <code>help</code> eingeben.',
-    stmtFailedDetail: 'Anweisung {n} fehlgeschlagen; {s} vorherige Anweisung(en) wurden übernommen (Schemapanel aktualisiert).',
-    txOpenBanner: 'Eine Transaktion ist noch offen. Führe <code>ROLLBACK;</code> zum Verwerfen oder <code>COMMIT;</code> zum Behalten aus.',
-    solutionReplaceConfirm: 'Aktuellen Editor-Text durch die Lösung ersetzen? Dein Entwurf wird gelöscht.',
+    runQueryPrompt:
+      'Führe eine Abfrage aus, um Zeilen zu sehen. Meta-Befehle: <code>help</code> eingeben.',
+    stmtFailedDetail:
+      'Anweisung {n} fehlgeschlagen; {s} vorherige Anweisung(en) wurden übernommen (Schemapanel aktualisiert).',
+    txOpenBanner:
+      'Eine Transaktion ist noch offen. Führe <code>ROLLBACK;</code> zum Verwerfen oder <code>COMMIT;</code> zum Behalten aus.',
+    solutionReplaceConfirm:
+      'Aktuellen Editor-Text durch die Lösung ersetzen? Dein Entwurf wird gelöscht.',
     solutionLocked: 'Die Lösung wird nach dem ersten fehlgeschlagenen Versuch freigeschaltet',
     sandboxNoGoal: 'Nicht im Sandkasten verfügbar',
     undoNothing: 'Noch nichts rückgängig zu machen',
     commentHintPrefix: '💡 Hinweis:',
     uiGuideTitle: 'UI-Guide',
-    uiGuideIntro: 'Sieh dir an, was jeder Bereich der Oberfläche tut und wie du ihn nutzt. Mit „Hervorheben“ wird der Bereich auf der Seite markiert.',
+    uiGuideIntro:
+      'Sieh dir an, was jeder Bereich der Oberfläche tut und wie du ihn nutzt. Mit „Hervorheben“ wird der Bereich auf der Seite markiert.',
     uiGuideHighlight: 'Hervorheben',
     uiGuideHowTo: 'So geht’s:',
     tabCode: 'Code & Ergebnis',

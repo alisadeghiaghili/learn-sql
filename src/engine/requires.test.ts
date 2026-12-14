@@ -5,16 +5,26 @@
  */
 import { describe, expect, it } from 'vitest';
 import { missingStatements } from './compare';
-import { allLevels } from '../levels';
+import { ensureLevelsLoaded, getAllLevels } from '../levels';
 
-const requiresLevels = allLevels.filter(
+await ensureLevelsLoaded();
+
+const requiresLevels = getAllLevels().filter(
   (l) => l.goal.type === 'result' && l.goal.requires && l.goal.requires.length > 0,
 );
 
 /** Gate kinds that a bare constant SELECT can never provide. */
 const NON_SELECT = new Set([
-  'insert', 'update', 'delete', 'create', 'drop', 'alter',
-  'begin', 'commit', 'rollback', 'explain',
+  'insert',
+  'update',
+  'delete',
+  'create',
+  'drop',
+  'alter',
+  'begin',
+  'commit',
+  'rollback',
+  'explain',
 ]);
 
 describe('requires gate', () => {

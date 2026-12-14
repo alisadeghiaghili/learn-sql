@@ -12,7 +12,9 @@ import {
   type StageCount,
 } from './stageCounts';
 import { createDatabase } from './db';
-import { allLevels, shopSchema, shopSeed } from '../levels';
+import { ensureLevelsLoaded, getAllLevels, shopSchema, shopSeed } from '../levels';
+
+await ensureLevelsLoaded();
 
 const stagesOf = (built: StageCount[] | null) => (built ?? []).map((c) => c.stage);
 
@@ -73,7 +75,7 @@ describe('buildStageCounts', () => {
   it('builds from/join/where/group/having counts for a full pipeline query', () => {
     const sql =
       'SELECT c.name, COUNT(*) FROM customers c JOIN orders o ON o.customer_id = c.id ' +
-      "WHERE o.quantity > 1 GROUP BY c.name HAVING COUNT(*) >= 1 ORDER BY c.name";
+      'WHERE o.quantity > 1 GROUP BY c.name HAVING COUNT(*) >= 1 ORDER BY c.name';
     const built = buildStageCounts(sql);
     expect(stagesOf(built)).toEqual(['join', 'from', 'where', 'group', 'having']);
     // The JOIN prefix stops before WHERE; the WHERE prefix keeps the join.
@@ -84,9 +86,7 @@ describe('buildStageCounts', () => {
     expect(whereQ).toContain('WHERE o.quantity > 1');
     expect(whereQ).not.toContain('GROUP BY');
     // The FROM badge counts the first table alone.
-    expect(built!.find((c) => c.stage === 'from')!.sql).toBe(
-      'SELECT COUNT(*) AS n FROM customers',
-    );
+    expect(built!.find((c) => c.stage === 'from')!.sql).toBe('SELECT COUNT(*) AS n FROM customers');
   });
 
   it('strips DISTINCT from upstream prefixes but keeps it for the DISTINCT badge', () => {
@@ -170,7 +170,7 @@ describe('computeStageRowCounts on the shop schema', () => {
 describe('every level solution is count-safe', () => {
   it('never throws on any registered level solution', async () => {
     let withBadges = 0;
-    for (const level of allLevels) {
+    for (const level of getAllLevels()) {
       const db = await createDatabase(level.schema, level.seed);
       try {
         const counts = computeStageRowCounts(db, level.solution);

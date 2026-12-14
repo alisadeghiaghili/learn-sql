@@ -6,7 +6,9 @@
  * silently regress below full-topic coverage.
  */
 import { describe, expect, it } from 'vitest';
-import { allLevels, sequences } from './index';
+import { ensureLevelsLoaded, getAllLevels, getSequences, LEVEL_COUNT } from './index';
+
+await ensureLevelsLoaded();
 
 /** topic → level ids that teach it. */
 const TOPICS: Record<string, string[]> = {
@@ -22,7 +24,7 @@ const TOPICS: Record<string, string[]> = {
   'COUNT(*) vs COUNT(col) vs COUNT(DISTINCT col)': ['groups-count-null'],
   'Multi-column GROUP BY': ['groups-multi'],
   'GROUP BY': ['groups-count'],
-  'HAVING': ['groups-having'],
+  HAVING: ['groups-having'],
   'Primary & foreign keys (PK/FK, manual link via WHERE)': ['joins-keys'],
   'JOINs (INNER/LEFT) + CROSS/SELF/RIGHT/FULL': [
     'joins-inner',
@@ -49,13 +51,19 @@ const TOPICS: Record<string, string[]> = {
   'FILTER clause (conditional aggregation)': ['win-filter-clause'],
   'DDL (CREATE/ALTER/DROP)': ['ddl-create', 'ddl-alter', 'ddl-drop'],
   'Data types & casting': ['ddl-types', 'fn-cast'],
-  'Constraints': ['ddl-constraints'],
-  'DML (INSERT/UPDATE/DELETE)': ['dml-insert', 'dml-insert-many', 'dml-update', 'dml-delete', 'dml-upsert'],
+  Constraints: ['ddl-constraints'],
+  'DML (INSERT/UPDATE/DELETE)': [
+    'dml-insert',
+    'dml-insert-many',
+    'dml-update',
+    'dml-delete',
+    'dml-upsert',
+  ],
   'RETURNING clause': ['dml-returning'],
   'Foreign keys, PRAGMA enforcement, CASCADE': ['dml-fk-cascade'],
   'SELECT-before-mutation habit': ['dml-select-first'],
   'Set operations': ['set-union', 'set-union-all', 'set-intersect', 'set-except'],
-  'Views': ['view-basic', 'view-join', 'view-materialized'],
+  Views: ['view-basic', 'view-join', 'view-materialized'],
   'Indexes & performance': ['perf-index', 'perf-explain', 'perf-composite', 'perf-nostar'],
   'Sargability (range predicates vs functions on columns)': ['perf-sargable'],
   'Optimizer statistics & covering indexes (ANALYZE, EQP readout)': ['perf-analyze'],
@@ -115,17 +123,17 @@ const TOPICS: Record<string, string[]> = {
 
 describe('syllabus coverage', () => {
   it('has no duplicate level ids', () => {
-    const ids = allLevels.map((l) => l.id);
+    const ids = getAllLevels().map((l) => l.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('every registered sequence appears in the registry', () => {
-    const seqIds = sequences.map((s) => s.id);
+    const seqIds = getSequences().map((s) => s.id);
     expect(new Set(seqIds).size).toBe(seqIds.length);
   });
 
   it('every topic is covered by at least one real, registered level', () => {
-    const ids = new Set(allLevels.map((l) => l.id));
+    const ids = new Set(getAllLevels().map((l) => l.id));
     const missing: string[] = [];
     for (const [topic, levelIds] of Object.entries(TOPICS)) {
       for (const id of levelIds) {
@@ -147,6 +155,7 @@ describe('syllabus coverage', () => {
     //  triggers 2→4: R5; modeling 2→3: R6; performance 5→6: R7;
     //  transactions 4→5: R8; dialects 3→4: R9.
     //  json +2, security +2: R11/R12 — new sequences 22 and 23.)
-    expect(allLevels.length).toBe(111);
+    expect(getAllLevels().length).toBe(LEVEL_COUNT);
+    expect(LEVEL_COUNT).toBe(111);
   });
 });
