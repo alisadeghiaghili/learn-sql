@@ -292,15 +292,32 @@ export function App() {
   // the draft against the live engine without running it. The raw engine
   // message is shown verbatim, plus a localized guidance hint when one of the
   // confident patterns in explainSqlError applies.
+  // Dialect-aware (roadmap R16): the draft is transpiled to the SQLite subset
+  // first — the same rewrite Run applies — so dialect-correct queries (e.g.
+  // SQL Server `TOP n`) never raise false errors while typing, and a blocked
+  // construct shows the same teaching diagnostic Run would display.
   useEffect(() => {
     if (!db) return;
     const id = window.setTimeout(() => {
       const { sql, sqlHasCode } = parseConsoleLines(editor);
-      const raw = sqlHasCode ? db.validate(sql) : null;
+      if (!sqlHasCode) {
+        setSyntaxError(null);
+        return;
+      }
+      let checkSql = sql;
+      if (dialect !== 'sqlite') {
+        const tr = transpile(sql, dialect);
+        if (tr.blocked) {
+          setSyntaxError({ message: tr.blocked.message[locale], hint: null });
+          return;
+        }
+        if (tr.transformed) checkSql = tr.sql;
+      }
+      const raw = db.validate(checkSql);
       setSyntaxError(raw ? explainSqlError(sql, raw, locale) : null);
     }, 500);
     return () => window.clearTimeout(id);
-  }, [editor, db, locale]);
+  }, [editor, db, locale, dialect]);
 
   const [isLangOpen, setIsLangOpen] = useState(false);
   const [isSupportOpen, setIsSupportOpen] = useState(false);

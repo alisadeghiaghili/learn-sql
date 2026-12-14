@@ -338,3 +338,48 @@ describe('English default (#88)', () => {
     expect(ta.value).toContain('SELECT * FROM customers;');
   });
 });
+
+describe('Dialect-aware live syntax check (TOP regression)', () => {
+  // The live pre-execution check must transpile the draft with the active
+  // dialect exactly like Run does — otherwise dialect-correct T-SQL such as
+  // `SELECT TOP 20 * FROM customers;` is flagged with a raw SQLite error
+  // ("near \"20\": syntax error") while typing, even though Run executes it.
+  async function openSandboxEditor(): Promise<HTMLTextAreaElement> {
+    render(<App />);
+    await waitFor(() => {
+      expect(document.querySelectorAll('.table-card').length).toBeGreaterThan(0);
+    });
+    return screen.getByLabelText('SQL editor') as HTMLTextAreaElement;
+  }
+
+  // Wait out the 500 ms debounce of the live check, inside act().
+  async function settleLiveCheck(): Promise<void> {
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 900));
+    });
+  }
+
+  it('does not flag SQL Server TOP n while typing', async () => {
+    localStorage.setItem('learnsql.dialect', 'sqlserver');
+    const ta = await openSandboxEditor();
+    fireEvent.change(ta, { target: { value: 'SELECT TOP 20 * FROM customers;\n' } });
+    await settleLiveCheck();
+    expect(document.querySelector('.syntax-warn-msg')).toBeNull();
+  });
+
+  it('still flags genuinely broken SQL under a non-SQLite dialect', async () => {
+    localStorage.setItem('learnsql.dialect', 'sqlserver');
+    const ta = await openSandboxEditor();
+    fireEvent.change(ta, { target: { value: 'SELEC * FROM customers;\n' } });
+    await settleLiveCheck();
+    expect(document.querySelector('.syntax-warn-msg')?.textContent).toContain('syntax error');
+  });
+
+  it('shows the teaching diagnostic for a blocked construct (bare TOP)', async () => {
+    localStorage.setItem('learnsql.dialect', 'sqlserver');
+    const ta = await openSandboxEditor();
+    fireEvent.change(ta, { target: { value: 'SELECT TOP * FROM customers;\n' } });
+    await settleLiveCheck();
+    expect(document.querySelector('.syntax-warn-msg')?.textContent).toContain('TOP 5');
+  });
+});
