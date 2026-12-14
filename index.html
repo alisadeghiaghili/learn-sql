@@ -13,9 +13,9 @@
     <style>
       /* ── Boot splash ──────────────────────────────────────────────
          Self-contained on purpose: it paints from index.html before
-         the JS bundle, fonts, and wasm arrive, so there is never a
-         blank flash. Palette mirrors the DESIGN.md tokens. The app
-         dismisses it (src/boot.ts) once the SQL engine is live. */
+         the app bundle and fonts arrive, so there is never a blank
+         flash. Palette mirrors the DESIGN.md tokens. The app dismisses
+         it (src/boot.ts) once the workspace is ready. */
       #boot-splash {
         position: fixed;
         inset: 0;
@@ -321,11 +321,11 @@
           <div class="bs-log">
             <span class="bs-line bs-cmd"
               ><span class="bs-mark">&gt;</span
-              ><span>init learnsql --engine sqlite-wasm</span></span
+              ><span>init learnsql --mode interactive</span></span
             >
             <span class="bs-line"
               ><span class="bs-mark">✓</span
-              ><span data-bs="l2">SQLite/WASM engine ready</span></span
+              ><span data-bs="l2">learning engine ready</span></span
             >
             <span class="bs-line"
               ><span class="bs-mark">✓</span

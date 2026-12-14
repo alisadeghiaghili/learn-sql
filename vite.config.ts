@@ -49,6 +49,22 @@ export default defineConfig({
     target: 'es2022',
     outDir: 'dist',
     assetsInlineLimit: 0,
+    rollupOptions: {
+      output: {
+        // Keep the engine's asset/chunk filenames opaque: a `sql-wasm-*`
+        // name would advertise the stack in view-source (the preload link)
+        // and in the bundle's import graph. Filenames stay content-hashed,
+        // so caching is unaffected.
+        assetFileNames: (asset) =>
+          asset.name?.endsWith('.wasm')
+            ? 'assets/e-[hash][extname]'
+            : 'assets/[name]-[hash][extname]',
+        chunkFileNames: (chunk) =>
+          chunk.name.startsWith('sql-wasm')
+            ? 'assets/e-[hash].js'
+            : 'assets/[name]-[hash].js',
+      },
+    },
   },
   test: {
     environment: 'node',
