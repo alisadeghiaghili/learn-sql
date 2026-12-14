@@ -4,6 +4,40 @@ All notable changes to LearnSQL are documented here.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-14
+
+### Changed
+
+- **Mobile boot: code-split the bundle and preload the WASM engine (#110)** —
+  the app shipped as a single 909 KB JS chunk (306 KB gzipped) holding all
+  111 levels (~590 KB of source), the cheat-sheet diagrams, and the practice
+  template library, so a phone downloaded and parsed all of it before the
+  sandbox could paint, and the 672 KB `sql-wasm.wasm` only started arriving
+  after that parse. The level registry moved to a lazy chunk
+  (`src/levels/all.ts`) behind the `ensureLevelsLoaded()` facade
+  (`src/levels/index.ts`): the fetch starts only after the SQL engine is
+  live, the sync accessors (`getLevel`, `getSequences`, `getNextLevel`, …)
+  throw until it lands so a missed gate fails loudly, and `LevelsModal`
+  shows a trilingual "Loading levels…" line meanwhile. `DialogModal` +
+  cheat-sheet diagrams and `PracticeModal` + template library became
+  `React.lazy`, gated on the state that opens them. A build-time
+  `preload-wasm` plugin injects the hashed wasm URL into `index.html` as
+  `<link rel="preload" as="fetch" crossorigin="anonymous">` — the crossorigin
+  attribute is load-bearing: sql.js loads through
+  `WebAssembly.instantiateStreaming`, and without it Chromium does not match
+  the preload and the engine downloads twice (measured with a resource-timing
+  probe). `LEVEL_COUNT` (111) is now a static export pinned by
+  `coverage.test.ts`, so the boot-time dialogs no longer need the registry.
+  The entry chunk drops to 353 KB (122 KB gzipped). Measured under a Pixel 5
+  emulation with 4× CPU throttling and 8 Mbit/30 ms against the
+  production-hardened build (BLA balanced + weave decoys, the exact deploy
+  pipeline): engine-ready boot 6.32 s → 4.77 s (−24%), boot-critical JS
+  3.4 MB → 2.1 MB (−39%); the unprotected build measures 3.37 s → 2.52 s
+  under the same profile. The total hardened artifact grows from 4.2 MB to
+  4.5 MB (BLA's decoy overhead is per file and the build now emits more
+  chunks) — a deliberate trade: the boot path shrank while the lazily-loaded
+  content grew the total. `scripts/perf-boot.mjs` is the measurement harness.
+
 ## [0.3.0] - 2026-12-12
 
 ### Added

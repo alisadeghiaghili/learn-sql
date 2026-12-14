@@ -6,13 +6,15 @@
  * other.
  */
 import { describe, expect, it } from 'vitest';
-import { allLevels } from './index';
+import { ensureLevelsLoaded, getAllLevels } from './index';
+
+await ensureLevelsLoaded();
 import { createDatabase } from '../engine/db';
 import { compareResults } from '../engine/compare';
 import { localize } from './types';
 import { LOCALES } from '../i18n';
 
-const withAlts = allLevels.filter((l) => (l.altSolutions?.length ?? 0) > 0);
+const withAlts = getAllLevels().filter((l) => (l.altSolutions?.length ?? 0) > 0);
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 describe('alternative solutions', () => {
@@ -52,10 +54,9 @@ describe('alternative solutions', () => {
     it(`${level.id}: every alternative note is trilingual`, () => {
       for (const alt of level.altSolutions!) {
         for (const { code } of LOCALES) {
-          expect(
-            localize(alt.note, code).trim(),
-            `${level.id}: empty note in ${code}`,
-          ).not.toBe('');
+          expect(localize(alt.note, code).trim(), `${level.id}: empty note in ${code}`).not.toBe(
+            '',
+          );
         }
       }
     });

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { getLevelTask, type Level } from './types';
-import { allLevels } from './index';
+import { ensureLevelsLoaded, getAllLevels } from './index';
+
+await ensureLevelsLoaded();
 
 const missionLevel: Level = {
   id: 'test-level',
@@ -46,7 +48,7 @@ describe('getLevelTask', () => {
   });
 
   it('finds a task in every real level (fa/en/de)', () => {
-    for (const level of allLevels) {
+    for (const level of getAllLevels()) {
       for (const loc of ['fa', 'en', 'de'] as const) {
         expect(getLevelTask(level, loc), `${level.id}/${loc}`).toBeTruthy();
       }

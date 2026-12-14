@@ -10,7 +10,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { transpile } from './index';
-import { allLevels } from '../../levels';
+import { ensureLevelsLoaded, getAllLevels } from '../../levels';
+
+await ensureLevelsLoaded();
 
 /** Run the rules and return the final SQL (throws on blocked for convenience). */
 function x(sql: string, dialect: 'postgres' | 'mysql' | 'sqlserver' | 'oracle'): string {
@@ -66,13 +68,15 @@ describe('transpiler: the seven families', () => {
     expect(x('SELECT name FROM t FETCH FIRST 5 ROWS ONLY;', 'postgres')).toBe(
       'SELECT name FROM t LIMIT 5;',
     );
-    expect(x('SELECT name FROM t ORDER BY name OFFSET 10 ROWS FETCH NEXT 5 ROWS ONLY;', 'sqlserver')).toBe(
-      'SELECT name FROM t ORDER BY name LIMIT 5 OFFSET 10;',
-    );
+    expect(
+      x('SELECT name FROM t ORDER BY name OFFSET 10 ROWS FETCH NEXT 5 ROWS ONLY;', 'sqlserver'),
+    ).toBe('SELECT name FROM t ORDER BY name LIMIT 5 OFFSET 10;');
     expect(x('SELECT name FROM t OFFSET 10 ROWS;', 'postgres')).toBe(
       'SELECT name FROM t LIMIT -1 OFFSET 10;',
     );
-    expect(x('SELECT name FROM t LIMIT 2, 5;', 'mysql')).toBe('SELECT name FROM t LIMIT 5 OFFSET 2;');
+    expect(x('SELECT name FROM t LIMIT 2, 5;', 'mysql')).toBe(
+      'SELECT name FROM t LIMIT 5 OFFSET 2;',
+    );
   });
 
   it('NULL fallback: IFNULL passes through (SQLite has it)', () => {
@@ -120,7 +124,11 @@ describe('transpiler: the seven families', () => {
 describe('transpiler: blocked constructs', () => {
   it('blocks MERGE / DATEADD / INTERVAL / DECODE / LISTAGG / OUTPUT / SEQUENCE / bare EXPLAIN', () => {
     const cases: Array<[string, 'mysql' | 'postgres' | 'sqlserver' | 'oracle', string]> = [
-      ['MERGE INTO t USING s ON (t.id = s.id) WHEN MATCHED THEN UPDATE SET v = s.v;', 'sqlserver', 'MERGE'],
+      [
+        'MERGE INTO t USING s ON (t.id = s.id) WHEN MATCHED THEN UPDATE SET v = s.v;',
+        'sqlserver',
+        'MERGE',
+      ],
       ['SELECT DATEADD(day, 1, d) FROM t;', 'sqlserver', 'DATEADD'],
       ['SELECT d + INTERVAL 1 day FROM t;', 'postgres', 'INTERVAL'],
       ["SELECT DECODE(status, 'a', 1, 0) FROM t;", 'oracle', 'DECODE'],
@@ -180,7 +188,8 @@ describe('transpiler: data safety and SQLite passthrough', () => {
   });
 
   it('never rewrites text inside string literals or comments', () => {
-    const sql = "-- CONCAT(a, b) IS NOT syntax here\nSELECT 'CONCAT(x, y)' AS s, 'TOP 5' AS t FROM tbl;";
+    const sql =
+      "-- CONCAT(a, b) IS NOT syntax here\nSELECT 'CONCAT(x, y)' AS s, 'TOP 5' AS t FROM tbl;";
     const out = x(sql, 'mysql');
     expect(out).toContain("'CONCAT(x, y)' AS s, 'TOP 5' AS t");
     expect(out).toContain('-- CONCAT(a, b) IS NOT syntax here');
@@ -190,7 +199,7 @@ describe('transpiler: data safety and SQLite passthrough', () => {
 describe('transpiler: safety property over the whole curriculum', () => {
   it('every level solution is pure SQLite: identity under all dialects, never blocked', () => {
     const dialects = ['postgres', 'mysql', 'sqlserver', 'oracle'] as const;
-    for (const level of allLevels) {
+    for (const level of getAllLevels()) {
       for (const dialect of dialects) {
         const r = transpile(level.solution, dialect);
         expect(r.blocked, `${level.id} blocked under ${dialect}: ${r.blocked?.message}`).toBeNull();

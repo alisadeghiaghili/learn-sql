@@ -6,14 +6,19 @@ import { describe, expect, it } from 'vitest';
 import { createDatabase } from './db';
 import { compareResults, extractPrediction } from './compare';
 import { SqlError } from './types';
-import { allLevels, shopSchema, shopSeed } from '../levels';
+import { ensureLevelsLoaded, getAllLevels, shopSchema, shopSeed } from '../levels';
+
+await ensureLevelsLoaded();
 
 describe('LearnSqlDb', () => {
   it('seeds the shop schema and runs SELECT', async () => {
     const db = await createDatabase(shopSchema, shopSeed);
     const res = db.run('SELECT COUNT(*) AS n FROM customers');
     expect(res.result.rows[0][0]).toBe(5);
-    const tables = db.listTables().map((t) => t.name).sort();
+    const tables = db
+      .listTables()
+      .map((t) => t.name)
+      .sort();
     expect(tables).toEqual(['customers', 'orders', 'products']);
     db.close();
   });
@@ -37,9 +42,7 @@ describe('validate (pre-execution syntax check, #61)', () => {
 
   it('flags wrong clause order before execution', async () => {
     const db = await createDatabase(shopSchema, shopSeed);
-    const err = db.validate(
-      "SELECT * FROM customers ORDER BY name WHERE city = 'Tehran';",
-    );
+    const err = db.validate("SELECT * FROM customers ORDER BY name WHERE city = 'Tehran';");
     expect(err).toMatch(/syntax error/i);
     // The raw format explainSqlError patterns on: near "TOKEN": syntax error.
     expect(err).toContain('near "WHERE"');
@@ -83,7 +86,7 @@ describe('multi-statement run reports (#77)', () => {
 });
 
 describe('level solutions satisfy goals', () => {
-  for (const level of allLevels) {
+  for (const level of getAllLevels()) {
     it(level.id, async () => {
       const db = await createDatabase(level.schema, level.seed);
       const res = db.run(level.solution).result;
@@ -103,9 +106,7 @@ describe('level solutions satisfy goals', () => {
         const missing = level.goal.tables.filter((name) => !db.hasTable(name));
         expect(missing, `${level.id}: missing tables`).toEqual([]);
       } else if (level.goal.type === 'predict') {
-        expect(extractPrediction(level.solution), `${level.id}: prediction`).toBe(
-          level.goal.rows,
-        );
+        expect(extractPrediction(level.solution), `${level.id}: prediction`).toBe(level.goal.rows);
         expect(res.rows.length, `${level.id}: predicted != actual`).toBe(level.goal.rows);
       }
       db.close();

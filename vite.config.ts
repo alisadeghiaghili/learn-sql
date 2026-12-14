@@ -18,6 +18,31 @@ export default defineConfig({
         return html.replace('__APP_VERSION__', `v${version}`);
       },
     },
+    {
+      name: 'preload-wasm',
+      // The SQLite/WASM engine (~670 KB) is the largest boot asset, but its
+      // URL is only known after the bundle is written. Preloading it from
+      // index.html starts the fetch during HTML parse instead of after the
+      // entry chunk has downloaded and parsed — the single biggest win for
+      // time-to-engine on mobile. `crossorigin="anonymous"` is REQUIRED:
+      // sql.js fetches with credentials:"same-origin" in cors mode, and
+      // without the attribute Chromium does not match the preload to that
+      // request — the wasm downloads twice (measured). The asset is public
+      // and same-origin, so anonymous CORS costs nothing.
+      transformIndexHtml: {
+        order: 'post' as const,
+        handler(html: string, ctx: { bundle?: Record<string, { fileName: string }> }) {
+          const wasm = Object.values(ctx.bundle ?? {}).find((c) =>
+            c.fileName.endsWith('.wasm'),
+          );
+          if (!wasm) return html;
+          return html.replace(
+            '</head>',
+            `    <link rel="preload" as="fetch" crossorigin="anonymous" href="./${wasm.fileName}">\n  </head>`,
+          );
+        },
+      },
+    },
   ],
   base: './',
   build: {

@@ -9,7 +9,9 @@ import { describe, expect, it } from 'vitest';
 import { createDatabase } from '../engine/db';
 import { compareResults } from '../engine/compare';
 import { LOCALES } from '../i18n';
-import { allLevels } from './index';
+import { ensureLevelsLoaded, getAllLevels } from './index';
+
+await ensureLevelsLoaded();
 import { localize } from './types';
 
 /**
@@ -22,7 +24,7 @@ import { localize } from './types';
 let SQL_START: RegExp =
   /^\s*(?:SELECT|INSERT|UPDATE|DELETE|DROP|ALTER|BEGIN|PRAGMA|EXPLAIN|REPLACE|WITH)\b/;
 
-const cases = allLevels.flatMap((level) => {
+const cases = getAllLevels().flatMap((level) => {
   const seen = new Set<string>();
   return LOCALES.flatMap(({ code }) => {
     const sql = localize(level.hint, code).trim();
@@ -34,10 +36,10 @@ const cases = allLevels.flatMap((level) => {
 
 describe('level hints', () => {
   it('has some SQL hints to check (solutions are replayed in db.test.ts)', () => {
-    expect(allLevels.length).toBeGreaterThan(0);
+    expect(getAllLevels().length).toBeGreaterThan(0);
   });
 
-  for (const level of allLevels) {
+  for (const level of getAllLevels()) {
     it(`${level.id}: reference solution clears the goal`, async () => {
       const db = await createDatabase(level.schema, level.seed);
       try {

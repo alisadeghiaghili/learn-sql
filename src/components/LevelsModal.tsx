@@ -4,7 +4,8 @@
  * Matches learn-dvc 5-dot difficulty rating and ideal command layout.
  */
 
-import { sequences, getLevelDifficulty } from '../levels';
+import { useEffect, useState } from 'react';
+import { ensureLevelsLoaded, getSequences, getLevelDifficulty } from '../levels';
 import { levelChallenges, levelTotalPar, localize, type SequenceInfo } from '../levels/types';
 import { type Locale, t } from '../i18n';
 import { DEFAULT_LOCALE } from '../defaultLocale';
@@ -50,6 +51,25 @@ export function LevelsModal({
   onSelect,
   locale = DEFAULT_LOCALE,
 }: LevelsModalProps) {
+  // The level registry is a lazily-loaded chunk (main.tsx starts the fetch
+  // at boot); on a slow connection it may still be in flight when the modal
+  // opens, so gate the list on it and show a one-line placeholder meanwhile.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void ensureLevelsLoaded()
+      .then(() => {
+        if (!cancelled) setReady(true);
+      })
+      .catch(() => {
+        // Chunk unavailable (offline mid-load); reopening retries.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
   if (!open) return null;
   const isRtl = locale === 'fa';
 
@@ -82,87 +102,86 @@ export function LevelsModal({
               <li>
                 <span className="legend-symbol">{renderDiffDots(3)}</span>
                 <span className="legend-text">
-                  <strong>{t('difficultyTerm', locale)}</strong>{' '}
-                  {t('difficultyDesc', locale)}
+                  <strong>{t('difficultyTerm', locale)}</strong> {t('difficultyDesc', locale)}
                 </span>
               </li>
               <li>
-                <span className="legend-symbol par-preview">
-                  {formatIdealCmds(3, locale)}
-                </span>
+                <span className="legend-symbol par-preview">{formatIdealCmds(3, locale)}</span>
                 <span className="legend-text">
-                  <strong>{t('idealTerm', locale)}</strong>{' '}
-                  {t('idealDesc', locale)}
+                  <strong>{t('idealTerm', locale)}</strong> {t('idealDesc', locale)}
                 </span>
               </li>
               <li>
                 <span className="legend-symbol">
-                  <span className="chip ok">
-                    {t('solvedLabel', locale)} 3
-                  </span>
+                  <span className="chip ok">{t('solvedLabel', locale)} 3</span>
                 </span>
                 <span className="legend-text">
-                  <strong>{t('solvedTerm', locale)}</strong>{' '}
-                  {t('solvedDesc', locale)}
+                  <strong>{t('solvedTerm', locale)}</strong> {t('solvedDesc', locale)}
                 </span>
               </li>
             </ul>
           </div>
 
-          {sequences.map((seq: SequenceInfo) => (
-            <div key={seq.id} className="series-block">
-              <h3>{localize(seq.displayName, locale)}</h3>
-              <div className="about">{localize(seq.about, locale)}</div>
-              <div className="level-list">
-                {seq.levels.map((level) => {
-                  const solved = solvedIds.has(level.id);
-                  const isCurrent = level.id === currentId;
-                  const diff = getLevelDifficulty(level);
-                  const best = golf[level.id];
-                  const par = levelTotalPar(level);
-                  const chTotal = levelChallenges(level).length;
-                  const chDone = challengesDone[level.id] ?? 0;
+          {!ready ? (
+            <p className="about">{t('levelsLoading', locale)}</p>
+          ) : (
+            getSequences().map((seq: SequenceInfo) => (
+              <div key={seq.id} className="series-block">
+                <h3>{localize(seq.displayName, locale)}</h3>
+                <div className="about">{localize(seq.about, locale)}</div>
+                <div className="level-list">
+                  {seq.levels.map((level) => {
+                    const solved = solvedIds.has(level.id);
+                    const isCurrent = level.id === currentId;
+                    const diff = getLevelDifficulty(level);
+                    const best = golf[level.id];
+                    const par = levelTotalPar(level);
+                    const chTotal = levelChallenges(level).length;
+                    const chDone = challengesDone[level.id] ?? 0;
 
-                  return (
-                    <button
-                      key={level.id}
-                      type="button"
-                      className={`level-row${solved ? ' solved' : ''}${isCurrent ? ' current' : ''}`}
-                      onClick={() => onSelect(level.id)}
-                    >
-                      <span className="id">{level.id}</span>
-                      <span className="name">{isolateLatinParentheticals(localize(level.name, locale))}</span>
-                      <span className="par-note">{formatIdealCmds(par, locale)}</span>
-                      {solved ? (
-                        <span className="chip ok">
-                          {t('solvedLabel', locale)} {best ?? par}
+                    return (
+                      <button
+                        key={level.id}
+                        type="button"
+                        className={`level-row${solved ? ' solved' : ''}${isCurrent ? ' current' : ''}`}
+                        onClick={() => onSelect(level.id)}
+                      >
+                        <span className="id">{level.id}</span>
+                        <span className="name">
+                          {isolateLatinParentheticals(localize(level.name, locale))}
                         </span>
-                      ) : chTotal > 0 && chDone > 0 ? (
-                        <span
-                          className="chip"
-                          title={t('challengeBadge', locale)
-                            .replace('{n}', String(chDone))
-                            .replace('{total}', String(chTotal))}
-                        >
-                          {t('challengeChip', locale)
-                            .replace('{n}', String(chDone))
-                            .replace('{total}', String(chTotal))}
-                        </span>
-                      ) : (
-                        <span
-                          className="diff-dots-wrap"
-                          title={t('difficultyOf', locale).replace('{n}', String(diff))}
-                          aria-label={t('difficultyOf', locale).replace('{n}', String(diff))}
-                        >
-                          {renderDiffDots(diff)}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
+                        <span className="par-note">{formatIdealCmds(par, locale)}</span>
+                        {solved ? (
+                          <span className="chip ok">
+                            {t('solvedLabel', locale)} {best ?? par}
+                          </span>
+                        ) : chTotal > 0 && chDone > 0 ? (
+                          <span
+                            className="chip"
+                            title={t('challengeBadge', locale)
+                              .replace('{n}', String(chDone))
+                              .replace('{total}', String(chTotal))}
+                          >
+                            {t('challengeChip', locale)
+                              .replace('{n}', String(chDone))
+                              .replace('{total}', String(chTotal))}
+                          </span>
+                        ) : (
+                          <span
+                            className="diff-dots-wrap"
+                            title={t('difficultyOf', locale).replace('{n}', String(diff))}
+                            aria-label={t('difficultyOf', locale).replace('{n}', String(diff))}
+                          >
+                            {renderDiffDots(diff)}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
         <div className="modal-footer">
           <button type="button" className="primary" onClick={onClose}>

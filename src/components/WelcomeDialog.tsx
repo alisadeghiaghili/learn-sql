@@ -3,7 +3,7 @@
  */
 
 import { type ReactNode, useEffect, useRef } from 'react';
-import { allLevels } from '../levels';
+import { LEVEL_COUNT } from '../levels';
 import { type Locale, t } from '../i18n';
 import { DEFAULT_LOCALE } from '../defaultLocale';
 import { SqlLogo } from './SqlLogo';
@@ -83,8 +83,12 @@ interface WelcomeDialogProps {
 /**
  * Landing card shown once (unless ?NODEMO) — mirrors the LearnDVC welcome.
  */
-export function WelcomeDialog({ onClose, onOpenLevels, locale = DEFAULT_LOCALE }: WelcomeDialogProps) {
-  const levelCount = allLevels.length;
+export function WelcomeDialog({
+  onClose,
+  onOpenLevels,
+  locale = DEFAULT_LOCALE,
+}: WelcomeDialogProps) {
+  const levelCount = LEVEL_COUNT;
   const isRtl = locale === 'fa';
 
   return (
@@ -104,66 +108,98 @@ export function WelcomeDialog({ onClose, onOpenLevels, locale = DEFAULT_LOCALE }
           {locale === 'fa' ? (
             <>
               <p>
-                آزمایشگاه تعاملی آموزش <Strong>SQL</Strong> — میز کار آزاد (سندباکس) به همراه مراحل آموزشی هدف‌محور.
+                آزمایشگاه تعاملی آموزش <Strong>SQL</Strong> — میز کار آزاد (سندباکس) به همراه مراحل
+                آموزشی هدف‌محور.
               </p>
 
               <p>
                 صفحه کار مسیر حرکت و تغییر داده‌ها را نشان می‌دهد:{' '}
-                <Strong>طرح پایگاه داده (Schema) ← ترتیب منطقی اجرای کوئری (Pipeline) ← جدول نتایج (Result)</Strong>.
+                <Strong>
+                  طرح پایگاه داده (Schema) ← ترتیب منطقی اجرای کوئری (Pipeline) ← جدول نتایج
+                  (Result)
+                </Strong>
+                .
               </p>
 
               <ul className="welcome-list">
                 <li>
-                  مفاهیم پایه: <Code>SELECT</Code>، <Code>WHERE</Code>،{' '}
-                  <Code>ORDER BY</Code>، <Code>LIMIT</Code>
+                  مفاهیم پایه: <Code>SELECT</Code>، <Code>WHERE</Code>، <Code>ORDER BY</Code>،{' '}
+                  <Code>LIMIT</Code>
                 </li>
                 <li>
-                  فیلترها: <Code>AND</Code>/<Code>OR</Code>، <Code>IN</Code>،{' '}
-                  <Code>BETWEEN</Code>، <Code>LIKE</Code>، مدیریت مقادیر <Code>NULL</Code>
+                  فیلترها: <Code>AND</Code>/<Code>OR</Code>، <Code>IN</Code>، <Code>BETWEEN</Code>،{' '}
+                  <Code>LIKE</Code>، مدیریت مقادیر <Code>NULL</Code>
                 </li>
                 <li>
                   اتصال‌ها: <Code>INNER JOIN</Code>، <Code>LEFT JOIN</Code>، <Code>ON</Code>
                 </li>
                 <li>
-                  تجمیع و گروه‌بندی: <Code>GROUP BY</Code>، <Code>HAVING</Code>،{' '}
-                  <Code>COUNT</Code>، <Code>SUM</Code>
+                  تجمیع و گروه‌بندی: <Code>GROUP BY</Code>، <Code>HAVING</Code>، <Code>COUNT</Code>،{' '}
+                  <Code>SUM</Code>
                 </li>
                 <li>
-                  پیشرفته: توابع شرطی <Code>CASE</Code>، زیرکوئری‌ها و <Code>CTEs</Code>، توابع پنجره‌ای (<Code>Window Functions</Code>)، <Code>DDL</Code>، <Code>DML</Code>، ایندکس‌ها و تراکنش‌های <Code>ACID</Code>
+                  پیشرفته: توابع شرطی <Code>CASE</Code>، زیرکوئری‌ها و <Code>CTEs</Code>، توابع
+                  پنجره‌ای (<Code>Window Functions</Code>)، <Code>DDL</Code>، <Code>DML</Code>،
+                  ایندکس‌ها و تراکنش‌های <Code>ACID</Code>
                 </li>
               </ul>
 
               <p>
                 کلیدهای ناوبری و کمکی: <Code>مراحل</Code>، <Code>درس</Code>، <Code>هدف</Code>،{' '}
-                <Code>راهنمایی</Code>، <Code>راه‌حل</Code>، <Code>واگرد</Code>، <Code>میز کار آزاد</Code>.
+                <Code>راهنمایی</Code>، <Code>راه‌حل</Code>، <Code>واگرد</Code>،{' '}
+                <Code>میز کار آزاد</Code>.
               </p>
 
               <h2 className="welcome-h2">دستورات میز کار (تایپ در ویرایشگر)</h2>
               <ul className="welcome-list">
-                <li><Code>help</Code> — مثل <Code>?</Code>: همین فهرست</li>
-                <li><Code>levels</Code> — فهرست مراحل</li>
-                <li><Code>{'level <id>'}</Code> — پرش به یک مرحله مشخص</li>
-                <li><Code>hint</Code> — افزودن راهنمایی به‌صورت کامنت در ویرایشگر</li>
-                <li><Code>lesson</Code> — مثل <Code>objective</Code>: درس همان مرحله</li>
-                <li><Code>show goal</Code> / <Code>hide goal</Code> — نمایش یا پنهان‌کردن پنل هدف</li>
-                <li><Code>show solution</Code> — مثل <Code>solution</Code>: درج راه‌حل مرجع</li>
-                <li><Code>reset</Code> — بازسازی پایگاه داده از حالت اولیه</li>
-                <li><Code>undo</Code> — بازگشت به وضعیت قبل از آخرین اجرا</li>
-                <li><Code>sandbox</Code> — فضای آزاد با پایگاه داده فروشگاه</li>
+                <li>
+                  <Code>help</Code> — مثل <Code>?</Code>: همین فهرست
+                </li>
+                <li>
+                  <Code>levels</Code> — فهرست مراحل
+                </li>
+                <li>
+                  <Code>{'level <id>'}</Code> — پرش به یک مرحله مشخص
+                </li>
+                <li>
+                  <Code>hint</Code> — افزودن راهنمایی به‌صورت کامنت در ویرایشگر
+                </li>
+                <li>
+                  <Code>lesson</Code> — مثل <Code>objective</Code>: درس همان مرحله
+                </li>
+                <li>
+                  <Code>show goal</Code> / <Code>hide goal</Code> — نمایش یا پنهان‌کردن پنل هدف
+                </li>
+                <li>
+                  <Code>show solution</Code> — مثل <Code>solution</Code>: درج راه‌حل مرجع
+                </li>
+                <li>
+                  <Code>reset</Code> — بازسازی پایگاه داده از حالت اولیه
+                </li>
+                <li>
+                  <Code>undo</Code> — بازگشت به وضعیت قبل از آخرین اجرا
+                </li>
+                <li>
+                  <Code>sandbox</Code> — فضای آزاد با پایگاه داده فروشگاه
+                </li>
               </ul>
 
               <p>
-                شامل <Strong>{levelCount}</Strong> مرحله چالش آموزشی. برای شروع مسیر یادگیری، «مشاهده و انتخاب مراحل» را بزنید یا در میز کار آزاد تمرین کنید.
+                شامل <Strong>{levelCount}</Strong> مرحله چالش آموزشی. برای شروع مسیر یادگیری،
+                «مشاهده و انتخاب مراحل» را بزنید یا در میز کار آزاد تمرین کنید.
               </p>
 
               <h2 className="welcome-h2">LearnSQL چیست؟</h2>
               <p>
-                یک آزمایشگاه مرورگری مدرن برای یادگیری عمیق SQL: کوئری‌های واقعی بنویسید و ساختار جداول، مراحل پردازش منطقی و ردیف‌های خروجی را به‌صورت زنده با هدف مقایسه کنید — بدون نیاز به نصب هرگونه ابزار جانبی.
+                یک آزمایشگاه مرورگری مدرن برای یادگیری عمیق SQL: کوئری‌های واقعی بنویسید و ساختار
+                جداول، مراحل پردازش منطقی و ردیف‌های خروجی را به‌صورت زنده با هدف مقایسه کنید — بدون
+                نیاز به نصب هرگونه ابزار جانبی.
               </p>
 
               <h2 className="welcome-h2">سازنده و توسعه‌دهنده</h2>
               <p>
-                طراحی، پیاده‌سازی و نگهداری توسط <Strong>علی صادقی عقیلی</Strong> — برنامه‌نویس، مهندس داده / دانشمند داده، مهندس یادگیری ماشین.{' '}
+                طراحی، پیاده‌سازی و نگهداری توسط <Strong>علی صادقی عقیلی</Strong> — برنامه‌نویس،
+                مهندس داده / دانشمند داده، مهندس یادگیری ماشین.{' '}
                 <a href={LINKTR_URL} target="_blank" rel="noopener noreferrer">
                   linktr.ee/aliaghili
                 </a>
@@ -182,56 +218,83 @@ export function WelcomeDialog({ onClose, onOpenLevels, locale = DEFAULT_LOCALE }
 
               <ul className="welcome-list">
                 <li>
-                  Grundlagen: <Code>SELECT</Code>, <Code>WHERE</Code>,{' '}
-                  <Code>ORDER BY</Code>, <Code>LIMIT</Code>
+                  Grundlagen: <Code>SELECT</Code>, <Code>WHERE</Code>, <Code>ORDER BY</Code>,{' '}
+                  <Code>LIMIT</Code>
                 </li>
                 <li>
-                  Filter: <Code>AND</Code>/<Code>OR</Code>, <Code>IN</Code>,{' '}
-                  <Code>BETWEEN</Code>, <Code>LIKE</Code>, <Code>NULL</Code>
+                  Filter: <Code>AND</Code>/<Code>OR</Code>, <Code>IN</Code>, <Code>BETWEEN</Code>,{' '}
+                  <Code>LIKE</Code>, <Code>NULL</Code>
                 </li>
                 <li>
                   Joins: <Code>INNER JOIN</Code>, <Code>LEFT JOIN</Code>, <Code>ON</Code>
                 </li>
                 <li>
-                  Aggregation: <Code>GROUP BY</Code>, <Code>HAVING</Code>,{' '}
-                  <Code>COUNT</Code>, <Code>SUM</Code>
+                  Aggregation: <Code>GROUP BY</Code>, <Code>HAVING</Code>, <Code>COUNT</Code>,{' '}
+                  <Code>SUM</Code>
                 </li>
                 <li>
-                  Fortgeschritten: <Code>CASE</Code>, Unterabfragen, <Code>CTEs</Code>, Fensterfunktionen, <Code>DDL</Code>/<Code>DML</Code>, Indizes und <Code>ACID</Code>
+                  Fortgeschritten: <Code>CASE</Code>, Unterabfragen, <Code>CTEs</Code>,
+                  Fensterfunktionen, <Code>DDL</Code>/<Code>DML</Code>, Indizes und{' '}
+                  <Code>ACID</Code>
                 </li>
               </ul>
 
               <p>
                 Befehle: <Code>Level</Code>, <Code>Lektion</Code>, <Code>Ziel</Code>,{' '}
-                <Code>Hinweis</Code>, <Code>Lösung</Code>, <Code>Zurücksetzen</Code>, <Code>Sandkasten</Code>.
+                <Code>Hinweis</Code>, <Code>Lösung</Code>, <Code>Zurücksetzen</Code>,{' '}
+                <Code>Sandkasten</Code>.
               </p>
 
               <h2 className="welcome-h2">Workspace-Befehle (im Editor eingeben)</h2>
               <ul className="welcome-list">
-                <li><Code>help</Code> — wie <Code>?</Code>: diese Liste</li>
-                <li><Code>levels</Code> — Level-Übersicht öffnen</li>
-                <li><Code>{'level <id>'}</Code> — zu einem Level springen</li>
-                <li><Code>hint</Code> — Hinweis als Kommentar im Editor einfügen</li>
-                <li><Code>lesson</Code> — wie <Code>objective</Code>: die Level-Einführung</li>
-                <li><Code>show goal</Code> / <Code>hide goal</Code> — Ziel ein- oder ausblenden</li>
-                <li><Code>show solution</Code> — wie <Code>solution</Code>: Musterlösung einsetzen</li>
-                <li><Code>reset</Code> — Datenbank aus dem Seed neu aufbauen</li>
-                <li><Code>undo</Code> — Zustand vor dem letzten Lauf wiederherstellen</li>
-                <li><Code>sandbox</Code> — freier Arbeitsbereich mit Shop-Schema</li>
+                <li>
+                  <Code>help</Code> — wie <Code>?</Code>: diese Liste
+                </li>
+                <li>
+                  <Code>levels</Code> — Level-Übersicht öffnen
+                </li>
+                <li>
+                  <Code>{'level <id>'}</Code> — zu einem Level springen
+                </li>
+                <li>
+                  <Code>hint</Code> — Hinweis als Kommentar im Editor einfügen
+                </li>
+                <li>
+                  <Code>lesson</Code> — wie <Code>objective</Code>: die Level-Einführung
+                </li>
+                <li>
+                  <Code>show goal</Code> / <Code>hide goal</Code> — Ziel ein- oder ausblenden
+                </li>
+                <li>
+                  <Code>show solution</Code> — wie <Code>solution</Code>: Musterlösung einsetzen
+                </li>
+                <li>
+                  <Code>reset</Code> — Datenbank aus dem Seed neu aufbauen
+                </li>
+                <li>
+                  <Code>undo</Code> — Zustand vor dem letzten Lauf wiederherstellen
+                </li>
+                <li>
+                  <Code>sandbox</Code> — freier Arbeitsbereich mit Shop-Schema
+                </li>
               </ul>
 
               <p>
-                <Strong>{levelCount}</Strong> Level enthalten. Öffnen Sie die Level-Übersicht zum Starten oder nutzen Sie den Sandkasten.
+                <Strong>{levelCount}</Strong> Level enthalten. Öffnen Sie die Level-Übersicht zum
+                Starten oder nutzen Sie den Sandkasten.
               </p>
 
               <h2 className="welcome-h2">Was ist LearnSQL?</h2>
               <p>
-                Ein interaktives Browser-Labor für SQL: Schreiben Sie echte Abfragen und beobachten Sie Schemata, Ausführungsschritte und Zeilenausgaben live im Vergleich zum Ziel. Keine Installation erforderlich.
+                Ein interaktives Browser-Labor für SQL: Schreiben Sie echte Abfragen und beobachten
+                Sie Schemata, Ausführungsschritte und Zeilenausgaben live im Vergleich zum Ziel.
+                Keine Installation erforderlich.
               </p>
 
               <h2 className="welcome-h2">Entwickler</h2>
               <p>
-                Entwickelt und gepflegt von <Strong>Ali Sadeghi Aghili</Strong> — Programmierer, Data Engineer / Data Scientist, ML Engineer.{' '}
+                Entwickelt und gepflegt von <Strong>Ali Sadeghi Aghili</Strong> — Programmierer,
+                Data Engineer / Data Scientist, ML Engineer.{' '}
                 <a href={LINKTR_URL} target="_blank" rel="noopener noreferrer">
                   linktr.ee/aliaghili
                 </a>
@@ -244,56 +307,83 @@ export function WelcomeDialog({ onClose, onOpenLevels, locale = DEFAULT_LOCALE }
               </p>
 
               <p>
-                The board shows <Strong>Schema → Pipeline → Result</Strong>. That is the material flow a query manages.
+                The board shows <Strong>Schema → Pipeline → Result</Strong>. That is the material
+                flow a query manages.
               </p>
 
               <ul className="welcome-list">
                 <li>
-                  Basics: <Code>SELECT</Code>, <Code>WHERE</Code>,{' '}
-                  <Code>ORDER BY</Code>, <Code>LIMIT</Code>
+                  Basics: <Code>SELECT</Code>, <Code>WHERE</Code>, <Code>ORDER BY</Code>,{' '}
+                  <Code>LIMIT</Code>
                 </li>
                 <li>
-                  Filters: <Code>AND</Code>/<Code>OR</Code>, <Code>IN</Code>,{' '}
-                  <Code>BETWEEN</Code>, <Code>LIKE</Code>, <Code>NULL</Code>
+                  Filters: <Code>AND</Code>/<Code>OR</Code>, <Code>IN</Code>, <Code>BETWEEN</Code>,{' '}
+                  <Code>LIKE</Code>, <Code>NULL</Code>
                 </li>
                 <li>
                   Joins: <Code>INNER JOIN</Code>, <Code>LEFT JOIN</Code>, <Code>ON</Code>
                 </li>
                 <li>
-                  Aggregation: <Code>GROUP BY</Code>, <Code>HAVING</Code>,{' '}
-                  <Code>COUNT</Code>, <Code>SUM</Code>
+                  Aggregation: <Code>GROUP BY</Code>, <Code>HAVING</Code>, <Code>COUNT</Code>,{' '}
+                  <Code>SUM</Code>
                 </li>
                 <li>
-                  Advanced: <Code>CASE</Code>, Subqueries, <Code>CTEs</Code>, Window Functions, <Code>DDL</Code>/<Code>DML</Code>, Indexes, and <Code>ACID</Code>
+                  Advanced: <Code>CASE</Code>, Subqueries, <Code>CTEs</Code>, Window Functions,{' '}
+                  <Code>DDL</Code>/<Code>DML</Code>, Indexes, and <Code>ACID</Code>
                 </li>
               </ul>
 
               <h2 className="welcome-h2">Workspace commands (type in the editor)</h2>
               <ul className="welcome-list">
-                <li><Code>help</Code> — same as <Code>?</Code>: this list</li>
-                <li><Code>levels</Code> — open the level browser</li>
-                <li><Code>{'level <id>'}</Code> — jump to a level</li>
-                <li><Code>hint</Code> — add the hint as a comment in the editor</li>
-                <li><Code>lesson</Code> — same as <Code>objective</Code>: the level introduction</li>
-                <li><Code>show goal</Code> / <Code>hide goal</Code> — show or hide the goal panel</li>
-                <li><Code>show solution</Code> — same as <Code>solution</Code>: fill in the reference solution</li>
-                <li><Code>reset</Code> — rebuild the database from seed</li>
-                <li><Code>undo</Code> — restore the DB before your last run</li>
-                <li><Code>sandbox</Code> — free-play mode with the shop schema</li>
+                <li>
+                  <Code>help</Code> — same as <Code>?</Code>: this list
+                </li>
+                <li>
+                  <Code>levels</Code> — open the level browser
+                </li>
+                <li>
+                  <Code>{'level <id>'}</Code> — jump to a level
+                </li>
+                <li>
+                  <Code>hint</Code> — add the hint as a comment in the editor
+                </li>
+                <li>
+                  <Code>lesson</Code> — same as <Code>objective</Code>: the level introduction
+                </li>
+                <li>
+                  <Code>show goal</Code> / <Code>hide goal</Code> — show or hide the goal panel
+                </li>
+                <li>
+                  <Code>show solution</Code> — same as <Code>solution</Code>: fill in the reference
+                  solution
+                </li>
+                <li>
+                  <Code>reset</Code> — rebuild the database from seed
+                </li>
+                <li>
+                  <Code>undo</Code> — restore the DB before your last run
+                </li>
+                <li>
+                  <Code>sandbox</Code> — free-play mode with the shop schema
+                </li>
               </ul>
 
               <p>
-                <Strong>{levelCount}</Strong> levels included. Open Levels to begin, or stay in sandbox.
+                <Strong>{levelCount}</Strong> levels included. Open Levels to begin, or stay in
+                sandbox.
               </p>
 
               <h2 className="welcome-h2">What is LearnSQL?</h2>
               <p>
-                A browser lab bench for SQL: you type real queries and watch schema, pipeline stages, and result rows move against a goal. No install required for the tutorial core.
+                A browser lab bench for SQL: you type real queries and watch schema, pipeline
+                stages, and result rows move against a goal. No install required for the tutorial
+                core.
               </p>
 
               <h2 className="welcome-h2">Publisher</h2>
               <p>
-                Published and maintained by <Strong>Ali Sadeghi Aghili</Strong> — programmer, data engineer / scientist, ML engineer.{' '}
+                Published and maintained by <Strong>Ali Sadeghi Aghili</Strong> — programmer, data
+                engineer / scientist, ML engineer.{' '}
                 <a href={LINKTR_URL} target="_blank" rel="noopener noreferrer">
                   linktr.ee/aliaghili
                 </a>
@@ -307,8 +397,8 @@ export function WelcomeDialog({ onClose, onOpenLevels, locale = DEFAULT_LOCALE }
               {locale === 'fa'
                 ? 'گیت‌هاب — سورس‌کد پروژه و گزارش مشکلات'
                 : locale === 'de'
-                ? 'GitHub — Quellcode & Fehlerberichte'
-                : 'GitHub — source & issues'}
+                  ? 'GitHub — Quellcode & Fehlerberichte'
+                  : 'GitHub — source & issues'}
             </a>
           </p>
 
@@ -316,8 +406,8 @@ export function WelcomeDialog({ onClose, onOpenLevels, locale = DEFAULT_LOCALE }
             {locale === 'fa'
               ? 'حمایت مالی از توسعه‌دهنده:'
               : locale === 'de'
-              ? 'Unterstütze den Entwickler:'
-              : 'Support the publisher:'}
+                ? 'Unterstütze den Entwickler:'
+                : 'Support the publisher:'}
           </p>
           <div className="support-actions">
             <BmcButton />
@@ -330,16 +420,11 @@ export function WelcomeDialog({ onClose, onOpenLevels, locale = DEFAULT_LOCALE }
                 locale === 'fa'
                   ? 'حمایت با ریال از طریق کافی‌بده'
                   : locale === 'de'
-                  ? 'Mit Rial über CoffeeBede spenden'
-                  : 'Donate in Rials via CoffeeBede'
+                    ? 'Mit Rial über CoffeeBede spenden'
+                    : 'Donate in Rials via CoffeeBede'
               }
             >
-              <svg
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                aria-hidden="true"
-              >
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                 <g
                   fill="none"
                   stroke="currentColor"
@@ -366,8 +451,8 @@ export function WelcomeDialog({ onClose, onOpenLevels, locale = DEFAULT_LOCALE }
             {locale === 'fa'
               ? 'مشاهده و انتخاب مراحل'
               : locale === 'de'
-              ? 'Level öffnen'
-              : 'Open levels'}
+                ? 'Level öffnen'
+                : 'Open levels'}
           </button>
         </div>
       </div>

@@ -82,6 +82,32 @@ on inputs only; panels stay mostly square to feel like a workbench.
    that paints before the bundle/wasm arrive and fades out once the SQL
    engine is live (`src/boot.ts`); localized fa/en/de before first paint.
 
+## Boot & bundle architecture
+
+Client-only means boot time is bundle time, so the entry chunk stays lean
+(~353 KB raw, 122 KB gzipped): React, the editor, the engine wrapper, and
+the shell. Everything heavy loads on demand:
+
+- **Level registry** (`src/levels/all.ts`, ~470 KB minified) — the trilingual
+  content of all 111 levels. Dynamic-imported through the
+  `ensureLevelsLoaded()` facade (`src/levels/index.ts`); the fetch starts
+  only after the SQL engine is live so it never competes with the boot
+  critical path. The sync accessors (`getLevel`, `getSequences`,
+  `getNextLevel`, …) throw until the registry lands, so a missed gate fails
+  loudly instead of rendering an empty list. `LEVEL_COUNT` is a static
+  export (pinned by `coverage.test.ts`) for the boot-time dialogs.
+- **DialogModal + cheat-sheet diagrams** and **PracticeModal + template
+  library** — `React.lazy`, gated on the state that opens them.
+- **sql-wasm.wasm** (~672 KB) — preloaded from `index.html` by the
+  `preload-wasm` Vite plugin, which injects the hashed asset URL at build
+  time with `as="fetch" crossorigin="anonymous"`. The crossorigin attribute
+  is load-bearing: sql.js loads through `WebAssembly.instantiateStreaming`,
+  and a preload without it does not match that request — the engine would
+  download twice.
+
+The sandbox is fully usable without the level registry; the splash lifts
+when the engine is live (above).
+
 ## Level shape (TypeScript)
 
 Text fields are trilingual (`{ fa, en, de }`); SQL fields are plain strings.

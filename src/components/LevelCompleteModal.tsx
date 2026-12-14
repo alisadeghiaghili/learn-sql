@@ -14,7 +14,7 @@ import { useState } from 'react';
 import { type Locale, t } from '../i18n';
 import type { Level } from '../levels/types';
 import { levelTotalPar, localize } from '../levels/types';
-import { allLevels } from '../levels';
+import { LEVEL_COUNT } from '../levels';
 import { isolateLatinParentheticals } from '../bidi';
 
 interface LevelCompleteModalProps {
@@ -46,7 +46,7 @@ export function LevelCompleteModal({
 
   if (!open || !level) return null;
 
-  const total = allLevels.length;
+  const total = LEVEL_COUNT;
   const percent = Math.min(100, Math.round((solvedCount / total) * 100));
   const par = levelTotalPar(level);
 
@@ -54,10 +54,7 @@ export function LevelCompleteModal({
   const nextName = next ? localize(next.name, locale) : null;
 
   // Select cheer message
-  const cheer =
-    commandsUsed <= par
-      ? t('celebrateCheer1', locale)
-      : t('celebrateCheer2', locale);
+  const cheer = commandsUsed <= par ? t('celebrateCheer1', locale) : t('celebrateCheer2', locale);
 
   const statsText = t('statsLine', locale)
     .replace('{n}', String(commandsUsed))
@@ -67,8 +64,8 @@ export function LevelCompleteModal({
     locale === 'fa'
       ? `من مرحله «${levelName}» را در LearnSQL حل کردم! 🚀\nتعداد کوئری: ${commandsUsed} (ایده‌آل: ${par})\nپیشرفت کل: ${solvedCount}/${total} مرحله.\nتمرین تعاملی SQL در مرورگر:\n${SHARE_URL}`
       : locale === 'de'
-      ? `Ich habe das Level „${levelName}“ in LearnSQL gemeistert! 🚀\nAbfragen: ${commandsUsed} (Ideal: ${par})\nGesamtfortschritt: ${solvedCount}/${total} Level.\nInteraktives SQL im Browser:\n${SHARE_URL}`
-      : `I just cleared "${levelName}" on LearnSQL! 🚀\nQueries: ${commandsUsed} (Ideal par: ${par})\nCurriculum progress: ${solvedCount}/${total} levels.\nInteractive SQL in the browser:\n${SHARE_URL}`;
+        ? `Ich habe das Level „${levelName}“ in LearnSQL gemeistert! 🚀\nAbfragen: ${commandsUsed} (Ideal: ${par})\nGesamtfortschritt: ${solvedCount}/${total} Level.\nInteraktives SQL im Browser:\n${SHARE_URL}`
+        : `I just cleared "${levelName}" on LearnSQL! 🚀\nQueries: ${commandsUsed} (Ideal par: ${par})\nCurriculum progress: ${solvedCount}/${total} levels.\nInteractive SQL in the browser:\n${SHARE_URL}`;
 
   const handleCopy = async () => {
     try {
@@ -161,11 +158,7 @@ export function LevelCompleteModal({
               >
                 LinkedIn
               </button>
-              <button
-                type="button"
-                className="share-btn x"
-                onClick={() => handleShare('x')}
-              >
+              <button type="button" className="share-btn x" onClick={() => handleShare('x')}>
                 X / Twitter
               </button>
               <button
@@ -175,11 +168,7 @@ export function LevelCompleteModal({
               >
                 Facebook
               </button>
-              <button
-                type="button"
-                className="share-btn copy"
-                onClick={handleCopy}
-              >
+              <button type="button" className="share-btn copy" onClick={handleCopy}>
                 {t('copyPost', locale)}
               </button>
             </div>
@@ -188,7 +177,9 @@ export function LevelCompleteModal({
 
           {next && (
             <div className="celebrate-next">
-              {isolateLatinParentheticals(t('nextLevelButton', locale).replace('{name}', nextName || next.id))}
+              {isolateLatinParentheticals(
+                t('nextLevelButton', locale).replace('{name}', nextName || next.id),
+              )}
             </div>
           )}
         </div>
@@ -199,7 +190,9 @@ export function LevelCompleteModal({
           </button>
           {next ? (
             <button type="button" className="primary" onClick={onNext}>
-              {isolateLatinParentheticals(t('nextLevelButton', locale).replace('{name}', nextName || next.id))}
+              {isolateLatinParentheticals(
+                t('nextLevelButton', locale).replace('{name}', nextName || next.id),
+              )}
             </button>
           ) : (
             <button type="button" className="primary" onClick={onBrowse}>

@@ -5,17 +5,12 @@
  * a SQL error or a goal miss — in the current level.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { App } from './App';
-import { getLevel } from './levels';
+import { ensureLevelsLoaded, getLevel } from './levels';
+
+await ensureLevelsLoaded();
 import { getLevelTask, localize } from './levels/types';
 
 const LOCKED_TITLE = 'The solution unlocks after your first failed attempt';
@@ -47,9 +42,7 @@ async function enterFirstLevel(): Promise<HTMLTextAreaElement> {
   fireEvent.click(await screen.findByRole('button', { name: /intro-select-all/ }));
   // Level mode: the header switches from "Sandbox" to the level name.
   await waitFor(() => {
-    expect(document.querySelector('.level-title')?.textContent).toContain(
-      'Retrieve Everything',
-    );
+    expect(document.querySelector('.level-title')?.textContent).toContain('Retrieve Everything');
   });
   return screen.getByLabelText('SQL editor') as HTMLTextAreaElement;
 }
@@ -102,9 +95,7 @@ describe('Solution gate', () => {
     fireEvent.change(ta, { target: { value: 'SELECT id FROM customers;' } });
     fireEvent.click(screen.getByRole('button', { name: 'Run SQL' }));
     await waitFor(() => {
-      expect(document.querySelector('.level-meta')?.textContent).toContain(
-        'Statements: 1',
-      );
+      expect(document.querySelector('.level-meta')?.textContent).toContain('Statements: 1');
     });
     for (const b of solutionButtons()) expect(b).toBeEnabled();
   }, 15000);
@@ -138,9 +129,7 @@ describe('Solution gate', () => {
     // The mission comment seeds first, then the broken query below it.
     expect(ta.value).toContain('WHERE city = NULL;');
     expect(ta.value.startsWith('--')).toBe(true);
-    expect(ta.value.indexOf('SELECT name FROM customers')).toBeGreaterThan(
-      ta.value.indexOf('--'),
-    );
+    expect(ta.value.indexOf('SELECT name FROM customers')).toBeGreaterThan(ta.value.indexOf('--'));
   }, 15000);
 });
 
@@ -154,9 +143,9 @@ describe('Draft and history persistence (#60)', () => {
     fireEvent.change(ta, { target: { value: 'SELECT COUNT(*) FROM customers;' } });
     fireEvent.click(screen.getByRole('button', { name: 'Run SQL' }));
     await waitFor(() => {
-      expect(
-        JSON.parse(localStorage.getItem('learnsql.history') ?? '[]'),
-      ).toContain('SELECT COUNT(*) FROM customers;');
+      expect(JSON.parse(localStorage.getItem('learnsql.history') ?? '[]')).toContain(
+        'SELECT COUNT(*) FROM customers;',
+      );
     });
     first.unmount();
 
@@ -178,9 +167,9 @@ describe('Draft and history persistence (#60)', () => {
     fireEvent.change(ta, { target: { value: 'SELECT COUNT(*) FROM customers;' } });
     fireEvent.click(screen.getByRole('button', { name: 'Run SQL' }));
     await waitFor(() => {
-      expect(
-        JSON.parse(localStorage.getItem('learnsql.history') ?? '[]'),
-      ).toContain('SELECT COUNT(*) FROM customers;');
+      expect(JSON.parse(localStorage.getItem('learnsql.history') ?? '[]')).toContain(
+        'SELECT COUNT(*) FROM customers;',
+      );
     });
 
     // The History button reveals the executed queries; clicking one inserts it.
@@ -251,9 +240,9 @@ describe('History management (#78)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'History' }));
     // Newest first, numbered by execution order.
-    const nums = Array.from(
-      document.querySelectorAll('.editor-history-num'),
-    ).map((n) => n.textContent);
+    const nums = Array.from(document.querySelectorAll('.editor-history-num')).map(
+      (n) => n.textContent,
+    );
     expect(nums).toEqual(['2', '1']);
 
     // Delete the newest entry (the menu's first delete button).
@@ -270,9 +259,7 @@ describe('History management (#78)', () => {
     await waitFor(() => {
       expect(screen.queryAllByRole('menuitem')).toHaveLength(0);
     });
-    expect(
-      screen.getByText('No queries yet — run one to build your history.'),
-    ).toBeTruthy();
+    expect(screen.getByText('No queries yet — run one to build your history.')).toBeTruthy();
     // …and the deletion persists.
     expect(JSON.parse(localStorage.getItem('learnsql.history') ?? 'null')).toEqual([]);
   }, 15000);
