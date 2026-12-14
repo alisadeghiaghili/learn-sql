@@ -51,4 +51,21 @@ describe('PracticeModal skill grouping', () => {
       .closest('button');
     expect(selected?.textContent).toContain(first.id);
   });
+
+  it('puts the seed row above the template picker, with its hint', () => {
+    renderModal();
+    // Discoverability guard: the seed input must come before the first
+    // skill-cluster header in the DOM, so it is seen without scrolling.
+    const seedInput = document.getElementById('practice-seed-input');
+    const firstSkill = screen.getByText('Aggregation & grouping');
+    expect(seedInput).not.toBeNull();
+    expect(
+      seedInput!.compareDocumentPosition(firstSkill) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // The hint explaining seed → problem is rendered right under the row.
+    expect(
+      screen.getByText(/every seed builds a unique challenge/i),
+    ).toBeInTheDocument();
+  });
 });

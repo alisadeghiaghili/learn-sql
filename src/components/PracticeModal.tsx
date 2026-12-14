@@ -2,8 +2,10 @@
  * Practice launch panel (roadmap R10b) — the section's only new chrome.
  *
  * Reuses the app's modal shell (.modal-backdrop/.modal-*) and palette
- * tokens; adds just the practice-specific rows: template picker, seed
- * input with "new challenge", and the "my challenges" history list.
+ * tokens; adds just the practice-specific rows: the seed input with
+ * "new challenge" (first, so the seed concept is discovered without
+ * scrolling past the template list) plus a hint under it, then the
+ * template picker, then the "my challenges" history list.
  * Solving happens in the regular level runner (see practice/mapLevel.ts).
  */
 
@@ -122,6 +124,36 @@ export function PracticeModal({
         <div className="modal-body">
           <p className="pick-challenge-p">{t('practiceIntro', locale)}</p>
 
+          <div className="practice-seed-row">
+            <label className="practice-seed-label" htmlFor="practice-seed-input">
+              {t('practiceSeed', locale)}
+            </label>
+            <input
+              id="practice-seed-input"
+              className={`practice-seed-input${seedError ? ' invalid' : ''}`}
+              type="text"
+              inputMode="numeric"
+              value={seedText}
+              onChange={(e) => {
+                setSeedText(e.target.value);
+                setSeedError(false);
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                setSeedText(String(randomSeed()));
+                setSeedError(false);
+              }}
+            >
+              {t('practiceNew', locale)}
+            </button>
+            {seedError && (
+              <span className="practice-seed-error">{t('practiceSeedInvalid', locale)}</span>
+            )}
+          </div>
+          <p className="practice-seed-hint">{t('practiceSeedHint', locale)}</p>
+
           <div className="practice-section-title">{t('practiceTemplate', locale)}</div>
           {SKILL_GROUPS.map((group) => (
             <div key={group.skill} className="practice-skill-group">
@@ -164,35 +196,6 @@ export function PracticeModal({
               </div>
             </div>
           ))}
-
-          <div className="practice-seed-row">
-            <label className="practice-seed-label" htmlFor="practice-seed-input">
-              {t('practiceSeed', locale)}
-            </label>
-            <input
-              id="practice-seed-input"
-              className={`practice-seed-input${seedError ? ' invalid' : ''}`}
-              type="text"
-              inputMode="numeric"
-              value={seedText}
-              onChange={(e) => {
-                setSeedText(e.target.value);
-                setSeedError(false);
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => {
-                setSeedText(String(randomSeed()));
-                setSeedError(false);
-              }}
-            >
-              {t('practiceNew', locale)}
-            </button>
-            {seedError && (
-              <span className="practice-seed-error">{t('practiceSeedInvalid', locale)}</span>
-            )}
-          </div>
 
           <div className="practice-section-title">{t('practiceMine', locale)}</div>
           {history.length === 0 ? (
