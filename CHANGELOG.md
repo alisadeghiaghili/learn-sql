@@ -4,6 +4,8 @@ All notable changes to LearnSQL are documented here.
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-14
+
 ### Added
 
 - **`set seed <n>` replays a practice challenge from the editor** — random
@@ -26,6 +28,20 @@ All notable changes to LearnSQL are documented here.
   range 1–999999) now used by both the panel and the new `set seed`
   command; parser tests pin ASCII/Persian/Arabic digits and the reject
   cases.
+
+### Changed
+
+- **The dialect picker names each database once, with a why-it-matters
+  note** — every row used to show the human label and the raw id side by
+  side (`PostgreSQL` / `postgres`), repeating the same name. Each row now
+  shows the name a single time and, below it, a short trilingual note on
+  why that database matters: SQLite (the engine this app runs on —
+  serverless, embedded), PostgreSQL (the professional open-source default),
+  MySQL (the web's backbone), SQL Server (Microsoft's enterprise database,
+  T-SQL), Oracle (the enterprise giant). The rows carry their own
+  `.dialect-row` styling so the practice-template level-rows are
+  untouched; five new i18n keys are covered by the parity guard across
+  fa/en/de.
 
 ## [0.3.5] - 2026-12-14
 

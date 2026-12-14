@@ -18,6 +18,15 @@ interface DialectModalProps {
   locale?: Locale;
 }
 
+/** i18n key of each dialect's one-line "why this database matters" note. */
+const DIALECT_WHY_KEY: Record<Dialect, string> = {
+  sqlite: 'dialectWhySqlite',
+  postgres: 'dialectWhyPostgres',
+  mysql: 'dialectWhyMysql',
+  sqlserver: 'dialectWhySqlserver',
+  oracle: 'dialectWhyOracle',
+};
+
 export function DialectModal({
   open,
   current,
@@ -58,11 +67,11 @@ export function DialectModal({
                 type="button"
                 role="radio"
                 aria-checked={current === d.id}
-                className={`practice-template${current === d.id ? ' on' : ''}`}
+                className={`practice-template dialect-row${current === d.id ? ' on' : ''}`}
                 onClick={() => onSelect(d.id)}
               >
                 <span className="name">{d.label}</span>
-                <span className="id">{d.id}</span>
+                <span className="dialect-why">{t(DIALECT_WHY_KEY[d.id], locale)}</span>
               </button>
             ))}
           </div>
