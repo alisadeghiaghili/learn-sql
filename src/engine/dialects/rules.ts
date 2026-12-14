@@ -409,6 +409,101 @@ export function ruleAutoIncrement(ctx: RuleContext): string {
 /* Blocked constructs (no confident SQLite equivalent)                 */
 /* ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ */
+/* Foreign row-limiting syntax (owner audit: dialect fidelity)         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Row-limiting syntax that belongs to a *different* dialect than the active
+ * one. The conversion rules only handle each dialect's own shapes, so a
+ * foreign shape used to fall through to the engine: SQLite silently executes
+ * `LIMIT n` / `LIMIT m, n` under SQL Server / Oracle / PostgreSQL, which let
+ * learners write one dialect's clause while practising another's. The audit
+ * (engine probe) confirmed these are the silent shapes; the rest (`TOP n`
+ * under PG/MySQL/Oracle, `FETCH FIRST` under MySQL) at least errored, but
+ * with a raw engine message — they are upgraded to the same teaching
+ * diagnostic here.
+ *
+ * Runs on the **pre-conversion** text (the orchestrator calls it first): a
+ * conversion rule may legitimately produce the very keyword this rule flags
+ * (`TOP n` → `LIMIT n` under T-SQL), so checking the rewritten text would
+ * false-positive on our own output.
+ */
+export function ruleForeignSyntax(ctx: RuleContext): string {
+  const d = ctx.dialect;
+
+  // `TOP n` / `TOP (n)` — SQL Server's row limiter. Only fires with a count:
+  // a bare `top` identifier is legal outside T-SQL (see ruleBlocked).
+  if (d === 'postgres' || d === 'mysql' || d === 'oracle') {
+    if (/\bTOP\s*(?:\(\s*\d+\s*\)|\d+)/i.test(ctx.masked)) {
+      block(
+        ctx,
+        'TOP',
+        d === 'oracle'
+          ? {
+              fa: '`TOP n` سینتکس SQL Server است — Oracle می‌نویسد `FETCH FIRST 5 ROWS ONLY` (۱۲+) یا از ROWNUM استفاده می‌کند.',
+              en: '`TOP n` is SQL Server syntax — Oracle writes `FETCH FIRST 5 ROWS ONLY` (12c+) or uses ROWNUM.',
+              de: '`TOP n` ist SQL-Server-Syntax — Oracle schreibt `FETCH FIRST 5 ROWS ONLY` (12c+) oder verwendet ROWNUM.',
+            }
+          : {
+              fa: '`TOP n` سینتکس SQL Server است — PostgreSQL/MySQL می‌نویسند `SELECT * FROM customers LIMIT 5`.',
+              en: '`TOP n` is SQL Server syntax — PostgreSQL/MySQL write `SELECT * FROM customers LIMIT 5`.',
+              de: '`TOP n` ist SQL-Server-Syntax — PostgreSQL/MySQL schreiben `SELECT * FROM customers LIMIT 5`.',
+            },
+      );
+    }
+  }
+
+  // `LIMIT` — SQLite/PostgreSQL/MySQL's row limiter. `limit` is reserved in
+  // the execution engine, so a bare LIMIT token in code is always the clause
+  // (never an identifier) — no count needed to fire.
+  if (d === 'sqlserver' || d === 'oracle') {
+    if (/\bLIMIT\b/i.test(ctx.masked)) {
+      block(
+        ctx,
+        'LIMIT',
+        d === 'oracle'
+          ? {
+              fa: '`LIMIT n` سینتکس SQLite/PostgreSQL/MySQL است — Oracle می‌نویسد `FETCH FIRST 5 ROWS ONLY` (۱۲+) یا از ROWNUM استفاده می‌کند.',
+              en: '`LIMIT n` is SQLite/PostgreSQL/MySQL syntax — Oracle writes `FETCH FIRST 5 ROWS ONLY` (12c+) or uses ROWNUM.',
+              de: '`LIMIT n` ist SQLite/PostgreSQL/MySQL-Syntax — Oracle schreibt `FETCH FIRST 5 ROWS ONLY` (12c+) oder verwendet ROWNUM.',
+            }
+          : {
+              fa: '`LIMIT n` سینتکس SQLite/PostgreSQL/MySQL است — SQL Server می‌نویسد `SELECT TOP 5 * FROM customers` (یا `TOP (5)`، یا `ORDER BY … OFFSET 0 ROWS FETCH NEXT 5 ROWS ONLY`).',
+              en: '`LIMIT n` is SQLite/PostgreSQL/MySQL syntax — SQL Server writes `SELECT TOP 5 * FROM customers` (or `TOP (5)`, or `ORDER BY … OFFSET 0 ROWS FETCH NEXT 5 ROWS ONLY`).',
+              de: '`LIMIT n` ist SQLite/PostgreSQL/MySQL-Syntax — SQL Server schreibt `SELECT TOP 5 * FROM customers` (oder `TOP (5)`, bzw. `ORDER BY … OFFSET 0 ROWS FETCH NEXT 5 ROWS ONLY`).',
+            },
+      );
+    }
+  }
+
+  // `LIMIT m, n` — MySQL's comma form. The engine executes it (as
+  // offset,count), but PostgreSQL learners must write LIMIT n OFFSET m.
+  if (d === 'postgres' && /\bLIMIT\s+\d+\s*,/i.test(ctx.masked)) {
+    block(ctx, 'LIMIT m,n', {
+      fa: '`LIMIT m, n` سینتکس MySQL است — PostgreSQL می‌نویسد `LIMIT n OFFSET m`.',
+      en: '`LIMIT m, n` is MySQL syntax — PostgreSQL writes `LIMIT n OFFSET m`.',
+      de: '`LIMIT m, n` ist MySQL-Syntax — PostgreSQL schreibt `LIMIT n OFFSET m`.',
+    });
+  }
+
+  // `FETCH FIRST/OFFSET … FETCH NEXT … ROWS ONLY` — standard-SQL row
+  // limiting MySQL does not speak (the course's dialect table: MySQL =
+  // `LIMIT` / `LIMIT m, n`). It used to fall through to a raw engine error.
+  if (
+    d === 'mysql' &&
+    /\bFETCH\s+(?:FIRST|NEXT)\s+\d+\s+ROWS?\s+ONLY\b/i.test(ctx.masked)
+  ) {
+    block(ctx, 'FETCH FIRST', {
+      fa: '`FETCH FIRST n ROWS ONLY` سینتکس PostgreSQL/Oracle/SQL Server است — MySQL می‌نویسد `LIMIT n` (با `OFFSET m` پس از آن).',
+      en: '`FETCH FIRST n ROWS ONLY` is PostgreSQL/Oracle/SQL Server syntax — MySQL writes `LIMIT n` (`OFFSET m` after it).',
+      de: '`FETCH FIRST n ROWS ONLY` ist PostgreSQL/Oracle/SQL-Server-Syntax — MySQL schreibt `LIMIT n` (mit `OFFSET m` danach).',
+    });
+  }
+
+  return ctx.masked;
+}
+
 const BLOCKED: Array<[RegExp, string, TranspileBlocked['message']]> = [
   [/\bMERGE\b/i, 'MERGE', {
     fa: 'MERGE معادل مطمئن SQLite ندارد — از INSERT … ON CONFLICT (UPSERT) استفاده کنید.',

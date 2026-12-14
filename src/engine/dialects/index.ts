@@ -8,6 +8,13 @@
  *   identity. With another dialect, plain SQLite syntax passes through
  *   untouched — rules fire only on dialect-specific patterns, so a learner
  *   is never blocked from the SQL they already know.
+ *   Exception (owner audit, dialect fidelity): row-limiting syntax that
+ *   belongs to a *different* dialect (`LIMIT` under SQL Server/Oracle,
+ *   `TOP n` under PG/MySQL/Oracle, `LIMIT m, n` under PostgreSQL,
+ *   `FETCH FIRST` under MySQL) is diagnosed instead of silently accepted —
+ *   the engine executes several of those shapes, so silence let learners
+ *   practise one dialect's clause while believing they wrote another's.
+ *   SQLite syntax is still never *rewritten*.
  * - **Conservative.** Rules fire only on confident patterns. Dialect syntax
  *   without a reliable mapping is reported through `blocked` with a clear
  *   diagnostic instead of being silently mistranslated.
@@ -25,6 +32,7 @@ import {
   ruleCoalesce,
   ruleConcat,
   ruleDateFormats,
+  ruleForeignSyntax,
   ruleGroupConcatSep,
   ruleMysqlLimit,
   ruleNow,
@@ -80,8 +88,12 @@ export function transpile(sql: string, dialect: Dialect): TranspileResult {
     ctx.notes.push({ rule: 'identifiers', detail: 'backtick/bracket identifiers → "quoted"' });
   }
 
-  // Order: statement-structural rewrites first (TOP), then function/text
-  // rules, then the blocked scan last (it inspects the final shape).
+  // Order: foreign-syntax diagnosis first (on the pre-conversion text — a
+  // conversion rule may legitimately produce the keyword it flags, e.g.
+  // TOP → LIMIT under T-SQL), then statement-structural rewrites (TOP),
+  // then function/text rules, then the blocked scan last (it inspects the
+  // final shape).
+  ruleForeignSyntax(ctx);
   let out = ruleTopLimit(ctx);
   ctx.masked = out;
   out = rulePagination(ctx);
