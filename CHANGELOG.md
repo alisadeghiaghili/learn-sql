@@ -4,6 +4,19 @@ All notable changes to LearnSQL are documented here.
 
 ## [Unreleased]
 
+## [0.3.8] - 2026-12-15
+
+### Changed
+
+- **The dialect modal no longer describes how execution works** — the
+  intro no longer says the app converts queries behind the scenes, and
+  the "the execution engine is always …" note paragraph is gone
+  entirely (its i18n keys were removed from fa/en/de; the parity guard
+  stays green). The picker now says only what the learner does: pick a
+  dialect, write each level in that database's syntax, get checked. The
+  level content and the dialect tour still teach SQLite as one of the
+  dialects — that is course material, not an implementation claim.
+
 ## [0.3.7] - 2026-12-14
 
 ### Changed

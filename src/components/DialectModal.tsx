@@ -1,9 +1,9 @@
 /**
  * Dialect picker (roadmap R16): the learner chooses the SQL dialect they
- * want to write in; the transpiler rewrites it to the SQLite subset before
- * execution, and the win check verifies the result. The engine itself is
- * always SQLite — the modal says so plainly. Reuses the practice modal's
- * visual language (no new chrome beyond the panel itself).
+ * want to write in; the app verifies the query and the win check compares
+ * the result. The copy deliberately says nothing about how execution
+ * works. Reuses the practice modal's visual language (no new chrome beyond
+ * the panel itself).
  */
 
 import { DIALECTS, type Dialect } from '../engine/dialects';
@@ -75,9 +75,6 @@ export function DialectModal({
               </button>
             ))}
           </div>
-          <p className="practice-mine-empty" style={{ marginTop: 12 }}>
-            {t('dialectEngineNote', locale)}
-          </p>
         </div>
         <div className="modal-footer">
           <button type="button" className="primary" onClick={onClose}>
