@@ -49,9 +49,7 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     dialect: 'دیالکت',
     dialectTitle: 'انتخاب دیالکت',
     dialectIntro:
-      'دیالکت دلخواهت را انتخاب کن و مرحله را با نحو همان پایگاه‌داده بنویس — اپ آن را پشت‌صحنه به SQLite ترجمه می‌کند و صحت نوشتنت را می‌سنجد. کوئری SQLite هم همیشه پذیراست.',
-    dialectEngineNote:
-      'موتور اجرا همیشه SQLite است (تنها موتور قابل اجرا در مرورگر) — ترجمه فقط روی الگوهای دیالکتی انتخاب‌شده اعمال می‌شود و هر چیز ناشناخته با پیام روشن رد می‌شود.',
+      'دیالکت دلخواهت را انتخاب کن و هر مرحله را با نحو همان پایگاه‌داده بنویس — اپ صحت نوشتنت را می‌سنجد و بازخورد روشنت را می‌دهد.',
     dialectWhySqlite:
       'سبک و بدون سرور — همه‌چیز در یک فایل؛ استاندارد جاسازی در مرورگر، موبایل و IoT و پرکاربردترین پایگاه‌داده‌ی دنیاست.',
     dialectWhyPostgres:
@@ -249,9 +247,7 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     dialect: 'Dialect',
     dialectTitle: 'Choose a dialect',
     dialectIntro:
-      "Pick your target dialect and write each level in that database's syntax — the app transpiles it to SQLite behind the scenes and checks whether what you wrote is correct. Plain SQLite queries are always accepted too.",
-    dialectEngineNote:
-      "The execution engine is always SQLite (the only engine that runs in the browser) — translation applies only to the chosen dialect's patterns, and anything unrecognized is refused with a clear message.",
+      "Pick your target dialect and write each level in that database's syntax — the app checks whether what you wrote is correct and gives you clear feedback.",
     dialectWhySqlite:
       'Lightweight and serverless — everything in one file; the standard for embedding in browsers, mobile and IoT, and the most widely deployed database in the world.',
     dialectWhyPostgres:
@@ -449,9 +445,7 @@ export const UI_STRINGS: Record<Locale, Record<string, string>> = {
     dialect: 'Dialekt',
     dialectTitle: 'Dialekt wählen',
     dialectIntro:
-      'Wähle deinen Ziel-Dialekt und schreibe jedes Level in der Syntax dieser Datenbank — die App konvertiert es im Hintergrund zu SQLite und prüft, ob deine Abfrage korrekt ist. Reine SQLite-Abfragen werden auch immer akzeptiert.',
-    dialectEngineNote:
-      'Die Ausführungs-Engine ist immer SQLite (die einzige Engine, die im Browser läuft) — die Konvertierung gilt nur für die Muster des gewählten Dialekts, und Unbekanntes wird mit einer klaren Meldung abgelehnt.',
+      'Wähle deinen Ziel-Dialekt und schreibe jedes Level in der Syntax dieser Datenbank — die App prüft, ob deine Abfrage korrekt ist, und gibt dir klares Feedback.',
     dialectWhySqlite:
       'Leicht und serverlos — alles in einer Datei; der Standard für die Einbettung in Browser, Mobilgeräte und IoT und die am weitesten verbreitete Datenbank der Welt.',
     dialectWhyPostgres:
