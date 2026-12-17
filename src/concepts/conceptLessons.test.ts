@@ -53,6 +53,7 @@ describe('concept lessons', () => {
       expect(getConceptLesson(placement.lessonId)).toBeDefined();
       expect(validSequenceIds.has(placement.sequenceId)).toBe(true);
     }
+    expect(getConceptsForSequence('intro', 'before').length).toBe(2);
     expect(getConceptsForSequence('intro', 'after').length).toBe(1);
     expect(getConceptsForSequence('performance', 'before').length).toBe(1);
   });
