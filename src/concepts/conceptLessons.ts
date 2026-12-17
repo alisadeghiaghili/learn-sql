@@ -29,6 +29,8 @@ export interface ConceptPlacement {
 }
 
 export const CONCEPT_PLACEMENTS: ConceptPlacement[] = [
+  { lessonId: 'concept-what-is-sql', sequenceId: 'intro', where: 'before' },
+  { lessonId: 'concept-tables-schema', sequenceId: 'intro', where: 'before' },
   { lessonId: 'concept-exec-order', sequenceId: 'intro', where: 'after' },
   { lessonId: 'concept-null-logic', sequenceId: 'filters', where: 'after' },
   { lessonId: 'concept-keys-fanout', sequenceId: 'joins', where: 'after' },
@@ -38,6 +40,180 @@ export const CONCEPT_PLACEMENTS: ConceptPlacement[] = [
 ];
 
 export const CONCEPT_LESSONS: ConceptLesson[] = [
+  {
+    id: 'concept-what-is-sql',
+    title: {
+      en: 'What Is SQL & Why Databases?',
+      fa: 'SQL چیست و چرا از دیتابیس استفاده می‌کنیم؟',
+      de: 'Was ist SQL & warum Datenbanken?',
+    },
+    subtitle: {
+      en: 'Why software relies on relational databases instead of spreadsheets, and how SQL talks to them',
+      fa: 'چرا نرم‌افزارها به‌جای فایل اکسل از دیتابیس رابطه‌ای استفاده می‌کنند و نقش SQL چیست',
+      de: 'Warum Software relationale Datenbanken statt Tabellenkalkulationen nutzt und wie SQL funktioniert',
+    },
+    steps: [
+      {
+        heading: {
+          en: '1. Why store data in a database instead of a spreadsheet or file?',
+          fa: '۱. چرا داده‌ها را به‌جای فایل یا اکسل در دیتابیس نگه می‌داریم؟',
+          de: '1. Warum Daten in einer Datenbank statt in einer Datei speichern?',
+        },
+        body: {
+          en: 'Spreadsheets work for one person and a few thousand rows. Real applications need thousands of users reading and writing simultaneously, strict rules so bad data cannot slip in, crash recovery, and fast lookups across millions of rows — that is what a database management system (DBMS) provides.',
+          fa: 'فایل‌های اکسل و CSV برای یک نفر و چند هزار ردیف کافی‌اند. اما نرم‌افزارهای واقعی به خواندن و نوشتن همزمان هزاران کاربر، قوانین سخت‌گیرانه برای جلوگیری از داده خراب، بازیابی پس از خطا و جستجوی سریع میان میلیون‌ها رکورد نیاز دارند؛ این دقیقاً کاری است که دیتابیس انجام می‌دهد.',
+          de: 'Tabellenkalkulationen reichen für eine Person und einige tausend Zeilen. Echte Anwendungen brauchen gleichzeitigen Zugriff vieler Nutzer, strenge Datenregeln, Ausfallsicherheit und schnelle Suche über Millionen Zeilen — genau das leistet ein DBMS.',
+        },
+      },
+      {
+        heading: {
+          en: '2. SQL is a declarative language',
+          fa: '۲. SQL یک زبان اعلانی (Declarative) است',
+          de: '2. SQL ist eine deklarative Sprache',
+        },
+        body: {
+          en: 'SQL (Structured Query Language) is the standard language for asking questions and modifying data in relational databases (PostgreSQL, MySQL, SQLite, SQL Server). Unlike Python or Java, you describe WHAT result you want, and the database planner figures out HOW to fetch it efficiently.',
+          fa: 'SQL زبان استاندارد برای پرس‌وجو و مدیریت داده در دیتابیس‌های رابطه‌ای (مثل PostgreSQL، MySQL و SQLite) است. برخلاف پایتون یا جاوا، در SQL فقط می‌گویید «چه نتیجه‌ای» می‌خواهید و موتور دیتابیس خودش تصمیم می‌گیرد «چطور» آن را سریع پیدا کند.',
+          de: 'SQL (Structured Query Language) ist die Standardsprache für relationale Datenbanken (PostgreSQL, MySQL, SQLite, SQL Server). Anders als in Python oder Java beschreibt man WAS man möchte — der Datenbankplaner entscheidet WIE es effizient geladen wird.',
+        },
+      },
+    ],
+    questions: [
+      {
+        prompt: {
+          en: 'Which statement best describes why a web application uses a relational database instead of a single CSV file?',
+          fa: 'کدام گزینه بهترین دلیل استفاده یک اپلیکیشن از دیتابیس رابطه‌ای به‌جای یک فایل CSV است؟',
+          de: 'Welche Aussage beschreibt am besten, warum eine Web-App eine relationale Datenbank statt einer CSV-Datei nutzt?',
+        },
+        options: [
+          {
+            en: 'Databases handle concurrent users, enforce data integrity, and search millions of rows fast',
+            fa: 'دیتابیس دسترسی همزمان کاربران را مدیریت می‌کند، یکپارچگی داده را تضمین می‌کند و جستجوی سریع دارد',
+            de: 'Datenbanken verwalten gleichzeitige Zugriffe, sichern Datenintegrität und suchen sehr schnell',
+          },
+          {
+            en: 'CSV files cannot store text or numbers',
+            fa: 'فایل‌های CSV نمی‌توانند متن یا عدد ذخیره کنند',
+            de: 'CSV-Dateien können keinen Text oder Zahlen speichern',
+          },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: 'Concurrency control, integrity constraints, transactions, and indexes are the core reasons databases exist.',
+          fa: 'مدیریت همزمانی، قیود یکپارچگی، تراکنش‌ها و ایندکس‌ها دلیل اصلی وجود دیتابیس‌ها هستند.',
+          de: 'Nebenläufigkeitskontrolle, Integritätsregeln, Transaktionen und Indizes sind die Hauptgründe für Datenbanken.',
+        },
+      },
+      {
+        prompt: {
+          en: 'What does it mean that SQL is a "declarative" language?',
+          fa: 'اینکه می‌گوییم SQL یک زبان «اعلانی» (Declarative) است به چه معناست؟',
+          de: 'Was bedeutet es, dass SQL eine „deklarative“ Sprache ist?',
+        },
+        options: [
+          {
+            en: 'You specify the desired result, and the database engine chooses the execution plan',
+            fa: 'شما نتیجه مطلوب را توصیف می‌کنید و موتور دیتابیس روش و مسیر اجرا را انتخاب می‌کند',
+            de: 'Man beschreibt das gewünschte Ergebnis und die Datenbank-Engine wählt den Ausführungsplan',
+          },
+          {
+            en: 'You must manually write for-loops to scan every row on disk',
+            fa: 'باید دستی حلقه for بنویسید تا تک‌تک ردیف‌ها را روی دیسک اسکن کنید',
+            de: 'Man muss manuell Schleifen schreiben, um jede Zeile auf der Festplatte zu lesen',
+          },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: 'Because SQL is declarative, the query optimizer can automatically pick indexes and join algorithms for you.',
+          fa: 'به‌خاطر اعلانی بودن SQL، بهینه‌ساز کوئری می‌تواند خودش بهترین ایندکس و الگوریتم اتصال را انتخاب کند.',
+          de: 'Weil SQL deklarativ ist, kann der Query-Optimizer automatisch passende Indizes und Join-Strategien wählen.',
+        },
+      },
+    ],
+  },
+  {
+    id: 'concept-tables-schema',
+    title: {
+      en: 'Tables, Rows, Columns & Schema',
+      fa: 'جدول، ردیف، ستون و اسکیما (Schema)',
+      de: 'Tabellen, Zeilen, Spalten & Schema',
+    },
+    subtitle: {
+      en: 'The building blocks of every relational database you will query',
+      fa: 'بلوک‌های سازنده هر دیتابیس رابطه‌ای که قرار است روی آن کوئری بزنید',
+      de: 'Die Grundbausteine jeder relationalen Datenbank',
+    },
+    steps: [
+      {
+        heading: {
+          en: '1. Tables, rows, and columns',
+          fa: '۱. جدول، ردیف و ستون',
+          de: '1. Tabellen, Zeilen und Spalten',
+        },
+        body: {
+          en: 'A relational database organizes data into Tables (e.g. customers, orders, products). Each Row (record) represents one entity (one customer), and each Column (field) represents one attribute (name, email, city) with a defined data type (TEXT, INTEGER, REAL).',
+          fa: 'دیتابیس رابطه‌ای داده‌ها را در «جدول‌ها» (مثل customers و orders) مرتب می‌کند. هر «ردیف» (Row) نماینده یک موجودیت است (مثلاً یک مشتری) و هر «ستون» (Column) یک ویژگی از آن (مثل نام، ایمیل، شهر) با نوع داده مشخص است.',
+          de: 'Eine relationale Datenbank gliedert Daten in Tabellen (z. B. customers, orders). Jede Zeile (Row) steht für ein Objekt (einen Kunden), jede Spalte (Column) für ein Attribut (Name, E-Mail, Stadt) mit festem Datentyp.',
+        },
+      },
+      {
+        heading: {
+          en: '2. What is a Schema?',
+          fa: '۲. اسکیما (Schema) چیست؟',
+          de: '2. Was ist ein Schema?',
+        },
+        body: {
+          en: 'The Schema is the blueprint of the database: the list of all tables, their columns, data types, keys, and constraints (like NOT NULL or UNIQUE). Splitting data into related tables (instead of one giant table) avoids repeating the same customer address on every single order.',
+          fa: '«اسکیما» نقشه معماری دیتابیس است: فهرست تمام جدول‌ها، ستون‌ها، نوع داده‌ها، کلیدها و محدودیت‌ها (مثل NOT NULL یا UNIQUE). تقسیم داده‌ها بین چند جدول مرتبط جلوی تکرار اطلاعات (مثل تکرار آدرس مشتری در هر سفارش) را می‌گیرد.',
+          de: 'Das Schema ist der Bauplan der Datenbank: alle Tabellen, Spalten, Datentypen, Schlüssel und Constraints (wie NOT NULL oder UNIQUE). Das Aufteilen in verknüpfte Tabellen vermeidet doppelte Daten.',
+        },
+      },
+    ],
+    questions: [
+      {
+        prompt: {
+          en: 'In a `customers` table, what does a single row represent?',
+          fa: 'در جدول `customers`، یک ردیف (Row) نماینده چیست؟',
+          de: 'Wofür steht eine einzelne Zeile (Row) in einer `customers`-Tabelle?',
+        },
+        options: [
+          { en: 'One individual customer record', fa: 'اطلاعات یک مشتری مشخص', de: 'Ein einzelner Kundendatensatz' },
+          { en: 'One attribute shared by all customers, such as email', fa: 'یک ویژگی مشترک بین همه مشتریان، مثل ایمیل', de: 'Ein Attribut aller Kunden, z. B. E-Mail' },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: 'Rows are individual records (entities); columns are the attributes describing each record.',
+          fa: 'ردیف‌ها رکوردهای مجزا هستند و ستون‌ها ویژگی‌هایی هستند که هر رکورد را توصیف می‌کنند.',
+          de: 'Zeilen sind einzelne Datensätze; Spalten sind die Attribute jedes Datensatzes.',
+        },
+      },
+      {
+        prompt: {
+          en: 'What is a database "schema"?',
+          fa: '«اسکیما» (Schema) در دیتابیس چیست؟',
+          de: 'Was ist ein Datenbank-„Schema“?',
+        },
+        options: [
+          {
+            en: 'The structural blueprint defining tables, columns, data types, and constraints',
+            fa: 'نقشه ساختاری که جدول‌ها، ستون‌ها، نوع داده‌ها و قیود را تعریف می‌کند',
+            de: 'Der Bauplan, der Tabellen, Spalten, Datentypen und Constraints festlegt',
+          },
+          {
+            en: 'The temporary result returned by a SELECT query',
+            fa: 'نتیجه موقتی که یک کوئری SELECT برمی‌گرداند',
+            de: 'Das temporäre Ergebnis einer SELECT-Abfrage',
+          },
+        ],
+        correctIndex: 0,
+        explanation: {
+          en: 'The schema panel on the left side of LearnSQL shows this blueprint live so you always know which tables and columns exist.',
+          fa: 'پنل Schema در سمت چپ محیط LearnSQL همین نقشه را زنده نشان می‌دهد تا همیشه بدانید چه جدول‌ها و ستون‌هایی دارید.',
+          de: 'Das Schema-Panel links in LearnSQL zeigt diesen Bauplan live an.',
+        },
+      },
+    ],
+  },
   {
     id: 'concept-exec-order',
     title: {
