@@ -728,7 +728,7 @@ export const offsetPagination: Level = {
       goal: {
         type: 'result',
         columns: ['name'],
-        rows: [['Keyboard'], ['Mouse'], ['Monitor']],
+        rows: [['Keyboard'], ['Monitor'], ['Mouse']],
         orderMatters: true,
         requires: ['select'],
       },

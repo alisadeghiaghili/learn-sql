@@ -597,8 +597,8 @@ export const distinct: Level = {
         type: 'result',
         columns: ['city'],
         rows: [
-          ['Los Angeles'],
           ['London'],
+          ['Los Angeles'],
           ['Manchester'],
           ['New York'],
           ['Rotterdam'],

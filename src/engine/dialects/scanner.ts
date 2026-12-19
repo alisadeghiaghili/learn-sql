@@ -9,7 +9,14 @@
  * (TOP → LIMIT) rely on.
  */
 
-export type SegmentKind = 'code' | 'str' | 'line' | 'block' | 'tick' | 'bracket';
+export type SegmentKind =
+  | 'code'
+  | 'str'
+  | 'line'
+  | 'block'
+  | 'tick'
+  | 'bracket'
+  | 'dquote';
 
 export interface Segment {
   kind: SegmentKind;
@@ -77,6 +84,7 @@ export function scanSegments(sql: string): Segment[] {
       if (c === '-' && c2 === '-') begin('line', i);
       else if (c === '/' && c2 === '*') begin('block', i);
       else if (c === "'") begin('str', i);
+      else if (c === '"') begin('dquote', i);
       else if (c === '`') begin('tick', i);
       else if (c === '[') begin('bracket', i);
       else {
@@ -132,6 +140,21 @@ export function scanSegments(sql: string): Segment[] {
       }
       continue;
     }
+    if (kind === 'dquote') {
+      buf += c;
+      i++;
+      if (c === '"' && c2 === '"') {
+        buf += c2;
+        i++;
+        continue; // doubled quote = escape, stay in the identifier
+      }
+      if (c === '"') {
+        flush();
+        kind = 'code';
+        start = i;
+      }
+      continue;
+    }
     // bracket
     buf += c;
     i++;
@@ -167,7 +190,12 @@ export function maskSql(sql: string): MaskResult {
   let identifiersConverted = false;
 
   for (const seg of segments) {
-    if (seg.kind === 'str' || seg.kind === 'line' || seg.kind === 'block') {
+    if (
+      seg.kind === 'str' ||
+      seg.kind === 'line' ||
+      seg.kind === 'block' ||
+      seg.kind === 'dquote'
+    ) {
       originals.push(seg.text);
       masked += `${PH_OPEN}${originals.length - 1}${PH_CLOSE}`;
     } else if (seg.kind === 'tick') {

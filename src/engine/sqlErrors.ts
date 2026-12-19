@@ -167,7 +167,7 @@ const RULES: Rule[] = [
       de: 'Syntaxfehler in der Nähe von „{name}"',
     },
     hint: {
-      fa: 'این قسمت SQL معتبر نیست؛ Around آن را بررسی کنید — نقل‌قول‌ها، کاماها و کلیدواژه‌ها.',
+      fa: 'این قسمت SQL معتبر نیست؛ اطراف آن را بررسی کنید — نقل‌قول‌ها، کاماها و کلیدواژه‌ها.',
       en: 'The statement is not valid SQL here; check around this spot — quotes, commas, and keywords.',
       de: 'Die Anweisung ist hier kein gültiges SQL; prüfe die Umgebung — Anführungszeichen, Kommas und Schlüsselwörter.',
     },
