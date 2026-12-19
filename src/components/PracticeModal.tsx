@@ -16,7 +16,7 @@ import { DEFAULT_LOCALE } from '../defaultLocale';
 import { isolateLatinParentheticals } from '../bidi';
 import { formatIdealCmds } from '../idealCmds';
 import { practiceTemplates, type SkillCluster } from '../practice/templates';
-import { buildChallenge } from '../practice/challenge';
+import { getTemplate } from '../practice/challenge';
 import { challengeId } from '../practice/mapLevel';
 import { loadPracticeHistory, randomSeed, type PracticeHistoryEntry } from '../practice/history';
 import { parseSeedText } from '../practice/seed';
@@ -63,7 +63,6 @@ export function PracticeModal({
   const [templateId, setTemplateId] = useState(practiceTemplates[0].id);
   const [seedText, setSeedText] = useState(() => String(randomSeed()));
   const [history, setHistory] = useState<PracticeHistoryEntry[]>([]);
-  const [busy, setBusy] = useState(false);
   const [seedError, setSeedError] = useState(false);
 
   // Refresh the history list each time the panel opens.
@@ -74,7 +73,7 @@ export function PracticeModal({
   if (!open) return null;
   const isRtl = locale === 'fa';
 
-  const start = async () => {
+  const start = () => {
     // Shared with the editor's `set seed` command: accepts Persian-Indic
     // digits too, so a noted-down seed always replays.
     const seed = parseSeedText(seedText);
@@ -83,13 +82,10 @@ export function PracticeModal({
       return;
     }
     setSeedError(false);
-    setBusy(true);
-    try {
-      await buildChallenge(seed, templateId); // fails fast on a bad template
-      onStart(templateId, seed);
-    } finally {
-      setBusy(false);
-    }
+    // Validate the template cheaply: onStart rebuilds the whole challenge
+    // (WASM database included), so building one here would only waste it.
+    if (!getTemplate(templateId)) return;
+    onStart(templateId, seed);
   };
 
   const pickHistory = (entry: PracticeHistoryEntry) => {
@@ -227,13 +223,8 @@ export function PracticeModal({
           <button type="button" onClick={onClose}>
             {t('close', locale)}
           </button>
-          <button
-            type="button"
-            className="primary"
-            disabled={busy}
-            onClick={() => void start()}
-          >
-            {busy ? t('practiceLoading', locale) : t('practiceStart', locale)}
+          <button type="button" className="primary" onClick={start}>
+            {t('practiceStart', locale)}
           </button>
         </div>
       </div>

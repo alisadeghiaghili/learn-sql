@@ -4,7 +4,7 @@
  * SELECTs must NOT satisfy a gate that asks for DML/DDL/transaction statements.
  */
 import { describe, expect, it } from 'vitest';
-import { missingStatements } from './compare';
+import { missingStatements, statementKinds } from './compare';
 import { ensureLevelsLoaded, getAllLevels } from '../levels';
 
 await ensureLevelsLoaded();
@@ -52,5 +52,17 @@ describe('requires gate', () => {
       expect(fail, `${level.id}: constant slipped through`).not.toBeNull();
     }
     expect(checked).toBeGreaterThanOrEqual(10);
+  });
+
+  it('comments and string literals cannot satisfy the gate', () => {
+    // `-- join` / `/* join */` / `SELECT 'join'` are data, not code: they
+    // must not register as statement kinds.
+    expect(statementKinds('-- join\nSELECT 1;')).toEqual(['select']);
+    expect(statementKinds('/* join */ SELECT 1;')).toEqual(['select']);
+    expect(statementKinds("SELECT 'join';")).toEqual(['select']);
+    expect(missingStatements('-- join\nSELECT 1;', ['select', 'join'])).not.toBeNull();
+    expect(missingStatements("SELECT 'join';", ['select', 'join'])).not.toBeNull();
+    // A real JOIN still satisfies the gate.
+    expect(missingStatements('SELECT * FROM a JOIN b ON a.id = b.id;', ['select', 'join'])).toBeNull();
   });
 });

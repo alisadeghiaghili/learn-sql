@@ -289,15 +289,14 @@ export class LearnSqlDb {
     return this.run('SELECT * FROM "' + safe + '"').result;
   }
 
-  /** List user tables and views with columns and (for tables) row counts + indexes. */
+  /** List user tables with columns, row counts and indexes (views: `listViews`). */
   listTables(): TableInfo[] {
     const master = this.run(
-      "SELECT type, name FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' ORDER BY CASE type WHEN 'table' THEN 0 ELSE 1 END, name",
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
     ).result;
 
     const tables: TableInfo[] = [];
-    const views: TableInfo[] = [];
-    for (const [type, nameRaw] of master.rows) {
+    for (const [nameRaw] of master.rows) {
       const name = String(nameRaw);
       const safe = name.replace(/"/g, '""');
       const info = this.run('PRAGMA table_info("' + safe + '")').result;
@@ -308,19 +307,15 @@ export class LearnSqlDb {
         notnull: Number(r[3]) > 0,
         dflt: r[4] == null ? undefined : String(r[4]),
       }));
-      if (type === 'view') {
-        views.push({ name, kind: 'view', columns, rowCount: 0 });
-      } else {
-        const count = this.run('SELECT COUNT(*) FROM "' + safe + '"').result;
-        const indexes = this.indexesOf(safe);
-        tables.push({
-          name,
-          kind: 'table',
-          columns,
-          rowCount: Number(count.rows[0]?.[0] ?? 0),
-          indexes,
-        });
-      }
+      const count = this.run('SELECT COUNT(*) FROM "' + safe + '"').result;
+      const indexes = this.indexesOf(safe);
+      tables.push({
+        name,
+        kind: 'table',
+        columns,
+        rowCount: Number(count.rows[0]?.[0] ?? 0),
+        indexes,
+      });
     }
     return tables;
   }

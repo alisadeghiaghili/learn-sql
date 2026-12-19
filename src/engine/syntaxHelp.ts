@@ -47,7 +47,6 @@ const KEYWORD_TYPOS: Record<string, string> = {
   WEHR: 'WHERE',
   OREDR: 'ORDER',
   GRUOP: 'GROUP',
-  GROUP: 'GROUP',
   LIMT: 'LIMIT',
   LMIT: 'LIMIT',
   JION: 'JOIN',

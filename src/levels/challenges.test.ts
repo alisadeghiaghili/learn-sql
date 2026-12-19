@@ -54,10 +54,11 @@ describe('level challenges', () => {
         const res = db.run(ch.solution).result;
         const goal = ch.goal;
         const where = `${level.id}/${ch.id}`;
-        if (goal.type === 'result' && goal.requires) {
-          const fail = missingStatements(ch.solution, goal.requires);
-          expect(fail, `${where}: ${fail ?? ''}`).toBeNull();
-        } else if (goal.type === 'result') {
+        if (goal.type === 'result') {
+          if (goal.requires) {
+            const fail = missingStatements(ch.solution, goal.requires);
+            expect(fail, `${where}: ${fail ?? ''}`).toBeNull();
+          }
           const check = compareResults(res, goal);
           expect(check.solved, `${where}: ${check.reason}`).toBe(true);
         } else if (goal.type === 'table') {

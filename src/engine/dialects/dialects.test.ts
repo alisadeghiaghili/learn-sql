@@ -36,6 +36,18 @@ describe('transpiler: identifiers', () => {
     expect(out).toContain("'`not an ident`'");
     expect(out).toContain('FROM "t"');
   });
+
+  it('masks double-quoted identifiers so their words are never syntax', () => {
+    // `"LIMIT"` here is a column identifier, not the SQLite LIMIT clause:
+    // under SQL Server it must not trigger the foreign-syntax block.
+    const r = transpile('SELECT "LIMIT" FROM t;', 'sqlserver');
+    expect(r.blocked).toBeNull();
+    expect(r.sql).toBe('SELECT "LIMIT" FROM t;');
+    // Doubled inner quotes are escapes and survive the round trip.
+    const esc = transpile('SELECT "a""b" FROM t;', 'sqlserver');
+    expect(esc.blocked).toBeNull();
+    expect(esc.sql).toBe('SELECT "a""b" FROM t;');
+  });
 });
 
 describe('transpiler: the seven families', () => {

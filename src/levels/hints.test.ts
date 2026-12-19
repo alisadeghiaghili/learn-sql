@@ -45,14 +45,14 @@ describe('level hints', () => {
       try {
         const res = db.run(level.solution).result;
         const goal = level.goal;
-        // `requires` goals are validated by the statement gate, not by the
-        // final grid (an EXPLAIN plan has 4 sqlite-internal columns we don't
-        // want to pin). Every other goal type is compared cell-by-cell.
-        if (goal.type === 'result' && goal.requires) {
-          const { missingStatements } = await import('../engine/compare');
-          const fail = missingStatements(level.solution, goal.requires);
-          expect(fail, `${level.id}: ${fail ?? ''}`).toBeNull();
-        } else if (goal.type === 'result') {
+        // `requires` goals must also pass the statement gate; the final grid
+        // is compared cell-by-cell like every other result goal.
+        if (goal.type === 'result') {
+          if (goal.requires) {
+            const { missingStatements } = await import('../engine/compare');
+            const fail = missingStatements(level.solution, goal.requires);
+            expect(fail, `${level.id}: ${fail ?? ''}`).toBeNull();
+          }
           const check = compareResults(res, goal);
           expect(check.solved, `${level.id}: ${check.reason}`).toBe(true);
         } else if (goal.type === 'table') {
